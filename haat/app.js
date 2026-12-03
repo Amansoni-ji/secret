@@ -3,7 +3,7 @@
 const app = document.getElementById('app'), ov = document.getElementById('ov'), toastEl = document.getElementById('toast');
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const DAY = 864e5, KEY = 'haat-demo-v1';
+const DAY = 864e5, KEY = 'haat-demo-v2';
 let seedN = 20261203;
 const rnd = () => { let t = seedN += 0x6D2B79F5; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const pick = a => a[Math.floor(rnd() * a.length)];
@@ -21,12 +21,19 @@ const I = {
   plus: 'M12 5v14M5 12h14', x: 'M6 6l12 12M18 6L6 18', up: 'M6 15l6-6 6 6', down: 'M6 9l6 6 6-6',
   eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
   eyeoff: 'M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3 3.6M6.6 6.6A17 17 0 0 0 2 12s4 7 10 7a9.7 9.7 0 0 0 5.4-1.6',
-  check: 'M5 12l5 5L20 7', ext: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6', back: 'M15 6l-6 6 6 6',
+  check: 'M5 12l5 5L20 7', ext: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6', back: 'M19 12H5M11 6l-6 6 6 6',
   truck: 'M3 6h11v10H3zM14 10h4l3 3v3h-7M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
-  desk: 'M3 4h18v12H3zM8 20h8M12 16v4', phone: 'M7 2h10v20H7zM11 18h2', copy: 'M8 8h12v12H8zM4 16V4h12'
+  desk: 'M3 4h18v12H3zM8 20h8M12 16v4', phone: 'M7 2h10v20H7zM11 18h2', copy: 'M8 8h12v12H8zM4 16V4h12',
+  bell: 'M6 9a6 6 0 0 1 12 0c0 6 2.5 8 2.5 8h-17S6 15 6 9zM10 20.5a2.2 2.2 0 0 0 4 0', menu: 'M4 6h16M4 12h16M4 18h16',
+  draft: 'M14 3H6v18h12V7zM14 3v4h4M9 12h6M9 16h4', cart: 'M3 4h2.2l2.3 11h10.8l2-8H6M9.5 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM17.5 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2z',
+  layers: 'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5', box: 'M3.5 7.5L12 3l8.5 4.5v9L12 21l-8.5-4.5zM3.5 7.5L12 12l8.5-4.5M12 12v9',
+  gift: 'M4 11h16v10H4zM3 7h18v4H3zM12 7v14M12 7c-1-2-2.5-4-4.5-4a2 2 0 0 0 0 4M12 7c1-2 2.5-4 4.5-4a2 2 0 0 1 0 4',
+  doc: 'M6 3h9l4 4v14H6zM9 10h6M9 14h6M9 18h3', bank: 'M3 10l9-6 9 6M5 10v8M9.7 10v8M14.3 10v8M19 10v8M3 21h18',
+  sec: 'M4 4h16v6H4zM4 14h16v6H4z', out: 'M9 4H4v16h5M16 8l4 4-4 4M20 12H9',
+  pal: 'M12 3a9 9 0 1 0 0 18c1 0 1.6-.7 1.6-1.5 0-1.2-1-1.6-1-2.6 0-.9.7-1.4 1.7-1.4H17a4 4 0 0 0 4-4C21 6.8 17 3 12 3zM7.5 11.5h.01M10 7.5h.01M15 7.5h.01'
 };
 const ic = (n, s = 18) => `<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${I[n]}"/></svg>`;
-const logo = () => `<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="13" width="22" height="15" rx="3" fill="currentColor"/><rect x="12" y="19" width="8" height="9" rx="1.5" fill="#1e1631" opacity=".55"/><path d="M3 12l3-8h20l3 8a3.25 3.25 0 0 1-6.5 0 3.25 3.25 0 0 1-6.5 0 3.25 3.25 0 0 1-6.5 0A3.25 3.25 0 0 1 3 12z" fill="#ff6b2c"/></svg><span>haat</span>`;
+const logo = () => `<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="13" width="22" height="15" rx="3" fill="currentColor"/><rect x="12" y="19" width="8" height="9" rx="1.5" fill="#4ac26b" opacity=".6"/><path d="M3 12l3-8h20l3 8a3.25 3.25 0 0 1-6.5 0 3.25 3.25 0 0 1-6.5 0 3.25 3.25 0 0 1-6.5 0A3.25 3.25 0 0 1 3 12z" fill="#4ac26b"/></svg><span>haat</span>`;
 
 /* ---------- product art (original illustrations) ---------- */
 function artInner(kind, c) {
@@ -48,23 +55,24 @@ const art = (p, cls = '') => p.img
 
 /* ---------- state ---------- */
 let S;
-const ui = { ordTab: 'all', ordQ: '', prodTab: 'all', prodQ: '', custQ: '', sel: new Set(), range: 30, metric: 'sales', step: null, draft: null, device: 'desk', teSel: 'hero', teTab: 'sections', tdirty: false, pimg: null, form: null, code: '', palI: 0, dform: false, sort: 'new', variant: {}, qty: 1, last: '' };
+const ui = { ordTab: 'all', ordQ: '', prodTab: 'all', prodQ: '', custQ: '', sel: new Set(), range: 30, metric: 'sales', step: null, draft: null, device: 'desk', teSel: 'hero', teTab: 'sections', tePage: 'home', tdirty: false, pimg: null, form: null, code: '', gift: '', ckid: '', palI: 0, dform: false, sort: 'new', col: '', variant: {}, qty: 1, last: '', dd: null, gcform: false, newgc: '', bill: 'month' };
 const KINDS = ['jar', 'tee', 'mug', 'bag', 'bottle', 'candle'];
-const PRESETS = { Marigold: ['#e2700b', '#fff8ee', '#2a1a0c'], Indigo: ['#2f4ac4', '#f5f6fb', '#141833'], Rose: ['#d23c6a', '#fff4f6', '#2b1019'], Charcoal: ['#1d1d1d', '#f3efe7', '#141414'] };
-const FONTS = ['Sora', 'Fraunces', 'DM Sans', 'Space Grotesk', 'Inter'];
+const PRESETS = { Monochrome: ['#121212', '#ffffff', '#121212'], Marigold: ['#e2700b', '#fff8ee', '#2a1a0c'], Indigo: ['#2f4ac4', '#f5f6fb', '#141833'], Rose: ['#d23c6a', '#fff4f6', '#2b1019'], Forest: ['#1f6b45', '#f4f7f2', '#13261b'], Sand: ['#1d1d1d', '#f3efe7', '#141414'] };
+const FONTS = ['Inter', 'Sora', 'Fraunces', 'DM Sans', 'Space Grotesk'];
 const SECNAME = { announce: 'Announcement bar', hero: 'Hero', featured: 'Featured products', banner: 'Image banner', newsletter: 'Newsletter' };
+const THEME_NAME = 'Haat Essentials', CUR = { '₹': 'INR', '$': 'USD', '€': 'EUR', '£': 'GBP' };
 
 function seed() {
   const now = Date.now();
   const s = {
-    v: 1, store: { name: 'Kesar & Co.', onboarded: false, goals: [] },
+    v: 2, store: { name: 'Kesar & Co.', onboarded: false, goals: [] },
     settings: { cur: '₹', email: 'owner@kesar.example', shipping: 79, express: 149, freeOver: 999, tax: 5, payments: false, cod: true, domain: '' },
     flags: { product: false, theme: false, payments: false, shipping: false, domain: false, order: false, guideHidden: false },
     discounts: [
       { code: 'WELCOME10', type: 'percent', value: 10, min: 0, active: true },
       { code: 'FREESHIP', type: 'ship', value: 0, min: 499, active: true },
       { code: 'DIWALI200', type: 'fixed', value: 200, min: 1500, active: false }],
-    theme: { primary: '#e2700b', bg: '#fff8ee', ink: '#2a1a0c', font: 'Sora', radius: 'soft',
+    theme: { primary: '#121212', bg: '#ffffff', ink: '#121212', font: 'Inter', radius: 'sharp', saved: now - 3 * DAY,
       announcement: 'Free shipping on orders over ₹999', heroTitle: 'Small-batch goods from Indian makers',
       heroSub: 'Spices, textiles and home goods made in small runs, packed by hand and shipped across India.', heroCta: 'Shop all',
       featTitle: 'Bestsellers', featCount: 4, bannerTitle: 'Made in small batches, never in a factory',
@@ -86,6 +94,7 @@ function seed() {
     id, title, kind, color, price, compare, cost: Math.round(price * .42), stock: 30 + Math.floor(rnd() * 120), sku: 'KC-' + (101 + i),
     status: id === 'p8' ? 'draft' : 'active', type, vendor: 'Kesar & Co.', tags: [type.toLowerCase()], desc, img: '', option: '', variants: [], created: now - (95 - i) * DAY }));
   const tee = s.products[1]; tee.option = 'Size'; tee.variants = ['S', 'M', 'L', 'XL'].map((n, i) => ({ name: n, price: 899, stock: [14, 32, 27, 9][i] })); tee.stock = 82;
+  s.products[6].stock = 6;
   const N = [['Aarav Sharma', 'Jaipur'], ['Priya Nair', 'Kochi'], ['Rohan Mehta', 'Pune'], ['Ananya Iyer', 'Bengaluru'], ['Kabir Singh', 'Chandigarh'], ['Meera Joshi', 'Indore'],
     ['Arjun Reddy', 'Hyderabad'], ['Ishita Banerjee', 'Kolkata'], ['Vikram Patel', 'Ahmedabad'], ['Sana Qureshi', 'Lucknow'], ['Neha Gupta', 'Delhi'], ['Dev Malhotra', 'Guwahati']];
   s.customers = N.map(([name, city], i) => ({ id: 'c' + (i + 1), name, city, email: name.toLowerCase().replace(' ', '.') + '@mail.example', phone: '98' + String(10000000 + Math.floor(rnd() * 89999999)), address: (12 + i * 7) + ', ' + pick(['MG Road', 'Station Road', 'Lake View', 'Civil Lines', 'Park Street']), created: now - (90 - i * 3) * DAY }));
@@ -116,10 +125,32 @@ function seed() {
     delete o.ago;
     return { ...o, no, payment: pay, fulfill: ful, ship: 'standard', tracking: ful === 'fulfilled' ? awb : '', note: '', events: ev };
   });
+  const it = (pid, qty, variant = '') => { const p = s.products.find(x => x.id === pid); return { pid, title: p.title, kind: p.kind, color: p.color, img: '', variant, price: p.price, qty }; };
+  s.collections = [
+    { id: 'col1', title: 'Kitchen and pantry', desc: 'Spices, oils and pickles from small kitchens.', pids: ['p1', 'p5', 'p7'], created: now - 60 * DAY },
+    { id: 'col2', title: 'Wear', desc: 'Hand block-printed and handloom clothing.', pids: ['p2', 'p8'], created: now - 50 * DAY },
+    { id: 'col3', title: 'Home and gifting', desc: 'Mugs, candles and totes for the home, or for someone else\'s.', pids: ['p3', 'p4', 'p6'], created: now - 40 * DAY }];
+  s.giftcards = [
+    { code: 'HAAT-7Q4K-2M9P', initial: 1000, balance: 1000, note: 'Festive giveaway winner', active: true, created: now - 12 * DAY },
+    { code: 'HAAT-3HXW-8RTN', initial: 500, balance: 120, note: 'Sorry for the late delivery', active: true, created: now - 34 * DAY }];
+  s.posts = [
+    { id: 'b1', title: 'How our chai masala is made', status: 'published', created: now - 20 * DAY, body: 'Every Monday we toast whole spices in small iron pans: green cardamom from Idukki, cloves, black pepper, cinnamon bark and dried ginger.\n\nThe spices cool overnight and are ground the next morning, a kilo at a time, so the oils stay in the powder and not on the machine. A pinch of saffron goes into each batch at the very end.\n\nWe pack on the same day and print the grind date on every jar. Use it within three months for the strongest cup.' },
+    { id: 'b2', title: 'Meet the block printers of Bagru', status: 'published', created: now - 45 * DAY, body: 'Bagru is a small town outside Jaipur where families have printed cloth by hand for generations.\n\nOur indigo tees are printed by a family workshop that carves its own teak blocks and dyes with natural indigo. Each color is printed, dried in the sun and washed before the next one goes on.\n\nNo two pieces come out quite the same. Small shifts in the print are the mark of a hand, not a fault.' }];
+  s.pages = [
+    { id: 'g1', title: 'About us', status: 'published', created: now - 90 * DAY, body: 'Kesar & Co. started as a single stall at a Sunday market in Pune, selling chai masala ground that morning.\n\nToday we work with eleven makers across India: spice blenders, block printers, potters, oil pressers and candle makers. We visit every one of them, pay on time, and sell only what we would use at home.' },
+    { id: 'g2', title: 'Contact', status: 'published', created: now - 90 * DAY, body: 'Email us at owner@kesar.example and we reply within one working day.\n\nOur studio is in Pune. Visits are by appointment only.' },
+    { id: 'g3', title: 'Shipping and returns', status: 'published', created: now - 88 * DAY, body: 'We ship across India within two working days. Standard delivery takes 4 to 6 days and is free on orders over ₹999. Express delivery takes 1 to 2 days.\n\nIf something arrives damaged, write to us within 7 days with a photo and we will replace it or refund you in full. Food items cannot be returned once opened.' }];
+  s.drafts = [{ id: 'D1', created: now - 2 * DAY, status: 'open', cid: 'c5', items: [it('p6', 2), it('p3', 1)], code: '', ship: 'standard', note: 'Corporate gift enquiry by phone. Confirm gift wrapping before sending the invoice.' }];
+  s.checkouts = [
+    { id: 'C1001', date: now - .4 * DAY, email: s.customers[2].email, name: s.customers[2].name, items: [it('p4', 1), it('p1', 2)], recovered: false },
+    { id: 'C1002', date: now - 3.2 * DAY, email: 'tara.k@mail.example', name: 'Tara Kapoor', items: [it('p2', 1, 'M')], recovered: false },
+    { id: 'C1003', date: now - 8 * DAY, email: s.customers[6].email, name: s.customers[6].name, items: [it('p6', 1)], recovered: true }];
+  s.checkouts.forEach(c => c.total = totals(c.items, '').total);
   return s;
 }
+function fill(d) { ['collections', 'giftcards', 'posts', 'pages', 'drafts', 'checkouts', 'cart', 'orders', 'products', 'customers', 'discounts'].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; }); return d; }
 function load() {
-  try { const r = localStorage.getItem(KEY); if (r) { const d = JSON.parse(r); if (d && d.v === 1) return d; } } catch (e) { }
+  try { const r = localStorage.getItem(KEY); if (r) { const d = JSON.parse(r); if (d && d.v === 2) return fill(d); } } catch (e) { }
   return seed();
 }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Could not save — browser storage is full or blocked'); } }
@@ -144,8 +175,8 @@ function totals(items, code, ship = 'standard') {
   const d = code ? S.discounts.find(x => x.code === String(code).toUpperCase() && x.active) : null;
   let disc = 0, free = false; const ok = d && sub >= (d.min || 0);
   if (ok) { if (d.type === 'percent') disc = Math.round(sub * d.value / 100); else if (d.type === 'fixed') disc = Math.min(sub, d.value); else free = true; }
-  let shipping = ship === 'express' ? st.express : (sub - disc >= st.freeOver ? 0 : st.shipping);
-  if (free && ship !== 'express') shipping = 0;
+  let shipping = ship === 'free' ? 0 : ship === 'express' ? st.express : (sub - disc >= st.freeOver ? 0 : st.shipping);
+  if (free && ship === 'standard') shipping = 0;
   const tax = Math.round((sub - disc) * st.tax) / 100;
   return { sub, disc, code: ok ? d.code : '', shipping, tax, total: Math.round((sub - disc + shipping + tax) * 100) / 100 };
 }
@@ -173,7 +204,7 @@ const chg = (a, b) => { if (!b) return a ? '<span class="d up">New</span>' : '<s
 function spark(vals) {
   const max = Math.max(1, ...vals), n = vals.length;
   const pts = vals.map((v, i) => `${(i / Math.max(1, n - 1) * 100).toFixed(1)},${(28 - v / max * 24).toFixed(1)}`).join(' ');
-  return `<svg viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="var(--acc)" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`;
+  return `<svg viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="var(--viz)" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`;
 }
 function toast(m) { toastEl.textContent = m; toastEl.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => toastEl.classList.remove('on'), 2600); }
 function modal(html, cls = '') {
@@ -183,10 +214,10 @@ function modal(html, cls = '') {
 function closeOv() { ov.innerHTML = ''; ov.hidden = true; }
 function confirmBox(title, text, ok, fn) {
   ui.confirm = fn;
-  modal(`<h2>${esc(title)}</h2><p class="mute" style="margin:0">${esc(text)}</p><div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Cancel</button><button class="btn acc" data-act="confirm-ok">${esc(ok)}</button></div>`);
+  modal(`<h2>${esc(title)}</h2><p class="mute" style="margin:0">${esc(text)}</p><div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Cancel</button><button class="btn ${/^(Delete|Refund|Reset)/.test(ok) ? 'crit' : 'acc'}" data-act="confirm-ok">${esc(ok)}</button></div>`);
 }
-const payPill = o => o.payment === 'paid' ? '<span class="pill">Paid</span>' : o.payment === 'pending' ? '<span class="pill warn">Payment pending</span>' : '<span class="pill">Refunded</span>';
-const fulPill = o => o.fulfill === 'fulfilled' ? '<span class="pill ok">Fulfilled</span>' : '<span class="pill warn">Unfulfilled</span>';
+const payPill = o => o.payment === 'paid' ? '<span class="pill full">Paid</span>' : o.payment === 'pending' ? '<span class="pill ora half">Payment pending</span>' : '<span class="pill full">Refunded</span>';
+const fulPill = o => o.fulfill === 'fulfilled' ? '<span class="pill full">Fulfilled</span>' : '<span class="pill warn ring">Unfulfilled</span>';
 const stockOf = p => p.variants.length ? p.variants.reduce((a, v) => a + (+v.stock || 0), 0) : +p.stock || 0;
 
 /* ---------- charts ---------- */
@@ -203,7 +234,7 @@ function chart(el, cur, prev, labels, fy) {
     for (let i = 0; i < n; i += step) g += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle" font-size="11" fill="var(--mute)">${esc(labels[i])}</text>`;
     const line = a => a.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('');
     const area = line(cur) + `L${x(n - 1)},${y(0)}L${x(0)},${y(0)}Z`;
-    el.querySelector('svg').innerHTML = `<defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--acc)" stop-opacity=".22"/><stop offset="1" stop-color="var(--acc)" stop-opacity="0"/></linearGradient></defs>${g}<path d="${area}" fill="url(#ga)"/>${prev ? `<path d="${line(prev)}" fill="none" stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="4 4"/>` : ''}<path d="${line(cur)}" fill="none" stroke="var(--acc)" stroke-width="2.2"/><line class="hl" x1="0" x2="0" y1="${pad.t}" y2="${H - pad.b}" stroke="var(--ink)" stroke-opacity=".25" visibility="hidden"/>`;
+    el.querySelector('svg').innerHTML = `<defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--viz)" stop-opacity=".16"/><stop offset="1" stop-color="var(--viz)" stop-opacity="0"/></linearGradient></defs>${g}<path d="${area}" fill="url(#ga)"/>${prev ? `<path d="${line(prev)}" fill="none" stroke="var(--viz2)" stroke-width="1.5" stroke-dasharray="4 4"/>` : ''}<path d="${line(cur)}" fill="none" stroke="var(--viz)" stroke-width="2"/><line class="hl" x1="0" x2="0" y1="${pad.t}" y2="${H - pad.b}" stroke="var(--ink)" stroke-opacity=".25" visibility="hidden"/>`;
     el.onpointermove = e => {
       const r = el.getBoundingClientRect(), i = Math.max(0, Math.min(n - 1, Math.round((e.clientX - r.left - pad.l) / ((W - pad.l - pad.r) / Math.max(1, n - 1)))));
       const tip = el.querySelector('.tip'), hl = el.querySelector('.hl');
@@ -222,67 +253,84 @@ const METRICS = {
 };
 
 /* ---------- landing ---------- */
+function scaleMock(m, s, w = 1200) { if (!m || !s) return; const ro = new ResizeObserver(() => { s.style.transform = `scale(${m.clientWidth / w})`; }); ro.observe(m); obs.push(ro); }
+const inr = n => '₹' + Math.round(n).toLocaleString('en-IN');
+const slug = () => S.store.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'store';
 function vLanding() {
-  const F = [['tag', 'Products and inventory', 'Variants, pricing, cost and margin, stock that counts down with every sale.', 'admin-products'],
-    ['orders', 'Orders and fulfilment', 'Filter, bulk-fulfil, add tracking, refund and keep a timeline for every order.', 'admin-orders'],
-    ['brush', 'Storefront editor', 'Reorder sections, change colours and fonts, preview desktop and phone, then publish.', 'admin-theme'],
-    ['bag', 'Checkout with discounts', 'Shipping rates, GST, discount codes, cash on delivery and test card payments.', 'shop'],
-    ['bars', 'Analytics', 'Sales over time against the previous period, breakdowns, channels and top products.', 'admin-analytics'],
-    ['user', 'Customers', 'Every buyer with their orders, lifetime spend and where they shop from.', 'admin-customers']];
-  const plans = [['Starter', '₹499', 'For a first shop', ['Online store and checkout', 'Up to 100 products', 'Discount codes'], false],
-    ['Grow', '₹1,499', 'For a shop that ships daily', ['Everything in Starter', 'Unlimited products', 'Analytics and reports', 'Staff accounts (3)'], true],
-    ['Scale', '₹4,999', 'For several channels', ['Everything in Grow', 'Wholesale catalogues', 'Priority support', 'Staff accounts (15)'], false]];
+  const F = [['tag', 'Products and inventory', 'Variants, pricing, cost and margin, collections, and stock that counts down with every sale.', 'admin-products'],
+    ['orders', 'Orders and fulfillment', 'Draft orders, bulk fulfillment, tracking numbers, refunds and a timeline on every order.', 'admin-orders'],
+    ['brush', 'Storefront editor', 'Reorder sections, pick colors and fonts, preview desktop and phone, then publish.', 'admin-online'],
+    ['bag', 'Checkout that converts', 'Shipping rates, GST, discount codes, gift cards, cash on delivery and test card payments.', 'shop'],
+    ['bars', 'Analytics and finance', 'Sales against the previous period, channel and product breakdowns, payouts and fees.', 'admin-analytics'],
+    ['cart', 'Recover lost sales', 'See checkouts that were started but not finished, and send the shopper a reminder.', 'admin-checkouts']];
+  const yr = ui.bill === 'year';
+  const plans = [['Starter', 499, 'For your first shop', ['Online store and checkout', 'Up to 100 products', 'Discount codes and gift cards'], false],
+    ['Grow', 1499, 'For a shop that ships every day', ['Everything in Starter', 'Unlimited products', 'Analytics and finance reports', 'Staff accounts (3)'], true],
+    ['Scale', 4999, 'For brands on several channels', ['Everything in Grow', 'Wholesale catalogs', 'Priority support', 'Staff accounts (15)'], false]];
   return [`<div class="lp">
-  <header class="lphd band"><a class="logo" href="#home" style="color:#fff">${logo()}</a><nav><button data-act="jump" data-id="features">Features</button><button data-act="jump" data-id="pricing">Pricing</button><a href="#shop" style="padding:6px 0;color:#cfc6e3;text-decoration:none;font-weight:500">Demo store</a></nav><div class="sp"></div><a class="btn ghost" href="#admin">Log in</a><a class="btn acc" href="#signup">Start free</a></header>
+  <header class="lphd band"><a class="logo" href="#home">${logo()}</a><nav><button data-act="jump" data-id="features">Features</button><button data-act="jump" data-id="pricing">Pricing</button><a href="#shop">Demo store</a></nav><div class="sp"></div><a class="login" href="#admin">Log in</a><a class="wpill sm" href="#signup">Start for free</a></header>
   <section class="band" style="padding-top:0"><div class="lhero">
     <div><h1>Open your shop tonight. Sell everywhere tomorrow.</h1>
     <p>Haat gives makers and small brands a storefront, checkout, orders, inventory and analytics in one place.</p>
-    <div class="row"><a class="btn acc" href="#signup" style="min-height:48px;padding:12px 22px">Start your free trial</a><a class="btn ghost" href="#shop" style="color:#fff;border-color:#4a3e66;min-height:48px">See the demo store</a></div>
+    <div class="row" style="gap:12px"><a class="wpill" href="#signup">Start for free</a><a class="wpill o" href="#shop">See the demo store</a></div>
     <div class="note">14 days free, no card needed. This is a working demo: everything you do stays in your browser.</div></div>
-    <div class="herowrap"><div class="mock" id="mock"><div class="bar"><i></i><i></i><i></i><span>kesar.haat.store</span></div><div class="scaler" id="scaler">${sf(S.theme, { preview: true })}</div></div>
-    <div class="ping"><div class="dot">${ic('bag', 20)}</div><div><b>New order #${S.orders.length ? S.orders[S.orders.length - 1].no + 1 : 1001}</b>${money(1248)} · Online Store</div></div></div>
-  </div></section></div>
-  <section class="band feat" id="features"><div class="in"><h2>Everything a small shop needs, already wired together</h2>
+    <div class="herowrap"><div class="mock" id="mock"><div class="bar"><i></i><i></i><i></i><span>${esc(slug())}.haat.store</span></div><div class="scaler" id="scaler">${sf(S.theme, { preview: true })}</div></div>
+    <div class="ping"><div class="dot">${ic('bag', 20)}</div><div><b>New order #${nextNo()}</b>${money(1248)} · Online Store</div></div></div>
+  </div></section>
+  <section class="band feat" id="features"><div class="in"><span class="eyebrow">Everything included</span><h2>Everything a small shop needs, already wired together</h2>
   <div class="fgrid">${F.map(([i, t, d, h]) => `<div class="fcard"><div class="fi">${ic(i, 22)}</div><h3>${t}</h3><p>${d}</p><a href="#${h}">Open it →</a></div>`).join('')}</div></div></section>
   <section class="band steps"><div class="in"><h2>From idea to first order in three steps</h2><div class="sgrid">
-  <div><b>Add products</b>Photos or illustrations, prices, sizes and stock.</div><div><b>Make the store yours</b>Pick a palette and font, write your story, reorder sections.</div><div><b>Get paid and ship</b>Take the order, mark it fulfilled with tracking, watch the numbers move.</div></div></div></section>
-  <section class="band price" id="pricing"><div class="in"><h2>Simple monthly plans</h2><div class="pgrid">${plans.map(([n, a, d, f, hot]) => `<div class="plan ${hot ? 'hot' : ''}"><b style="font:600 18px var(--hd)">${n}</b><span class="mute" style="${hot ? 'color:#cfc6e3' : ''}">${d}</span><div class="amt">${a}<small> /month</small></div><ul>${f.map(x => `<li>${x}</li>`).join('')}</ul><a class="btn ${hot ? 'acc' : ''}" href="#signup" style="margin-top:auto">Start free trial</a></div>`).join('')}</div>
-  <p class="mute sm" style="margin-top:14px">Plans and prices are part of this demo product.</p></div></section>
-  <footer class="band lpft"><a class="logo" href="#home">${logo()}</a><span>A demo commerce platform. No real payments are taken.</span><div class="sp"></div><a href="#admin">Admin</a><a href="#shop">Store</a></footer>`,
-  () => { const m = $('#mock'), s = $('#scaler'); const ro = new ResizeObserver(() => { s.style.transform = `scale(${m.clientWidth / 1200})`; }); ro.observe(m); obs.push(ro); }];
+  <div><span>1</span><b>Add products</b>Photos or illustrations, prices, sizes and stock.</div><div><span>2</span><b>Make the store yours</b>Pick a palette and font, write your story, reorder sections.</div><div><span>3</span><b>Get paid and ship</b>Take the order, fulfill it with tracking, watch the numbers move.</div></div></div></section>
+  <section class="band price" id="pricing"><div class="in"><h2>Pick a plan that grows with you</h2>
+  <div class="billtog" role="group" aria-label="Billing period"><button data-act="bill" data-id="month" class="${yr ? '' : 'on'}" aria-pressed="${!yr}">Pay monthly</button><button data-act="bill" data-id="year" class="${yr ? 'on' : ''}" aria-pressed="${yr}">Pay yearly <small>save 25%</small></button></div>
+  <div class="pgrid">${plans.map(([n, a, d, f, hot]) => `<div class="plan ${hot ? 'hot' : ''}">${hot ? '<span class="tagl">Most popular</span>' : ''}<b class="pn">${n}</b><span class="pd">${d}</span><div class="amt">${inr(yr ? a * .75 : a)}<small> /month</small></div><span class="pd">${yr ? 'Billed yearly as ' + inr(a * .75 * 12) : 'Billed every month'}</span><ul>${f.map(x => `<li>${ic('check', 16)}${x}</li>`).join('')}</ul><a class="wpill ${hot ? '' : 'k'}" href="#signup" style="margin-top:auto">Start free trial</a></div>`).join('')}</div>
+  <p class="pd" style="margin-top:16px">Plans and prices are part of this demo product.</p></div></section>
+  <footer class="band lpft"><a class="logo" href="#home">${logo()}</a><span>A demo commerce platform. No real payments are taken.</span><div class="sp"></div><a href="#admin">Admin</a><a href="#shop">Store</a><a href="#signup">Start for free</a></footer></div>`,
+  () => scaleMock($('#mock'), $('#scaler'))];
 }
 
 /* ---------- auth ---------- */
 function vSignup() {
-  return [`<div class="auth"><a class="logo" href="#home">${logo()}</a><h1>Start your free trial</h1><p class="sub">14 days free. Set up takes about five minutes.</p>
-  <form class="acard" data-form="signup" novalidate><div><label for="em">Email address</label><input id="em" name="email" type="email" autocomplete="email" required value="${esc(S.settings.email)}"></div>
-  <div><label for="pw">Create a password</label><input id="pw" name="pw" type="password" autocomplete="new-password" required><div class="meter" style="margin-top:8px"><i id="meter"></i></div><p class="sm mute" id="mtxt" style="margin:6px 0 0">Use 8 or more characters with a number or symbol.</p></div>
-  <p class="err" id="serr"></p><button class="btn dk" style="min-height:46px">Create account</button>
-  <p class="sm mute" style="margin:0">Demo only: no account is created on a server and your password is not stored.</p></form>
-  <p style="margin-top:18px">Already set up? <a href="#admin" style="color:#fff;font-weight:600">Go to admin</a></p></div>`];
+  return [`<div class="auth"><form class="acard" data-form="signup" novalidate><a class="logo" href="#home">${logo()}</a><div><h1>Create a Haat account</h1><p class="mute" style="margin:4px 0 0">One last step before starting your free trial.</p></div>
+  <div><label for="em">Email</label><input id="em" name="email" type="email" autocomplete="email" required value="${esc(S.settings.email)}"></div>
+  <div><label for="pw">Password</label><input id="pw" name="pw" type="password" autocomplete="new-password" required><div class="meter" style="margin-top:8px"><i id="meter"></i></div><p class="sm mute" id="mtxt" style="margin:6px 0 0">Use 8 or more characters with a number or symbol.</p></div>
+  <p class="err" id="serr"></p><button class="btn acc big">Create Haat account</button>
+  <p class="sm mute" style="margin:0">Demo only: no account is created on a server and your password is not stored.</p>
+  <p style="margin:0">Already have an account? <a class="lnk" href="#admin">Log in →</a></p></form></div>`];
 }
 function vOnboard() {
-  const G = ['Sell online', 'Sell in person', 'Sell digital products', 'Move an existing store', 'Sell wholesale'];
+  const G = [['Sell online', 'store'], ['Sell in person', 'user'], ['Sell digital products', 'doc'], ['Move an existing store', 'ext'], ['Sell wholesale', 'box']];
   ui.goals = ui.goals || new Set(['Sell online']);
-  return [`<div class="auth"><a class="logo" href="#home">${logo()}</a><h1>Let's set up your store</h1><p class="sub">Tell us a little so we can tailor your setup guide.</p>
-  <form class="acard" data-form="onboard"><div><label>What do you want to do?</label><div class="chips">${G.map(g => `<button type="button" class="chip ${ui.goals.has(g) ? 'on' : ''}" data-act="goal" data-id="${g}">${ui.goals.has(g) ? ic('check', 14) : ic('plus', 14)}${g}</button>`).join('')}</div></div>
-  <div><label for="sn">What should we call your store?</label><input id="sn" name="name" placeholder="My store" value="${S.store.onboarded ? esc(S.store.name) : ''}" maxlength="40"></div>
-  <button class="btn dk" style="min-height:46px">Continue</button><button type="button" class="linkbtn" data-act="skip-onb">I'll do this later</button></form></div>`];
+  return [`<div class="auth"><form class="acard wide" data-form="onboard"><a class="logo" href="#home">${logo()}</a><div><h1>Where would you like to sell?</h1><p class="mute" style="margin:4px 0 0">Pick all that apply. We'll tailor your setup guide.</p></div>
+  <div class="tiles">${G.map(([g, i]) => `<button type="button" class="tile ${ui.goals.has(g) ? 'on' : ''}" data-act="goal" data-id="${g}" aria-pressed="${ui.goals.has(g)}">${ic(i, 20)}<span>${g}</span><i class="ck">${ui.goals.has(g) ? ic('check', 12) : ''}</i></button>`).join('')}</div>
+  <div><label for="sn">Store name</label><input id="sn" name="name" placeholder="My store" value="${S.store.onboarded ? esc(S.store.name) : ''}" maxlength="40"></div>
+  <div class="row" style="justify-content:space-between"><button type="button" class="linkbtn" data-act="skip-onb">Skip all</button><button class="btn acc big">Next</button></div></form></div>`];
 }
 
 /* ---------- admin shell ---------- */
+const NAV = [
+  ['admin', 'home', 'Home'],
+  ['admin-orders', 'orders', 'Orders', 'unf', [['admin-drafts', 'Drafts'], ['admin-checkouts', 'Abandoned checkouts']]],
+  ['admin-products', 'tag', 'Products', '', [['admin-collections', 'Collections'], ['admin-inventory', 'Inventory'], ['admin-giftcards', 'Gift cards']]],
+  ['admin-customers', 'user', 'Customers'],
+  ['admin-finance', 'bank', 'Finance'],
+  ['admin-analytics', 'bars', 'Analytics'],
+  ['admin-discounts', 'pct', 'Discounts']];
+const CHAN = ['admin-online', 'store', 'Online Store', '', [['admin-blog', 'Blog posts'], ['admin-pages', 'Pages']]];
 function shell(cur, inner) {
-  const unf = S.orders.filter(o => o.fulfill === 'unfulfilled' && o.payment !== 'refunded').length;
-  const nav = [['admin', 'home', 'Home'], ['admin-orders', 'orders', 'Orders', unf], ['admin-products', 'tag', 'Products'], ['admin-customers', 'user', 'Customers'], ['admin-discounts', 'pct', 'Discounts'], ['admin-analytics', 'bars', 'Analytics']];
-  return `<div class="adm"><aside class="side"><a class="logo" href="#home">${logo()}</a>
-  <button class="storebtn" data-act="pal"><span class="av">${esc(initials(S.store.name))}</span>${esc(S.store.name)}</button>
-  <nav>${nav.map(([h, i, t, n]) => `<a href="#${h}" class="${cur === h ? 'on' : ''}">${ic(i)}${t}${n ? `<span class="n">${n}</span>` : ''}</a>`).join('')}
-  <div class="nh">Sales channels</div><a href="#admin-theme">${ic('brush')}Online store</a><a href="#shop">${ic('store')}View store</a>
-  <a href="#admin-settings" class="${cur === 'admin-settings' ? 'on' : ''}" style="margin-top:8px">${ic('gear')}Settings</a></nav><div class="sp"></div></aside>
-  <div class="mn"><header class="top"><button class="srch" data-act="pal">${ic('search')}<span>Search</span><kbd>Ctrl K</kbd></button><div class="sp"></div>
-  <div id="savebar" class="savebar" hidden><span>Unsaved changes</span><button class="btn sm ghost" data-act="discard">Discard</button><button class="btn sm acc" data-act="savebar">Save</button></div>
-  <span class="demo">Demo store · sample data</span><button class="av" data-act="pal" aria-label="Account">${esc(initials(S.store.name))}</button></header>
-  <main class="pg">${inner}</main></div></div>`;
+  const unf = S.orders.filter(o => o.fulfill === 'unfulfilled' && o.payment !== 'refunded').length, al = alertsList().length;
+  const item = ([h, i, t, n, subs = []]) => {
+    const inSub = subs.some(s => s[0] === cur), open = cur === h || inSub;
+    return `<a href="#${h}" class="${cur === h ? 'on' : inSub ? 'par' : ''}" ${cur === h ? 'aria-current="page"' : ''}>${ic(i, 18)}${t}${n === 'unf' && unf ? `<span class="n">${unf}</span>` : ''}</a>${open ? subs.map(([sh, st]) => `<a href="#${sh}" class="sub ${cur === sh ? 'on' : ''}" ${cur === sh ? 'aria-current="page"' : ''}>${st}</a>`).join('') : ''}`;
+  };
+  return `<div class="adm2"><header class="tb"><div class="l"><button class="tbic menu" data-act="nav" aria-label="Menu">${ic('menu', 20)}</button><a class="logo" href="#admin">${logo()}</a></div>
+  <div class="c"><button class="tsrch" data-act="pal">${ic('search', 16)}<span>Search</span><kbd>Ctrl K</kbd></button>
+  <div id="savebar" class="savebar"><span>Unsaved changes</span><button class="btn sm ghost" data-act="discard">Discard</button><button class="btn sm" data-act="savebar">Save</button></div></div>
+  <div class="r"><button class="tbic" data-act="alerts" aria-label="Alerts${al ? ', ' + al + ' new' : ''}">${ic('bell', 20)}${al ? '<i class="dot"></i>' : ''}</button><button class="tbacc" data-act="acct" aria-label="Account menu"><span class="av">${esc(initials(S.store.name))}</span><span class="nm">${esc(S.store.name)}</span></button></div></header>
+  <div class="frame"><aside class="side2" aria-label="Main"><nav>${NAV.map(item).join('')}
+  <div class="nh">Sales channels</div><div class="chan">${item(CHAN)}<a class="eye" href="#shop" aria-label="View your online store" title="View your online store">${ic('eye', 16)}</a></div></nav>
+  <div class="sp"></div><a href="#admin-settings" class="${cur === 'admin-settings' ? 'on' : ''}">${ic('gear', 18)}Settings</a></aside>
+  <main class="pg">${inner}</main></div><div class="navscrim" data-act="nav"></div></div>`;
 }
 
 /* ---------- dashboard ---------- */
@@ -292,7 +340,7 @@ function vDash() {
   const unf = S.orders.filter(o => o.fulfill === 'unfulfilled' && o.payment !== 'refunded').length, pend = S.orders.filter(o => o.payment === 'pending').length;
   const F = S.flags;
   const steps = [['product', 'Add or edit a product', 'Write a description, set a price and stock. Saved products show in your store right away.', 'product-new', 'Add product'],
-    ['theme', 'Customise your online store', 'Choose colours and a font, write your hero text and reorder sections.', 'admin-theme', 'Customise theme'],
+    ['theme', 'Customize your online store', 'Choose colors and a font, write your hero text and reorder sections.', 'admin-online', 'Customize theme'],
     ['payments', 'Set up payments', 'Turn on test card payments and cash on delivery for checkout.', 'admin-settings', 'Set up payments'],
     ['shipping', 'Review shipping rates', 'Check standard and express rates and your free-shipping threshold.', 'admin-settings', 'Review rates'],
     ['domain', 'Connect a domain', 'Give your store an address customers remember.', 'admin-settings', 'Add domain'],
@@ -303,7 +351,7 @@ function vDash() {
   const top = topProducts(cur.os).slice(0, 4), tmax = Math.max(1, ...top.map(t => t.sales));
   return [shell('admin', `<div class="ph"><h1 class="greet">${greet}, ${esc(S.store.name)}</h1><div class="sp"></div>
   <select data-ch="range" aria-label="Date range" style="width:auto">${[7, 30, 90].map(d => `<option value="${d}" ${d === r ? 'selected' : ''}>Last ${d} days</option>`).join('')}</select></div>
-  <div class="actchips">${unf ? `<a class="btn sm" href="#admin-orders" data-act="otab" data-id="unfulfilled">${ic('truck', 16)}Fulfil ${unf} order${unf > 1 ? 's' : ''}</a>` : ''}${pend ? `<a class="btn sm" href="#admin-orders" data-act="otab" data-id="unpaid">Capture ${pend} payment${pend > 1 ? 's' : ''}</a>` : ''}<a class="btn sm" href="#product-new">${ic('plus', 16)}Add product</a></div>
+  <div class="actchips">${unf ? `<a class="btn sm" href="#admin-orders" data-act="otab" data-id="unfulfilled">${ic('truck', 16)}Fulfill ${unf} order${unf > 1 ? 's' : ''}</a>` : ''}${pend ? `<a class="btn sm" href="#admin-orders" data-act="otab" data-id="unpaid">Capture ${pend} payment${pend > 1 ? 's' : ''}</a>` : ''}<a class="btn sm" href="#product-new">${ic('plus', 16)}Add product</a></div>
   <div class="card np"><div class="kpis">${Object.entries(METRICS).map(([k, [l, f, d, fm]]) => `<button class="kpi ${k === ui.metric ? 'on' : ''}" data-act="metric" data-id="${k}"><span class="l">${l}</span><span class="v">${fm(f(cur))}</span>${chg(f(cur), f(prev))}${spark(cur.byDay.map(d))}</button>`).join('')}</div>
   <div style="padding:14px 8px 0">${figHTML('dchart', 280)}</div><div class="legend"><span><i></i>Last ${r} days</span><span><i class="pv"></i>Previous ${r} days</span></div></div>
   ${F.guideHidden ? '' : `<div class="card guide"><div class="row"><h2 style="margin:0">Setup guide</h2><div class="sp"></div><span class="sm mute">${done} of ${steps.length} done</span><div class="bar"><i style="width:${done / steps.length * 100}%"></i></div>${done === steps.length ? '<button class="btn sm" data-act="hideguide">Dismiss</button>' : ''}</div>
@@ -329,12 +377,12 @@ function ordFiltered() {
 function ordTable() {
   const rows = ordFiltered(), all = rows.length && rows.every(o => ui.sel.has(o.no));
   return `${ui.sel.size ? `<div class="bulk"><span>${ui.sel.size} selected</span><button class="btn sm" data-act="bulk-ful">Mark as fulfilled</button><button class="btn sm" data-act="bulk-paid">Mark as paid</button><button class="btn sm ghost" data-act="bulk-clear">Clear</button></div>` : ''}
-  <div class="scroll"><table><thead><tr><th style="width:36px"><input type="checkbox" data-chk="all" ${all ? 'checked' : ''} aria-label="Select all"></th><th>Order</th><th>Date</th><th>Customer</th><th>Channel</th><th class="num">Total</th><th>Payment</th><th>Fulfilment</th><th class="num">Items</th></tr></thead>
+  <div class="scroll"><table><thead><tr><th style="width:36px"><input type="checkbox" data-chk="all" ${all ? 'checked' : ''} aria-label="Select all"></th><th>Order</th><th>Date</th><th>Customer</th><th>Channel</th><th class="num">Total</th><th>Payment</th><th>Fulfillment</th><th class="num">Items</th></tr></thead>
   <tbody>${rows.length ? rows.map(o => `<tr class="lk ${o.payment === 'refunded' ? 'void' : ''}" data-act="go" data-id="order-${o.no}"><td><input type="checkbox" data-chk="${o.no}" ${ui.sel.has(o.no) ? 'checked' : ''} aria-label="Select #${o.no}"></td><td><b>#${o.no}</b></td><td style="white-space:nowrap">${fdate(o.date)}</td><td>${esc(cust(o.cid)?.name || 'Guest')}</td><td>${esc(o.channel)}</td><td class="num">${money(o.total)}</td><td>${payPill(o)}</td><td>${fulPill(o)}</td><td class="num">${itemsCount(o)}</td></tr>`).join('') : `<tr><td colspan="9"><div class="empty">No orders match. Try another tab or search.</div></td></tr>`}</tbody></table></div>`;
 }
 function vOrders() {
   const s = stats(7), p = stats(7, 7);
-  return [shell('admin-orders', `<div class="ph"><h1>Orders</h1><div class="sp"></div><button class="btn" data-act="csv-orders">${ic('copy', 16)}Copy CSV</button><button class="btn dk" data-act="new-order">Create order</button></div>
+  return [shell('admin-orders', `<div class="ph"><h1 class="ti">${ic('orders', 20)}Orders</h1><div class="sp"></div><button class="btn" data-act="csv-orders">Export</button><a class="btn dk" href="#draft-new">Create order</a></div>
   <div class="card np"><div class="kpis" style="border:0">${[['Orders · 7 days', s.orders, p.orders], ['Items ordered', s.items, p.items], ['Returns', s.ret, p.ret, 1], ['Orders fulfilled', s.fulfilled, p.fulfilled]].map(([l, v, pv, mo]) => `<div class="kpi" style="cursor:default"><span class="l">${l}</span><span class="v">${mo ? money(v) : v}</span>${chg(v, pv)}</div>`).join('')}</div></div>
   <div class="card np"><div class="tabs">${[['all', 'All'], ['unfulfilled', 'Unfulfilled'], ['unpaid', 'Unpaid'], ['fulfilled', 'Fulfilled']].map(([k, l]) => `<button class="tab ${ui.ordTab === k ? 'on' : ''}" data-act="otab" data-id="${k}">${l}</button>`).join('')}
   <label class="q" style="margin:0">${ic('search', 16)}<input data-q="ord" value="${esc(ui.ordQ)}" placeholder="Search order, customer or channel" aria-label="Search orders"></label></div><div id="otbl">${ordTable()}</div></div>`)];
@@ -345,7 +393,7 @@ function vOrder(no) {
   return [shell('admin-orders', `<div class="ph"><a class="bk" href="#admin-orders" aria-label="Back to orders">${ic('back')}</a><h1>#${o.no}</h1>${payPill(o)}${fulPill(o)}<span class="mute sm">${fdate(o.date)} · ${esc(o.channel)}</span><div class="sp"></div>
   ${o.payment === 'paid' ? `<button class="btn" data-act="refund" data-id="${o.no}">Refund</button>` : ''}</div>
   <div class="two"><div>
-  <div class="card"><div class="row" style="margin-bottom:6px">${fulPill(o)}<span class="mute sm">${itemsCount(o)} item${itemsCount(o) > 1 ? 's' : ''} · ${o.ship === 'express' ? 'Express' : 'Standard'} shipping</span></div>
+  <div class="card"><div class="row" style="margin-bottom:6px">${fulPill(o)}<span class="mute sm">${itemsCount(o)} item${itemsCount(o) > 1 ? 's' : ''} · ${({ express: 'Express', free: 'Free' })[o.ship] || 'Standard'} shipping</span></div>
   ${o.items.map(i => `<div class="line">${art(i, 'th')}<div><b>${esc(i.title)}</b>${i.variant ? `<div class="sm mute">${esc(i.variant)}</div>` : ''}</div><div class="sp"></div><span class="mute" style="white-space:nowrap">${money(i.price)} × ${i.qty}</span><b style="min-width:80px;text-align:right">${money(i.price * i.qty)}</b></div>`).join('')}
   ${o.fulfill === 'unfulfilled' && o.payment !== 'refunded' ? `<form class="row" data-form="fulfil" data-id="${o.no}" style="margin-top:12px"><input name="awb" placeholder="Tracking number (optional)" style="flex:1;min-width:180px"><button class="btn dk">${ic('truck', 16)}Mark as fulfilled</button></form>` : o.tracking ? `<p class="sm mute" style="margin:10px 0 0">Tracking: <b>${esc(o.tracking)}</b></p>` : ''}</div>
   <div class="card"><div class="row" style="margin-bottom:6px">${payPill(o)}</div>
@@ -354,7 +402,7 @@ function vOrder(no) {
   <div class="sumrow"><span>Shipping</span><span class="v">${o.shipping ? money(o.shipping) : 'Free'}</span></div>
   <div class="sumrow"><span>GST ${S.settings.tax}%</span><span class="v">${money(o.tax)}</span></div>
   <div class="sumrow t"><span>Total</span><span class="v">${money(o.total)}</span></div>
-  <div class="sumrow"><span>${o.payment === 'pending' ? 'Balance due' : o.payment === 'refunded' ? 'Refunded' : 'Paid by customer'}</span><b>${money(o.total)}</b></div>
+  ${o.giftAmt ? `<div class="sumrow"><span>Paid by gift card ${gcMask(o.gift)}</span><b>${money(o.giftAmt)}</b></div>` : ''}<div class="sumrow"><span>${o.payment === 'pending' ? 'Balance due' : o.payment === 'refunded' ? 'Refunded' : 'Paid by customer'}</span><b>${money(o.total - (o.giftAmt || 0))}</b></div>
   ${o.payment === 'pending' ? `<div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn dk" data-act="markpaid" data-id="${o.no}">Mark as paid</button></div>` : ''}</div>
   <div class="card"><h2>Timeline</h2><form class="row" data-form="comment" data-id="${o.no}"><input name="m" placeholder="Leave a note for your team" style="flex:1;min-width:180px" maxlength="300"><button class="btn">Post</button></form>
   <div class="tl" style="margin-top:16px">${[...o.events].reverse().map(e => `<div>${esc(e.m)}<small>${fdate(e.t)}</small></div>`).join('')}</div></div></div>
@@ -374,28 +422,28 @@ function prodTable() {
   const rows = prodFiltered(), all = rows.length && rows.every(p => ui.sel.has(p.id));
   return `${ui.sel.size ? `<div class="bulk"><span>${ui.sel.size} selected</span><button class="btn sm" data-act="bulk-status" data-id="active">Set active</button><button class="btn sm" data-act="bulk-status" data-id="draft">Set draft</button><button class="btn sm red" data-act="bulk-del">Delete</button><button class="btn sm ghost" data-act="bulk-clear">Clear</button></div>` : ''}
   <div class="scroll"><table><thead><tr><th style="width:36px"><input type="checkbox" data-chk="all" ${all ? 'checked' : ''} aria-label="Select all"></th><th>Product</th><th>Status</th><th>Inventory</th><th class="num">Price</th><th>Type</th><th>Vendor</th></tr></thead><tbody>
-  ${rows.length ? rows.map(p => { const st = stockOf(p); return `<tr class="lk" data-act="go" data-id="edit-${p.id}"><td><input type="checkbox" data-chk="${p.id}" ${ui.sel.has(p.id) ? 'checked' : ''} aria-label="Select ${esc(p.title)}"></td><td><div class="pc">${art(p, 'th')}${esc(p.title)}</div></td><td>${p.status === 'active' ? '<span class="pill ok">Active</span>' : '<span class="pill">Draft</span>'}</td><td style="white-space:nowrap" class="${st === 0 ? 'dn' : st < 15 ? '' : ''}">${st === 0 ? '<b class="dn">Out of stock</b>' : st + ' in stock' + (p.variants.length ? ` for ${p.variants.length} variants` : '')}${st > 0 && st < 15 ? ' <span class="pill warn">Low</span>' : ''}</td><td class="num">${money(p.price)}</td><td>${esc(p.type)}</td><td>${esc(p.vendor)}</td></tr>`; }).join('')
+  ${rows.length ? rows.map(p => { const st = stockOf(p); return `<tr class="lk" data-act="go" data-id="edit-${p.id}"><td><input type="checkbox" data-chk="${p.id}" ${ui.sel.has(p.id) ? 'checked' : ''} aria-label="Select ${esc(p.title)}"></td><td><div class="pc">${art(p, 'th')}${esc(p.title)}</div></td><td>${p.status === 'active' ? '<span class="pill ok">Active</span>' : '<span class="pill info">Draft</span>'}</td><td style="white-space:nowrap" class="${st === 0 ? 'dn' : st < 15 ? '' : ''}">${st === 0 ? '<b class="dn">Out of stock</b>' : st + ' in stock' + (p.variants.length ? ` for ${p.variants.length} variants` : '')}${st > 0 && st < 15 ? ' <span class="pill warn">Low</span>' : ''}</td><td class="num">${money(p.price)}</td><td>${esc(p.type)}</td><td>${esc(p.vendor)}</td></tr>`; }).join('')
   : `<tr><td colspan="7"><div class="empty">No products here yet. <a href="#product-new">Add a product</a></div></td></tr>`}</tbody></table></div>`;
 }
 function vProducts() {
-  return [shell('admin-products', `<div class="ph"><h1>Products</h1><div class="sp"></div><button class="btn" data-act="csv-products">${ic('copy', 16)}Copy CSV</button><a class="btn dk" href="#product-new">${ic('plus', 16)}Add product</a></div>
+  return [shell('admin-products', `<div class="ph"><h1 class="ti">${ic('tag', 20)}Products</h1><div class="sp"></div><button class="btn" data-act="csv-products">Export</button><a class="btn dk" href="#product-new">Add product</a></div>
   <div class="card np"><div class="tabs">${[['all', 'All'], ['active', 'Active'], ['draft', 'Draft'], ['out', 'Out of stock']].map(([k, l]) => `<button class="tab ${ui.prodTab === k ? 'on' : ''}" data-act="ptab" data-id="${k}">${l}</button>`).join('')}
   <label class="q" style="margin:0">${ic('search', 16)}<input data-q="prod" value="${esc(ui.prodQ)}" placeholder="Search products, SKU or tags" aria-label="Search products"></label></div><div id="ptbl">${prodTable()}</div></div>`)];
 }
 function vrowsHTML(values, old) {
-  if (!values.length) return '<p class="sm mute" style="margin:0">Add an option like Size or Colour to sell variants with their own price and stock.</p>';
+  if (!values.length) return '<p class="sm mute" style="margin:0">Add an option like Size or Color to sell variants with their own price and stock.</p>';
   return `<div class="scroll"><table class="vt"><thead><tr><th>Variant</th><th>Price</th><th>Stock</th></tr></thead><tbody>${values.map((v, i) => { const o = old.find(x => x.name === v) || {}; return `<tr><td><b>${esc(v)}</b><input type="hidden" name="vn-${i}" value="${esc(v)}"></td><td><input name="vp-${i}" type="number" min="0" step="0.01" value="${o.price ? o.price : ''}" placeholder="Same as product" aria-label="${esc(v)} price"></td><td><input name="vs-${i}" type="number" min="0" step="1" value="${o.stock ?? 0}" aria-label="${esc(v)} stock"></td></tr>`; }).join('')}</tbody></table></div>`;
 }
 function vEdit(id) {
   const ex = id ? prod(id) : null; if (id && !ex) return vMissing('Product not found', 'admin-products');
   const p = ex || { id: '', title: '', desc: '', kind: 'jar', color: '#ff6b2c', price: '', compare: '', cost: '', stock: 0, sku: '', status: 'active', type: '', vendor: S.store.name, tags: [], option: '', variants: [], img: '' };
   ui.form = 'pform'; ui.pimg = p.img;
-  return [shell('admin-products', `<div class="ph"><a class="bk" href="#admin-products" aria-label="Back to products">${ic('back')}</a><h1>${ex ? esc(p.title) : 'Add product'}</h1>${ex ? (p.status === 'active' ? '<span class="pill ok">Active</span>' : '<span class="pill">Draft</span>') : ''}<div class="sp"></div>${ex ? `<a class="btn" href="#item-${p.id}">${ic('eye', 16)}View in store</a>` : ''}<button class="btn acc" form="pform">Save</button></div>
+  return [shell('admin-products', `<div class="ph"><a class="bk" href="#admin-products" aria-label="Back to products">${ic('back')}</a><h1>${ex ? esc(p.title) : 'Add product'}</h1>${ex ? (p.status === 'active' ? '<span class="pill ok">Active</span>' : '<span class="pill info">Draft</span>') : ''}<div class="sp"></div>${ex ? `<a class="btn" href="#item-${p.id}">${ic('eye', 16)}View in store</a>` : ''}<button class="btn acc" form="pform">Save</button></div>
   <form id="pform" data-form="product" data-id="${esc(p.id)}" class="two" novalidate><div>
   <div class="card" style="display:grid;gap:14px"><div><label for="pt">Title</label><input id="pt" name="title" required maxlength="120" value="${esc(p.title)}" placeholder="Short-sleeve cotton tee"></div>
   <div><label for="pd">Description</label><textarea id="pd" name="desc" maxlength="2000">${esc(p.desc)}</textarea></div></div>
   <div class="card"><h2>Media</h2><div class="mediarow"><div id="pmedia">${art({ ...p, img: ui.pimg })}</div><div style="display:grid;gap:10px">
-  <div class="grid2"><div><label for="pk">Illustration</label><select id="pk" name="kind">${KINDS.map(k => `<option ${k === p.kind ? 'selected' : ''}>${k}</option>`).join('')}</select></div><div><label for="pc">Colour</label><input id="pc" type="color" name="color" value="${esc(p.color)}"></div></div>
+  <div class="grid2"><div><label for="pk">Illustration</label><select id="pk" name="kind">${KINDS.map(k => `<option ${k === p.kind ? 'selected' : ''}>${k}</option>`).join('')}</select></div><div><label for="pc">Color</label><input id="pc" type="color" name="color" value="${esc(p.color)}"></div></div>
   <div><label for="pimg">Or upload a photo (JPEG, PNG or WebP, up to 800 KB)</label><input id="pimg" type="file" accept="image/jpeg,image/png,image/webp"></div>
   ${p.img ? '<button type="button" class="btn sm" data-act="rmimg" style="justify-self:start">Remove photo</button>' : ''}</div></div></div>
   <div class="card"><h2>Pricing</h2><div class="grid3"><div><label for="pp">Price</label><input id="pp" name="price" type="number" min="0" step="0.01" required value="${p.price}"></div><div><label for="pcmp">Compare-at price</label><input id="pcmp" name="compare" type="number" min="0" step="0.01" value="${p.compare || ''}"></div><div><label for="pcost">Cost per item</label><input id="pcost" name="cost" type="number" min="0" step="0.01" value="${p.cost}"></div></div><p class="margin" id="margin"></p></div>
@@ -404,8 +452,9 @@ function vEdit(id) {
   ${ex ? `<div class="row"><button type="button" class="btn red" data-act="delprod" data-id="${p.id}">Delete product</button></div>` : ''}
   </div><div>
   <div class="card"><h2>Status</h2><select name="status" aria-label="Status"><option value="active" ${p.status === 'active' ? 'selected' : ''}>Active</option><option value="draft" ${p.status === 'draft' ? 'selected' : ''}>Draft</option></select><p class="sm mute" style="margin:8px 0 0">Draft products are hidden from your store.</p></div>
-  <div class="card" style="display:grid;gap:12px"><h2 style="margin:0">Organisation</h2><div><label for="pty">Product type</label><input id="pty" name="type" value="${esc(p.type)}" list="types"><datalist id="types">${[...new Set(S.products.map(x => x.type))].map(t => `<option value="${esc(t)}">`).join('')}</datalist></div>
-  <div><label for="pv">Vendor</label><input id="pv" name="vendor" value="${esc(p.vendor)}"></div><div><label for="ptg">Tags</label><input id="ptg" name="tags" value="${esc(p.tags.join(', '))}" placeholder="summer, gift"></div></div>
+  <div class="card" style="display:grid;gap:12px"><h2 style="margin:0">Organization</h2><div><label for="pty">Product type</label><input id="pty" name="type" value="${esc(p.type)}" list="types"><datalist id="types">${[...new Set(S.products.map(x => x.type))].map(t => `<option value="${esc(t)}">`).join('')}</datalist></div>
+  <div><label for="pv">Vendor</label><input id="pv" name="vendor" value="${esc(p.vendor)}"></div><div><label for="ptg">Tags</label><input id="ptg" name="tags" value="${esc(p.tags.join(', '))}" placeholder="summer, gift"></div>
+  <fieldset class="colpick" style="border:0;padding:0;margin:0"><legend style="font-size:13px;margin-bottom:6px;padding:0">Collections</legend>${S.collections.map(c => `<label class="tg"><input type="checkbox" name="cols" value="${c.id}" ${p.id && c.pids.includes(p.id) ? 'checked' : ''}>${esc(c.title)}</label>`).join('') || '<span class="sm mute">No collections yet.</span>'}</fieldset></div>
   <div class="card"><h2>In your store</h2><div id="pprev" style="max-width:220px"></div></div></div></form>`),
   () => { pformLive(); }];
 }
@@ -425,18 +474,18 @@ function custStats(c) { const os = S.orders.filter(o => o.cid === c.id); return 
 function custTable() {
   const q = ui.custQ.trim().toLowerCase();
   const rows = S.customers.filter(c => !q || [c.name, c.email, c.city].join(' ').toLowerCase().includes(q)).map(c => ({ c, ...custStats(c) })).sort((a, b) => b.spent - a.spent);
-  return `<div class="scroll"><table><thead><tr><th>Customer</th><th>Email</th><th>Location</th><th class="num">Orders</th><th class="num">Amount spent</th></tr></thead><tbody>${rows.length ? rows.map(({ c, n, spent }) => `<tr class="lk" data-act="go" data-id="customer-${c.id}"><td><div class="pc"><span class="av" style="background:var(--plum2)">${esc(initials(c.name))}</span>${esc(c.name)}</div></td><td>${esc(c.email)}</td><td>${esc(c.city)}</td><td class="num">${n}</td><td class="num">${money(spent)}</td></tr>`).join('') : '<tr><td colspan="5"><div class="empty">No customers match.</div></td></tr>'}</tbody></table></div>`;
+  return `<div class="scroll"><table><thead><tr><th>Customer</th><th>Email</th><th>Location</th><th class="num">Orders</th><th class="num">Amount spent</th></tr></thead><tbody>${rows.length ? rows.map(({ c, n, spent }) => `<tr class="lk" data-act="go" data-id="customer-${c.id}"><td><b>${esc(c.name)}</b></td><td>${esc(c.email)}</td><td>${esc(c.city)}</td><td class="num">${n}</td><td class="num">${money(spent)}</td></tr>`).join('') : '<tr><td colspan="5"><div class="empty">No customers match.</div></td></tr>'}</tbody></table></div>`;
 }
 function vCustomers() {
-  return [shell('admin-customers', `<div class="ph"><h1>Customers</h1><span class="mute">${S.customers.length} customers</span><div class="sp"></div><button class="btn dk" data-act="new-cust">${ic('plus', 16)}Add customer</button></div>
-  <div class="card np"><div class="tabs"><label class="q" style="margin:0;max-width:none">${ic('search', 16)}<input data-q="cust" value="${esc(ui.custQ)}" placeholder="Search name, email or city" aria-label="Search customers"></label></div><div id="ctbl">${custTable()}</div></div>`)];
+  return [shell('admin-customers', `<div class="ph"><h1 class="ti">${ic('user', 20)}Customers</h1><div class="sp"></div><button class="btn" data-act="csv-customers">Export</button><button class="btn dk" data-act="new-cust">Add customer</button></div>
+  <div class="card np"><div class="tabs"><span class="tab on">All customers · ${S.customers.length}</span><label class="q">${ic('search', 16)}<input data-q="cust" value="${esc(ui.custQ)}" placeholder="Search name, email or city" aria-label="Search customers"></label></div><div id="ctbl">${custTable()}</div></div>`)];
 }
 function vCustomer(id) {
   const c = cust(id); if (!c) return vMissing('Customer not found', 'admin-customers');
   const st = custStats(c), os = S.orders.filter(o => o.cid === id).sort((a, b) => b.date - a.date);
   return [shell('admin-customers', `<div class="ph"><a class="bk" href="#admin-customers" aria-label="Back to customers">${ic('back')}</a><h1>${esc(c.name)}</h1><span class="mute">${esc(c.city)} · customer since ${sdate(c.created)}</span></div>
   <div class="two"><div><div class="card np"><div class="kpis" style="border:0;grid-template-columns:repeat(3,minmax(0,1fr))"><div class="kpi" style="cursor:default"><span class="l">Amount spent</span><span class="v">${money(st.spent)}</span></div><div class="kpi" style="cursor:default"><span class="l">Orders</span><span class="v">${st.n}</span></div><div class="kpi" style="cursor:default"><span class="l">Last order</span><span class="v" style="font-size:17px">${st.last ? sdate(st.last) : '—'}</span></div></div></div>
-  <div class="card np"><div class="scroll"><table><thead><tr><th>Order</th><th>Date</th><th class="num">Total</th><th>Payment</th><th>Fulfilment</th></tr></thead><tbody>${os.length ? os.map(o => `<tr class="lk" data-act="go" data-id="order-${o.no}"><td><b>#${o.no}</b></td><td>${fdate(o.date)}</td><td class="num">${money(o.total)}</td><td>${payPill(o)}</td><td>${fulPill(o)}</td></tr>`).join('') : '<tr><td colspan="5"><div class="empty">No orders yet.</div></td></tr>'}</tbody></table></div></div></div>
+  <div class="card np"><div class="scroll"><table><thead><tr><th>Order</th><th>Date</th><th class="num">Total</th><th>Payment</th><th>Fulfillment</th></tr></thead><tbody>${os.length ? os.map(o => `<tr class="lk" data-act="go" data-id="order-${o.no}"><td><b>#${o.no}</b></td><td>${fdate(o.date)}</td><td class="num">${money(o.total)}</td><td>${payPill(o)}</td><td>${fulPill(o)}</td></tr>`).join('') : '<tr><td colspan="5"><div class="empty">No orders yet.</div></td></tr>'}</tbody></table></div></div></div>
   <div><div class="card"><h2>Contact</h2><p style="margin:0;overflow-wrap:anywhere">${esc(c.email)}<br>${esc(c.phone)}</p><h2 style="margin-top:14px">Address</h2><p style="margin:0">${esc(c.address)}<br>${esc(c.city)}${c.pin ? ' ' + esc(c.pin) : ''}, India</p></div></div></div>`)];
 }
 
@@ -444,11 +493,11 @@ function vCustomer(id) {
 const dDesc = d => d.type === 'percent' ? `${d.value}% off` : d.type === 'fixed' ? `${money(d.value)} off` : 'Free standard shipping';
 function vDiscounts() {
   const used = c => S.orders.filter(o => o.code === c).length;
-  return [shell('admin-discounts', `<div class="ph"><h1>Discounts</h1><div class="sp"></div><button class="btn dk" data-act="dform">${ic('plus', 16)}Create discount</button></div>
+  return [shell('admin-discounts', `<div class="ph"><h1 class="ti">${ic('pct', 20)}Discounts</h1><div class="sp"></div><button class="btn dk" data-act="dform">Create discount</button></div>
   ${ui.dform ? `<form class="card" data-form="discount" style="display:grid;gap:12px" novalidate><h2 style="margin:0">New discount code</h2><div class="grid2"><div><label for="dc">Code</label><input id="dc" name="code" required maxlength="20" placeholder="SUMMER15" style="text-transform:uppercase"></div><div><label for="dt">Type</label><select id="dt" name="type"><option value="percent">Percentage off</option><option value="fixed">Fixed amount off</option><option value="ship">Free shipping</option></select></div>
   <div><label for="dv">Value (% or ${esc(S.settings.cur)})</label><input id="dv" name="value" type="number" min="0" step="1" value="10"></div><div><label for="dm">Minimum order (${esc(S.settings.cur)})</label><input id="dm" name="min" type="number" min="0" step="1" value="0"></div></div>
   <p class="err" id="derr"></p><div class="row" style="justify-content:flex-end"><button type="button" class="btn" data-act="dform">Cancel</button><button class="btn acc">Save discount</button></div></form>` : ''}
-  <div class="card np"><div class="scroll"><table><thead><tr><th>Code</th><th>Offer</th><th>Status</th><th class="num">Used</th><th></th></tr></thead><tbody>${S.discounts.length ? S.discounts.map(d => `<tr><td><b>${esc(d.code)}</b></td><td>${dDesc(d)}${d.min ? ` on orders over ${money(d.min)}` : ''}</td><td><button class="btn sm ghost" data-act="dtoggle" data-id="${esc(d.code)}" aria-label="Toggle ${esc(d.code)}">${d.active ? '<span class="pill ok">Active</span>' : '<span class="pill">Paused</span>'}</button></td><td class="num">${used(d.code)}</td><td class="num"><button class="btn sm ghost red" data-act="ddel" data-id="${esc(d.code)}">Delete</button></td></tr>`).join('') : '<tr><td colspan="5"><div class="empty">No discounts yet.</div></td></tr>'}</tbody></table></div></div>
+  <div class="card np"><div class="scroll"><table><thead><tr><th>Title</th><th>Status</th><th>Method</th><th>Type</th><th class="num">Used</th><th></th></tr></thead><tbody>${S.discounts.length ? S.discounts.map(d => `<tr><td><b>${esc(d.code)}</b><div class="sm mute">${dDesc(d)}${d.min ? ` · minimum purchase of ${money(d.min)}` : ''}</div></td><td><button class="btn sm ghost" data-act="dtoggle" data-id="${esc(d.code)}" aria-label="${d.active ? 'Pause' : 'Activate'} ${esc(d.code)}">${d.active ? '<span class="pill ok">Active</span>' : '<span class="pill">Paused</span>'}</button></td><td>Code</td><td>${d.type === 'ship' ? 'Free shipping' : 'Amount off order'}</td><td class="num">${used(d.code)}</td><td class="num"><button class="btn sm ghost red" data-act="ddel" data-id="${esc(d.code)}">Delete</button></td></tr>`).join('') : '<tr><td colspan="6"><div class="empty">No discounts yet.</div></td></tr>'}</tbody></table></div></div>
   <p class="sm mute">Customers type these codes at checkout. Paused codes are refused.</p>`)];
 }
 
@@ -460,7 +509,7 @@ function vAnalytics() {
   const top = topProducts(s.os).slice(0, 6), tmax = Math.max(1, ...top.map(t => t.sales));
   const K = [['Gross sales', s.gross, p.gross, money], ['Returning customer rate', s.returning, p.returning, v => v.toFixed(1) + '%'], ['Orders', s.orders, p.orders, v => v], ['Average order value', s.aov, p.aov, money], ['Conversion rate', s.conv, p.conv, v => v.toFixed(2) + '%']];
   const B = [['Gross sales', s.gross], ['Discounts', -s.disc], ['Returns', -s.ret], ['Net sales', s.net], ['Shipping charges', s.ship], ['Taxes', s.tax], ['Total sales', s.total]];
-  return [shell('admin-analytics', `<div class="ph"><h1>Analytics</h1><span class="mute sm">vs previous ${r} days</span><div class="sp"></div><select data-ch="range" aria-label="Date range" style="width:auto">${[7, 30, 90].map(d => `<option value="${d}" ${d === r ? 'selected' : ''}>Last ${d} days</option>`).join('')}</select></div>
+  return [shell('admin-analytics', `<div class="ph"><h1 class="ti">${ic('bars', 20)}Analytics</h1><span class="mute sm">vs previous ${r} days</span><div class="sp"></div><select data-ch="range" aria-label="Date range" style="width:auto">${[7, 30, 90].map(d => `<option value="${d}" ${d === r ? 'selected' : ''}>Last ${d} days</option>`).join('')}</select></div>
   <div class="card np"><div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));border:0">${K.map(([l, v, pv, f]) => `<div class="kpi" style="cursor:default"><span class="l">${l}</span><span class="v">${f(v)}</span>${chg(v, pv)}</div>`).join('')}</div></div>
   <div class="two" style="grid-template-columns:minmax(0,1fr) 340px"><div class="card"><h2>Total sales over time</h2><p class="v" style="font:600 26px var(--hd);margin:0 0 8px">${money(s.total)}</p>${figHTML('achart', 300)}<div class="legend" style="padding:8px 0 0"><span><i></i>Last ${r} days</span><span><i class="pv"></i>Previous ${r} days</span></div></div>
   <div class="card"><h2>Total sales breakdown</h2>${B.map(([l, v], i) => `<div class="sumrow ${i === B.length - 1 ? 't' : ''}"><span>${l}</span><span class="v">${v < 0 ? '−' + money(-v) : money(v)}</span></div>`).join('')}</div></div>
@@ -473,51 +522,79 @@ function vAnalytics() {
 /* ---------- settings ---------- */
 function vSettings() {
   const st = S.settings; ui.form = 'sform';
-  const slug = S.store.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'store';
-  return [shell('admin-settings', `<div class="ph"><h1>Settings</h1><div class="sp"></div><button class="btn acc" form="sform">Save</button></div>
-  <form id="sform" class="card" data-form="settings" novalidate>
-  <div class="setgrid"><div><h2>Store details</h2><p>Shown in your store header, emails and receipts.</p></div><div class="grid2"><div><label for="s1">Store name</label><input id="s1" name="name" value="${esc(S.store.name)}" maxlength="40" required></div><div><label for="s2">Contact email</label><input id="s2" name="email" type="email" value="${esc(st.email)}"></div><div><label for="s3">Currency symbol</label><select id="s3" name="cur">${['₹', '$', '€', '£'].map(c => `<option ${c === st.cur ? 'selected' : ''}>${c}</option>`).join('')}</select></div></div></div>
-  <div class="setgrid"><div><h2>Payments</h2><p>Test mode only — no real money moves in this demo.</p></div><div style="display:grid;gap:12px"><label class="tg"><input type="checkbox" name="payments" ${st.payments ? 'checked' : ''}>Accept card payments (test mode, use 4242 4242 4242 4242)</label><label class="tg"><input type="checkbox" name="cod" ${st.cod ? 'checked' : ''}>Accept cash on delivery</label></div></div>
-  <div class="setgrid"><div><h2>Shipping</h2><p>Flat rates across India. Standard is free above the threshold.</p></div><div class="grid3"><div><label for="s4">Standard (${esc(st.cur)})</label><input id="s4" name="shipping" type="number" min="0" value="${st.shipping}"></div><div><label for="s5">Express (${esc(st.cur)})</label><input id="s5" name="express" type="number" min="0" value="${st.express}"></div><div><label for="s6">Free over (${esc(st.cur)})</label><input id="s6" name="freeOver" type="number" min="0" value="${st.freeOver}"></div></div></div>
-  <div class="setgrid"><div><h2>Taxes</h2><p>GST added at checkout on the discounted subtotal.</p></div><div style="max-width:200px"><label for="s7">GST rate (%)</label><input id="s7" name="tax" type="number" min="0" max="40" step="0.5" value="${st.tax}"></div></div>
-  <div class="setgrid"><div><h2>Domain</h2><p>Your free address is ${esc(slug)}.haat.store. Saving a custom domain here records it for the demo; no DNS changes are made.</p></div><div><label for="s8">Custom domain</label><input id="s8" name="domain" value="${esc(st.domain)}" placeholder="shop.yourbrand.in"></div></div>
-  <div class="setgrid"><div><h2>Demo data</h2><p>Put back the sample store, orders and customers.</p></div><div><button type="button" class="btn red" data-act="reset">Reset demo data</button></div></div></form>`)];
+  const secs = [['set-store', 'store', 'Store details'], ['set-pay', 'bank', 'Payments'], ['set-ship', 'truck', 'Shipping and delivery'], ['set-tax', 'pct', 'Taxes and duties'], ['set-dom', 'ext', 'Domains'], ['set-demo', 'gear', 'Demo data']];
+  return [shell('admin-settings', `${subHead('gear', 'Settings', '<button class="btn acc" form="sform">Save</button>')}
+  <div class="setwrap"><nav class="setnav" aria-label="Settings sections">${secs.map(([id, i, t]) => `<button data-act="jump" data-id="${id}">${ic(i, 16)}${t}</button>`).join('')}</nav>
+  <form id="sform" class="setcards" data-form="settings" novalidate>
+  <section class="card" id="set-store"><h2>Store details</h2><p class="hint">Shown in your store header, emails and receipts.</p><div class="grid2"><div><label for="s1">Store name</label><input id="s1" name="name" value="${esc(S.store.name)}" maxlength="40" required></div><div><label for="s2">Contact email</label><input id="s2" name="email" type="email" value="${esc(st.email)}"></div><div><label for="s3">Store currency</label><select id="s3" name="cur">${[['₹', 'Indian rupee (INR ₹)'], ['$', 'US dollar (USD $)'], ['€', 'Euro (EUR €)'], ['£', 'British pound (GBP £)']].map(([c, l]) => `<option value="${c}" ${c === st.cur ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div></section>
+  <section class="card" id="set-pay"><h2>Payments</h2><p class="hint">Test mode only. No real money moves in this demo.</p><div style="display:grid;gap:12px"><label class="tg"><input type="checkbox" name="payments" ${st.payments ? 'checked' : ''}>Accept card payments (test mode, use 4242 4242 4242 4242)</label><label class="tg"><input type="checkbox" name="cod" ${st.cod ? 'checked' : ''}>Accept cash on delivery</label></div></section>
+  <section class="card" id="set-ship"><h2>Shipping and delivery</h2><p class="hint">Flat rates across India. Standard shipping is free above the threshold.</p><div class="grid3"><div><label for="s4">Standard (${esc(st.cur)})</label><input id="s4" name="shipping" type="number" min="0" value="${st.shipping}"></div><div><label for="s5">Express (${esc(st.cur)})</label><input id="s5" name="express" type="number" min="0" value="${st.express}"></div><div><label for="s6">Free over (${esc(st.cur)})</label><input id="s6" name="freeOver" type="number" min="0" value="${st.freeOver}"></div></div></section>
+  <section class="card" id="set-tax"><h2>Taxes and duties</h2><p class="hint">GST is added at checkout on the discounted subtotal.</p><div style="max-width:200px"><label for="s7">GST rate (%)</label><input id="s7" name="tax" type="number" min="0" max="40" step="0.5" value="${st.tax}"></div></section>
+  <section class="card" id="set-dom"><h2>Domains</h2><p class="hint">Your free address is <b>${esc(slug())}.haat.store</b>. Saving a custom domain records it for the demo; no DNS changes are made.</p><div style="max-width:420px"><label for="s8">Custom domain</label><input id="s8" name="domain" value="${esc(st.domain)}" placeholder="shop.yourbrand.in"></div></section>
+  <section class="card" id="set-demo"><h2>Demo data</h2><p class="hint">Put back the sample store, orders, customers and content.</p><button type="button" class="btn red" data-act="reset">Reset demo data</button></section></form></div>`)];
 }
 function vMissing(t, back) { return [shell(back, `<div class="card empty"><h2>${esc(t)}</h2><p><a href="#${back}">Go back</a></p></div>`)]; }
 
-/* ---------- theme editor ---------- */
+/* ---------- online store: themes and editor ---------- */
+function vOnline() {
+  const t = S.theme;
+  return [shell('admin-online', subHead('store', 'Themes', `<a class="btn" href="#shop">${ic('eye', 16)}View your store</a>`) + `
+  <div class="card np themecard"><div class="tprev"><div class="mock flat" id="tmock"><div class="scaler" id="tscaler">${sf(t, { preview: true })}</div></div></div>
+  <div class="tmeta"><div><span class="pill ok">Current theme</span><h2 style="margin:8px 0 2px;font-size:14px">${THEME_NAME}</h2><p class="sm mute" style="margin:0">Last saved ${t.saved ? fdate(t.saved) : 'never'} · Version 1.0</p></div><div class="sp"></div><a class="btn" href="#shop">Preview</a><a class="btn acc" href="#admin-theme">Customize</a></div></div>
+  <div class="card"><h2>Theme styles</h2><p class="hint">Apply a color style to your live theme in one click. Fine-tune it later in the editor.</p><div class="presets wide">${Object.entries(PRESETS).map(([n, c]) => `<button class="preset" data-act="apply-preset" data-id="${n}"><span>${c.map(x => `<i style="background:${x}"></i>`).join('')}</span>${n}</button>`).join('')}</div></div>
+  <div class="card"><h2>Online store content</h2><div class="row"><a class="btn" href="#admin-blog">${ic('doc', 16)}Blog posts</a><a class="btn" href="#admin-pages">${ic('doc', 16)}Pages</a><a class="btn" href="#admin-collections">${ic('layers', 16)}Collections</a></div></div>`),
+  () => scaleMock($('#tmock'), $('#tscaler'))];
+}
+function tePreviewBody() {
+  if (ui.tePage === 'catalog') return catalogBody();
+  if (ui.tePage === 'product') { const p = S.products.find(x => x.status === 'active'); if (p) return itemBody(p, (p.variants.find(v => +v.stock > 0) || {}).name || '', 1); }
+  return undefined;
+}
 function vTheme() {
   if (!ui.draft) { ui.draft = JSON.parse(JSON.stringify(S.theme)); ui.tdirty = false; }
   const t = ui.draft;
   const fld = (k, l, ta) => `<div><label for="tf-${k}">${l}</label>${ta ? `<textarea id="tf-${k}" data-tf="${k}" style="min-height:80px">${esc(t[k])}</textarea>` : `<input id="tf-${k}" data-tf="${k}" value="${esc(t[k])}">`}</div>`;
   const F = { announce: fld('announcement', 'Text'), hero: fld('heroTitle', 'Heading') + fld('heroSub', 'Text', 1) + fld('heroCta', 'Button label'),
     featured: fld('featTitle', 'Heading') + `<div><label for="tf-featCount">Products to show</label><select id="tf-featCount" data-tf="featCount">${[2, 4, 8].map(n => `<option ${n == t.featCount ? 'selected' : ''}>${n}</option>`).join('')}</select></div>`,
-    banner: fld('bannerTitle', 'Heading') + fld('bannerText', 'Text', 1) + fld('bannerCta', 'Button label'), newsletter: fld('newsTitle', 'Heading') + fld('newsText', 'Text') };
-  const panel = ui.teTab === 'sections' ? t.sections.map((s, i) => `<div class="secrow ${ui.teSel === s.id ? 'on' : ''} ${s.on ? '' : 'off'}"><div class="sechd"><button class="nm" data-act="te-sel" data-id="${s.id}">${SECNAME[s.id]}</button>
-    <button class="ib" data-act="te-mv" data-id="${i}:-1" aria-label="Move up" ${i ? '' : 'disabled'}>${ic('up', 16)}</button><button class="ib" data-act="te-mv" data-id="${i}:1" aria-label="Move down" ${i < t.sections.length - 1 ? '' : 'disabled'}>${ic('down', 16)}</button><button class="ib" data-act="te-vis" data-id="${i}" aria-label="${s.on ? 'Hide' : 'Show'} section">${ic(s.on ? 'eye' : 'eyeoff', 16)}</button></div>${ui.teSel === s.id ? `<div class="secbody">${F[s.id]}</div>` : ''}</div>`).join('')
-    : `<div style="display:grid;gap:16px"><div><label>Colour presets</label><div class="presets">${Object.entries(PRESETS).map(([n, c]) => `<button class="preset" data-act="te-preset" data-id="${n}"><span>${c.map(x => `<i style="background:${x}"></i>`).join('')}</span>${n}</button>`).join('')}</div></div>
+    banner: fld('bannerTitle', 'Heading') + fld('bannerText', 'Text', 1) + fld('bannerCta', 'Button label'), newsletter: fld('newsTitle', 'Heading') + fld('newsText', 'Text'),
+    header: '<p class="sm mute" style="margin:0">Shows your store name, menu and cart. Change the store name in Settings.</p>',
+    footer: '<p class="sm mute" style="margin:0">Lists your visible pages, the journal and your contact email from Settings.</p>',
+    main: `<p class="sm mute" style="margin:0">${ui.tePage === 'catalog' ? 'Shows every active product, with collection filters and sorting.' : 'Shows the product photo, price, options, quantity and buy buttons.'} It updates from your products automatically.</p>` };
+  const row = (id, name, ctl) => `<div class="secrow ${ui.teSel === id ? 'on' : ''} ${ctl && !ctl.s.on ? 'off' : ''}"><div class="sechd"><button class="nm" data-act="te-sel" data-id="${id}" aria-expanded="${ui.teSel === id}">${ic('sec', 16)}<span>${name}</span></button>${ctl ? ctl.html : ''}</div>${ui.teSel === id ? `<div class="secbody">${F[id]}</div>` : ''}</div>`;
+  const vis = i => { const s = t.sections[i]; return `<button class="ib vis" data-act="te-vis" data-id="${i}" aria-label="${s.on ? 'Hide' : 'Show'} ${SECNAME[s.id]}">${ic(s.on ? 'eye' : 'eyeoff', 16)}</button>`; };
+  const ai = t.sections.findIndex(s => s.id === 'announce'), tpl = t.sections.map((s, i) => ({ s, i })).filter(x => x.s.id !== 'announce');
+  const PAGES = { home: 'Home page', catalog: 'Catalog', product: 'Product page' };
+  const panel = ui.teTab === 'sections' ? `<div class="tgrp"><h3>Header</h3>${ai >= 0 ? row('announce', SECNAME.announce, { s: t.sections[ai], html: vis(ai) }) : ''}${row('header', 'Header')}</div>
+    <div class="tgrp"><h3>Template</h3>${ui.tePage === 'home' ? tpl.map(({ s, i }, k) => row(s.id, SECNAME[s.id], { s, html: `<button class="ib" data-act="te-mv" data-id="${i}:-1" aria-label="Move ${SECNAME[s.id]} up" ${k ? '' : 'disabled'}>${ic('up', 16)}</button><button class="ib" data-act="te-mv" data-id="${i}:1" aria-label="Move ${SECNAME[s.id]} down" ${k < tpl.length - 1 ? '' : 'disabled'}>${ic('down', 16)}</button>${vis(i)}` })).join('') : row('main', ui.tePage === 'catalog' ? 'Product grid' : 'Product information')}</div>
+    <div class="tgrp"><h3>Footer</h3>${row('footer', 'Footer')}</div>`
+    : `<div style="display:grid;gap:16px;padding:4px"><div><label>Color schemes</label><div class="presets">${Object.entries(PRESETS).map(([n, c]) => `<button class="preset" data-act="te-preset" data-id="${n}"><span>${c.map(x => `<i style="background:${x}"></i>`).join('')}</span>${n}</button>`).join('')}</div></div>
     <div class="grid3">${[['primary', 'Accent'], ['bg', 'Background'], ['ink', 'Text']].map(([k, l]) => `<div><label for="tf-${k}">${l}</label><input type="color" id="tf-${k}" data-tf="${k}" value="${esc(t[k])}"></div>`).join('')}</div>
     <div><label for="tf-font">Heading font</label><select id="tf-font" data-tf="font">${FONTS.map(f => `<option ${f === t.font ? 'selected' : ''}>${f}</option>`).join('')}</select></div>
-    <div><label>Corners</label><div class="seg">${['sharp', 'soft', 'round'].map(r => `<button data-act="te-rad" data-id="${r}" class="${t.radius === r ? 'on' : ''}">${r[0].toUpperCase() + r.slice(1)}</button>`).join('')}</div></div></div>`;
-  return [`<div class="te"><header class="tetop"><a href="#admin" aria-label="Exit editor">${ic('back')}</a><b>Online store</b><span class="pill ok">Live theme</span><span class="sm mute">${ui.tdirty ? 'Unsaved changes' : 'All changes published'}</span><div class="sp"></div>
+    <div><label>Corner radius</label><div class="seg">${['sharp', 'soft', 'round'].map(r => `<button data-act="te-rad" data-id="${r}" class="${t.radius === r ? 'on' : ''}">${r[0].toUpperCase() + r.slice(1)}</button>`).join('')}</div></div></div>`;
+  return [`<div class="te"><header class="tetop"><a class="tex" href="#admin-online" aria-label="Exit editor">${ic('back')}</a><b class="tname">${THEME_NAME}</b><span class="pill ok">Live</span><div class="sp"></div>
+  <select data-ch="tepage" aria-label="Page to edit" class="tpage">${Object.entries(PAGES).map(([v, l]) => `<option value="${v}" ${ui.tePage === v ? 'selected' : ''}>${l}</option>`).join('')}</select><div class="sp"></div>
+  <span class="sm mute tst">${ui.tdirty ? 'Unsaved changes' : 'All changes saved'}</span>
   <div class="seg"><button data-act="te-dev" data-id="desk" class="${ui.device === 'desk' ? 'on' : ''}" aria-label="Desktop preview">${ic('desk', 16)}</button><button data-act="te-dev" data-id="phone" class="${ui.device === 'phone' ? 'on' : ''}" aria-label="Phone preview">${ic('phone', 16)}</button></div>
-  <a class="btn sm" href="#shop">${ic('ext', 15)}View</a><button class="btn sm" data-act="te-discard" ${ui.tdirty ? '' : 'disabled'}>Discard</button><button class="btn sm acc" data-act="te-save" ${ui.tdirty ? '' : 'disabled'}>Save</button></header>
-  <div class="tebody"><aside class="tepanel"><div class="seg" style="width:100%;margin-bottom:12px"><button style="flex:1" class="${ui.teTab === 'sections' ? 'on' : ''}" data-act="te-tab" data-id="sections">Sections</button><button style="flex:1" class="${ui.teTab === 'theme' ? 'on' : ''}" data-act="te-tab" data-id="theme">Theme settings</button></div>${panel}</aside>
-  <div class="tepv ${ui.device}"><div class="pvframe" id="pv">${sf(t, { preview: true })}</div></div></div></div>`];
+  <a class="btn sm ghost" href="#shop" aria-label="View store">${ic('ext', 16)}</a><button class="btn sm" data-act="te-discard" ${ui.tdirty ? '' : 'disabled'}>Discard</button><button class="btn sm acc" data-act="te-save" ${ui.tdirty ? '' : 'disabled'}>Save</button></header>
+  <div class="tebody"><nav class="terail" aria-label="Editor panels"><button class="${ui.teTab === 'sections' ? 'on' : ''}" data-act="te-tab" data-id="sections" aria-label="Sections" title="Sections">${ic('sec', 20)}</button><button class="${ui.teTab === 'theme' ? 'on' : ''}" data-act="te-tab" data-id="theme" aria-label="Theme settings" title="Theme settings">${ic('pal', 20)}</button></nav>
+  <aside class="tepanel"><h2 class="tph">${ui.teTab === 'sections' ? PAGES[ui.tePage] : 'Theme settings'}</h2>${panel}</aside>
+  <div class="tepv ${ui.device}"><div class="pvframe" id="pv">${sf(t, { preview: true, body: tePreviewBody() })}</div></div></div></div>`];
 }
 function teRefresh() {
-  $('#pv').innerHTML = sf(ui.draft, { preview: true });
-  const s = $('.tetop .sm.mute'); if (s) s.textContent = 'Unsaved changes';
+  $('#pv').innerHTML = sf(ui.draft, { preview: true, body: tePreviewBody() });
+  const s = $('.tetop .tst'); if (s) s.textContent = 'Unsaved changes';
   $$('[data-act=te-discard],[data-act=te-save]').forEach(b => b.disabled = false);
 }
 
 /* ---------- storefront ---------- */
 const cartLines = () => S.cart.map(l => { const p = prod(l.pid); if (!p || p.status !== 'active') return null; const v = p.variants.find(x => x.name === l.variant); return { ...l, p, title: p.title, kind: p.kind, color: p.color, img: p.img, price: v && v.price ? +v.price : p.price }; }).filter(Boolean);
 const cartCount = () => cartLines().reduce((a, l) => a + l.qty, 0);
+const pubPages = () => S.pages.filter(x => x.status === 'published');
+const pubPosts = () => S.posts.filter(x => x.status === 'published');
 function heroArt(t) {
   const ps = S.products.filter(p => p.status === 'active').slice(0, 3);
   const pos = [[40, 70, 170], [190, 30, 210], [345, 85, 150]];
-  return `<svg viewBox="0 0 520 330" role="img" aria-label="Featured products"><circle cx="270" cy="170" r="150" fill="${t.primary}" opacity=".16"/><circle cx="270" cy="170" r="104" fill="${t.primary}" opacity=".14"/><rect x="20" y="262" width="480" height="14" rx="7" fill="${t.ink}" opacity=".12"/>${ps.map((p, i) => `<svg x="${pos[i][0]}" y="${pos[i][1]}" width="${pos[i][2]}" height="${pos[i][2] * 1.08}" viewBox="0 0 100 100">${artInner(p.kind, esc(p.color))}</svg>`).join('')}</svg>`;
+  return `<svg viewBox="0 0 520 330" role="img" aria-label="Featured products"><circle cx="270" cy="170" r="150" fill="${esc(t.primary)}" opacity=".1"/><circle cx="270" cy="170" r="104" fill="${esc(t.primary)}" opacity=".08"/><rect x="20" y="262" width="480" height="14" rx="7" fill="${esc(t.ink)}" opacity=".1"/>${ps.map((p, i) => `<svg x="${pos[i][0]}" y="${pos[i][1]}" width="${pos[i][2]}" height="${pos[i][2] * 1.08}" viewBox="0 0 100 100">${artInner(p.kind, esc(p.color))}</svg>`).join('')}</svg>`;
 }
 function pcard(p) {
   const st = stockOf(p);
@@ -528,119 +605,146 @@ function sf(t, o = {}) {
   const st = `--p:${esc(t.primary)};--b:${esc(t.bg)};--i:${esc(t.ink)};--f:'${esc(t.font)}';--r2:${rad(t.radius)}`;
   const act = S.products.filter(p => p.status === 'active');
   const SEC = {
-    hero: () => `<section class="shero"><div><h1>${esc(t.heroTitle)}</h1><p>${esc(t.heroSub)}</p><a class="sbtn" href="#catalog">${esc(t.heroCta)}</a></div>${heroArt(t)}</section>`,
+    hero: () => `<section class="shero"><div><h1>${esc(t.heroTitle)}</h1><p>${esc(t.heroSub)}</p><a class="sbtn" href="#catalog" data-act="col" data-id="">${esc(t.heroCta)}</a></div>${heroArt(t)}</section>`,
     featured: () => `<section class="sec"><h2>${esc(t.featTitle)}</h2><div class="grid">${act.slice(0, +t.featCount).map(pcard).join('') || '<p>No active products yet.</p>'}</div></section>`,
-    banner: () => `<section class="sec banner"><h2>${esc(t.bannerTitle)}</h2><p>${esc(t.bannerText)}</p><a class="sbtn" href="#catalog">${esc(t.bannerCta)}</a></section>`,
+    banner: () => `<section class="sec banner"><h2>${esc(t.bannerTitle)}</h2><p>${esc(t.bannerText)}</p><a class="sbtn" href="${pubPages().length ? '#info-' + pubPages()[0].id : '#catalog'}">${esc(t.bannerCta)}</a></section>`,
     newsletter: () => `<section class="sec news"><h2 style="margin-bottom:6px">${esc(t.newsTitle)}</h2><p style="margin:0;opacity:.75">${esc(t.newsText)}</p><form data-form="news"><input type="email" name="e" required placeholder="Email address" aria-label="Email address"><button class="sbtn">Subscribe</button></form></section>`
   };
   const on = id => t.sections.find(s => s.id === id && s.on);
   const body = o.body ?? t.sections.filter(s => s.on && s.id !== 'announce').map(s => SEC[s.id]()).join('');
   return `<div class="sf ${o.preview ? 'pv' : ''}" style="${st}">${on('announce') ? `<div class="ann">${esc(t.announcement)}</div>` : ''}
-  <header class="sfh"><a class="sfname" href="#shop">${esc(S.store.name)}</a><nav><a href="#shop">Home</a><a href="#catalog">Catalogue</a></nav><div class="sp"></div><button class="cartb" data-act="cart" aria-label="Cart, ${cartCount()} items">${ic('bag', 22)}${cartCount() ? `<b class="cc">${cartCount()}</b>` : ''}</button></header>
-  ${body}<footer class="sff"><b>${esc(S.store.name)}</b><span>${esc(S.settings.email)}</span><div class="sp"></div><span>Powered by Haat</span></footer></div>`;
+  <header class="sfh"><a class="sfname" href="#shop">${esc(S.store.name)}</a><nav><a href="#shop">Home</a><a href="#catalog" data-act="col" data-id="">Catalog</a>${pubPosts().length ? '<a href="#blog">Journal</a>' : ''}</nav><div class="sp"></div><button class="cartb" data-act="cart" aria-label="Cart, ${cartCount()} items">${ic('bag', 22)}${cartCount() ? `<b class="cc">${cartCount()}</b>` : ''}</button></header>
+  ${body}<footer class="sff"><div class="fcol"><b>${esc(S.store.name)}</b><span>${esc(S.settings.email)}</span></div><nav class="flinks" aria-label="Footer">${pubPages().map(p => `<a href="#info-${p.id}">${esc(p.title)}</a>`).join('')}${pubPosts().length ? '<a href="#blog">Journal</a>' : ''}</nav><div class="sp"></div><span class="cp">© ${new Date().getFullYear()} ${esc(S.store.name)} · Powered by Haat</span></footer></div>`;
 }
 const back = () => `<a class="backpill" href="#admin">${ic('back', 16)}Admin</a>`;
 function vShop() { return [sf(S.theme) + back()]; }
-function vCatalog() {
-  let ps = S.products.filter(p => p.status === 'active');
+function catalogBody() {
+  const c = ui.col && S.collections.find(x => x.id === ui.col);
+  let ps = S.products.filter(p => p.status === 'active' && (!c || c.pids.includes(p.id)));
   ps = ui.sort === 'low' ? ps.sort((a, b) => a.price - b.price) : ui.sort === 'high' ? ps.sort((a, b) => b.price - a.price) : ps.sort((a, b) => b.created - a.created);
-  return [sf(S.theme, { body: `<section class="sec"><div class="row" style="margin-bottom:22px"><h2 style="margin:0">All products</h2><div class="sp"></div><select data-ch="sort" aria-label="Sort" style="width:auto;background:transparent;color:inherit"><option value="new" ${ui.sort === 'new' ? 'selected' : ''}>Newest</option><option value="low" ${ui.sort === 'low' ? 'selected' : ''}>Price, low to high</option><option value="high" ${ui.sort === 'high' ? 'selected' : ''}>Price, high to low</option></select></div><div class="grid">${ps.map(pcard).join('') || '<p>No products yet.</p>'}</div></section>` }) + back()];
+  return `<section class="sec"><h1 class="ctitle">${c ? esc(c.title) : 'Products'}</h1>${c && c.desc ? `<p class="cdesc">${esc(c.desc)}</p>` : ''}
+  ${S.collections.length ? `<div class="chipsr" role="group" aria-label="Collections"><button class="fchip ${c ? '' : 'on'}" data-act="col" data-id="" aria-pressed="${!c}">All</button>${S.collections.map(x => `<button class="fchip ${c && c.id === x.id ? 'on' : ''}" data-act="col" data-id="${x.id}" aria-pressed="${!!(c && c.id === x.id)}">${esc(x.title)}</button>`).join('')}</div>` : ''}
+  <div class="row cbar"><span class="cnt">${ps.length} product${ps.length === 1 ? '' : 's'}</span><div class="sp"></div><label class="sl" for="sortsel">Sort by</label><select id="sortsel" data-ch="sort"><option value="new" ${ui.sort === 'new' ? 'selected' : ''}>Date, new to old</option><option value="low" ${ui.sort === 'low' ? 'selected' : ''}>Price, low to high</option><option value="high" ${ui.sort === 'high' ? 'selected' : ''}>Price, high to low</option></select></div>
+  <div class="grid">${ps.map(pcard).join('') || '<p>No products in this collection yet.</p>'}</div></section>`;
+}
+function vCatalog() { return [sf(S.theme, { body: catalogBody() }) + back()]; }
+function itemBody(p, vn, qty) {
+  const v = p.variants.find(x => x.name === vn), price = v && +v.price ? +v.price : p.price, st = v ? +v.stock : +p.stock;
+  return `<section class="pdp">${art(p)}<div><span class="lbl">${esc(S.store.name.toUpperCase())}</span><h1>${esc(p.title)}</h1><div class="pr">${money(price)}${p.compare > price ? `<s>${money(p.compare)}</s>` : ''}</div>
+  ${p.variants.length ? `<span class="lbl">${esc(p.option || 'Option')}</span><div class="opts">${p.variants.map(x => `<button class="opt ${x.name === vn ? 'on' : ''}" data-act="pick-var" data-id="${esc(x.name)}" ${+x.stock > 0 ? '' : 'disabled'} aria-pressed="${x.name === vn}">${esc(x.name)}</button>`).join('')}</div>` : ''}
+  <span class="lbl">Quantity</span><div class="row" style="margin:6px 0 20px"><div class="qty"><button data-act="qty" data-id="-1" aria-label="Decrease quantity">−</button><span>${qty}</span><button data-act="qty" data-id="1" aria-label="Increase quantity">+</button></div><span style="opacity:.7;font-size:14px">${st > 0 ? (st < 10 ? `Low stock: ${st} left` : 'In stock') : 'Sold out'}</span></div>
+  <div style="display:grid;gap:10px;max-width:440px"><button class="sbtn o" data-act="add" data-id="${p.id}" ${st > 0 ? '' : 'disabled'}>Add to cart</button><button class="sbtn" data-act="buy" data-id="${p.id}" ${st > 0 ? '' : 'disabled'}>Buy it now</button></div>
+  <p style="margin-top:26px;opacity:.85;max-width:34em">${esc(p.desc)}</p></div></section>`;
 }
 function vItem(id) {
   const p = prod(id);
-  if (!p || p.status !== 'active') return [sf(S.theme, { body: `<section class="sec"><h2>This product isn't available</h2><a class="sbtn" href="#catalog">Browse the catalogue</a></section>` }) + back()];
+  if (!p || p.status !== 'active') return [sf(S.theme, { body: `<section class="sec"><h2>This product isn't available</h2><a class="sbtn" href="#catalog">Browse the catalog</a></section>` }) + back()];
   if (ui.last !== id) { ui.qty = 1; ui.variant[id] = (p.variants.find(v => +v.stock > 0) || p.variants[0] || {}).name || ''; ui.last = id; }
-  const v = p.variants.find(x => x.name === ui.variant[id]), price = v && v.price ? +v.price : p.price, st = v ? +v.stock : +p.stock;
-  return [sf(S.theme, { body: `<section class="pdp">${art(p)}<div><span class="lbl">${esc(p.type)}</span><h1>${esc(p.title)}</h1><div class="pr">${money(price)}${p.compare > price ? `<s>${money(p.compare)}</s>` : ''}</div>
-  ${p.variants.length ? `<span class="lbl">${esc(p.option || 'Option')}</span><div class="opts">${p.variants.map(x => `<button class="opt ${x.name === ui.variant[id] ? 'on' : ''}" data-act="pick-var" data-id="${esc(x.name)}" ${+x.stock > 0 ? '' : 'disabled'}>${esc(x.name)}</button>`).join('')}</div>` : ''}
-  <span class="lbl">Quantity</span><div class="row" style="margin:6px 0 18px"><div class="qty"><button data-act="qty" data-id="-1" aria-label="Decrease">−</button><span>${ui.qty}</span><button data-act="qty" data-id="1" aria-label="Increase">+</button></div><span style="opacity:.7;font-size:14px">${st > 0 ? (st < 10 ? `Only ${st} left` : 'In stock') : 'Sold out'}</span></div>
-  <div style="display:grid;gap:10px;max-width:420px"><button class="sbtn o" data-act="add" data-id="${p.id}" ${st > 0 ? '' : 'disabled'}>Add to cart</button><button class="sbtn" data-act="buy" data-id="${p.id}" ${st > 0 ? '' : 'disabled'}>Buy it now</button></div>
-  <p style="margin-top:24px;opacity:.85;max-width:34em">${esc(p.desc)}</p></div></section>` }) + back()];
+  return [sf(S.theme, { body: itemBody(p, ui.variant[id], ui.qty) }) + back()];
 }
 function cartDrawer() {
   const ls = cartLines(), sub = ls.reduce((a, l) => a + l.price * l.qty, 0);
   modal(`<div class="row"><h2>Your cart</h2><div class="sp"></div><button class="btn sm ghost" data-act="close" aria-label="Close">${ic('x', 16)}</button></div>
   ${ls.length ? ls.map((l, i) => `<div class="line">${art(l, 'th')}<div style="flex:1"><b>${esc(l.title)}</b>${l.variant ? `<div class="sm mute">${esc(l.variant)}</div>` : ''}<div class="row sm" style="margin-top:4px"><button class="btn sm" data-act="cq" data-id="${i}:-1" aria-label="Decrease">−</button><b>${l.qty}</b><button class="btn sm" data-act="cq" data-id="${i}:1" aria-label="Increase">+</button><button class="linkbtn sm" data-act="cq" data-id="${i}:x">Remove</button></div></div><b style="white-space:nowrap">${money(l.price * l.qty)}</b></div>`).join('')
-  + `<div class="sumrow t"><span>Subtotal</span><span class="v">${money(sub)}</span></div><p class="sm mute" style="margin:0">Shipping, GST and discount codes at checkout.</p><a class="btn acc" href="#checkout" data-act="close-go" style="min-height:48px">Check out</a>` : '<p class="mute">Your cart is empty.</p><a class="btn" href="#catalog" data-act="close-go">Browse products</a>'}`, 'drawer');
+  + `<div class="sumrow t"><span>Estimated total</span><span class="v">${money(sub)}</span></div><p class="sm mute" style="margin:0">Taxes, discounts and shipping calculated at checkout.</p><a class="btn acc big" href="#checkout" data-act="close-go">Check out</a>` : '<p class="mute">Your cart is empty.</p><a class="btn" href="#catalog" data-act="close-go">Continue shopping</a>'}`, 'drawer');
 }
+const giftOf = () => ui.gift ? S.giftcards.find(x => x.code === ui.gift && x.active && x.balance > 0) : null;
+const ckLine = l => `<div class="ckline"><div class="thw">${art(l, 'th')}<span class="q">${l.qty}</span></div><div style="flex:1"><b>${esc(l.title)}</b>${l.variant ? `<div class="vt2">${esc(l.variant)}</div>` : ''}</div><span class="v">${money(l.price * l.qty)}</span></div>`;
 function sumHTML(ship) {
-  const ls = cartLines(), T = totals(ls, ui.code, ship);
-  return `${ls.map(l => `<div class="line"><div style="position:relative">${art(l, 'th')}<span style="position:absolute;top:-7px;right:-7px;background:var(--i);color:var(--b);border-radius:99px;font-size:11px;min-width:20px;height:20px;display:grid;place-items:center">${l.qty}</span></div><div style="flex:1"><b>${esc(l.title)}</b>${l.variant ? `<div style="font-size:13px;opacity:.7">${esc(l.variant)}</div>` : ''}</div><b style="white-space:nowrap">${money(l.price * l.qty)}</b></div>`).join('')}
-  <div class="row" style="margin:14px 0;flex-wrap:nowrap"><input id="code" placeholder="Discount code" value="${esc(ui.code)}" aria-label="Discount code"><button type="button" class="sbtn o" data-act="apply-code" style="min-height:40px;padding:8px 16px">Apply</button></div>
-  ${ui.code && !T.code ? `<p class="cerr" style="margin:-6px 0 10px">${esc(ui.code)} isn't valid for this order.</p>` : ''}
-  <div class="sumrow"><span>Subtotal</span><span class="v">${money(T.sub)}</span></div>${T.code ? `<div class="sumrow"><span>Discount · ${esc(T.code)}</span><span class="v">${T.disc ? '−' + money(T.disc) : 'Free shipping'}</span></div>` : ''}
-  <div class="sumrow"><span>Shipping</span><span class="v">${T.shipping ? money(T.shipping) : 'Free'}</span></div><div class="sumrow"><span>GST ${S.settings.tax}%</span><span class="v">${money(T.tax)}</span></div>
-  <div class="sumrow t" style="font-size:19px"><span>Total</span><span class="v">${money(T.total)}</span></div>`;
+  const ls = cartLines(), T = totals(ls, ui.code, ship), g = giftOf(), gAmt = g ? Math.min(g.balance, T.total) : 0, n = ls.reduce((a, l) => a + l.qty, 0);
+  return `${ls.map(ckLine).join('')}
+  <div class="codebox"><div class="fl"><input id="code" placeholder=" " value="${esc(T.code ? '' : ui.code)}" autocomplete="off"><label for="code">Discount code or gift card</label></div><button type="button" class="apply" data-act="apply-code">Apply</button></div>
+  ${ui.code && !T.code ? `<p class="cerr" style="margin:-4px 0 8px">Enter a valid discount code or gift card</p>` : ''}
+  ${T.code ? `<span class="ctag">${ic('tag', 14)}${esc(T.code)}<button type="button" data-act="rmcode" aria-label="Remove discount ${esc(T.code)}">${ic('x', 12)}</button></span>` : ''}
+  <div class="sumrow"><span>Subtotal · ${n} item${n === 1 ? '' : 's'}</span><span class="v">${money(T.sub)}</span></div>
+  ${T.code ? `<div class="sumrow"><span>${T.disc ? 'Order discount' : 'Shipping discount'}</span><span class="v">${T.disc ? '−' + money(T.disc) : 'FREE'}</span></div>` : ''}
+  <div class="sumrow"><span>Shipping</span><span class="v">${T.shipping ? money(T.shipping) : 'FREE'}</span></div>
+  <div class="sumrow"><span>Estimated GST (${S.settings.tax}%)</span><span class="v">${money(T.tax)}</span></div>
+  ${g ? `<div class="sumrow"><span>Gift card ${gcMask(g.code)} <button type="button" class="linkbtn" data-act="rmgift">Remove</button></span><span class="v">−${money(gAmt)}</span></div>` : ''}
+  <div class="sumrow ttl"><span>Total</span><span class="v"><small>${CUR[S.settings.cur] || ''}</small>${money(T.total - gAmt)}</span></div>`;
 }
+function ckShell(inner, aside) {
+  return `<div class="cko" style="--f:'${esc(S.theme.font)}'"><header class="ckhd"><div class="in"><a class="nm" href="#shop">${esc(S.store.name)}</a><a href="#catalog" aria-label="Back to the store">${ic('bag', 22)}</a></div></header>
+  <div class="ckb"><div class="ckl">${inner}</div><div class="ckr"><details class="ckd" open><summary><span>${ic('cart', 16)}Order summary</span>${ic('down', 16)}</summary><div id="csum">${aside}</div></details></div></div></div>`;
+}
+const fl = (n, l, ty = 'text', ac = '', extra = '') => `<div class="fl"><input id="co-${n}" name="${n}" type="${ty}" autocomplete="${ac}" placeholder=" " ${extra} value="${esc((ui.co || {})[n] || '')}"><label for="co-${n}">${l}</label></div>`;
 function vCheckout() {
-  if (!cartLines().length) return [sf(S.theme, { body: `<section class="sec"><h2>Your cart is empty</h2><a class="sbtn" href="#catalog">Browse products</a></section>` }) + back()];
-  const st = S.settings, ship = ui.ship || 'standard', T = totals(cartLines(), ui.code, 'standard');
-  const f = (n, l, ty = 'text', ac = '', extra = '') => `<div><label for="co-${n}">${l}</label><input id="co-${n}" name="${n}" type="${ty}" autocomplete="${ac}" ${extra} value="${esc((ui.co || {})[n] || '')}"></div>`;
-  return [sf(S.theme, { body: `<div class="co"><form data-form="checkout" novalidate><h2 style="margin-top:0">Contact</h2>${f('email', 'Email', 'email', 'email')}
-  <h2>Delivery</h2>${f('name', 'Full name', 'text', 'name')}${f('phone', 'Mobile number (10 digits)', 'tel', 'tel', 'inputmode="numeric"')}${f('address', 'Address', 'text', 'street-address')}<div class="grid2">${f('city', 'City', 'text', 'address-level2')}${f('pin', 'PIN code', 'text', 'postal-code', 'inputmode="numeric"')}</div>
-  <h2>Shipping method</h2><label class="radio"><input type="radio" name="ship" value="standard" ${ship === 'standard' ? 'checked' : ''}>Standard · 4–6 days<span class="v">${T.shipping ? money(T.shipping) : 'Free'}</span></label><label class="radio"><input type="radio" name="ship" value="express" ${ship === 'express' ? 'checked' : ''}>Express · 1–2 days<span class="v">${money(st.express)}</span></label>
-  <h2>Payment</h2>${st.payments ? `<label class="radio"><input type="radio" name="pay" value="card" checked>Card</label><div id="cardf" style="display:grid;gap:10px">${f('card', 'Card number', 'text', 'cc-number', 'inputmode="numeric" placeholder="4242 4242 4242 4242"')}<div class="grid2">${f('exp', 'Expiry (MM/YY)', 'text', 'cc-exp', 'placeholder="12/29"')}${f('cvc', 'CVC', 'text', 'cc-csc', 'inputmode="numeric" placeholder="123"')}</div><p class="testnote" style="margin:0">Test mode: use 4242 4242 4242 4242. No money is charged.</p></div>` : ''}
-  ${st.cod ? `<label class="radio"><input type="radio" name="pay" value="cod" ${st.payments ? '' : 'checked'}>Cash on delivery</label>` : ''}${!st.payments && !st.cod ? '<p class="cerr">This store has no payment method turned on. Turn one on in Settings → Payments.</p>' : ''}
-  <p class="cerr" id="cerr" role="alert"></p><button class="sbtn" style="min-height:52px;font-size:16px" ${!st.payments && !st.cod ? 'disabled' : ''}>Place order</button><a href="#catalog" style="font-size:14px">← Keep shopping</a></form>
-  <aside id="csum">${sumHTML(ship)}</aside></div>` }) + back()];
+  if (!cartLines().length) return [sf(S.theme, { body: `<section class="sec"><h2>Your cart is empty</h2><a class="sbtn" href="#catalog">Continue shopping</a></section>` }) + back()];
+  const st = S.settings, ship = ui.ship || 'standard', T = totals(cartLines(), ui.code, 'standard'), card = st.payments, cod = st.cod;
+  return [ckShell(`<form data-form="checkout" novalidate><h2>Contact</h2>${fl('email', 'Email', 'email', 'email')}
+  <label class="tg"><input type="checkbox" name="news" checked>Email me with news and offers</label>
+  <h2>Delivery</h2><div class="fl"><select id="co-country" name="country"><option>India</option></select><label for="co-country">Country/Region</label></div>
+  ${fl('name', 'Full name', 'text', 'name')}${fl('address', 'Address', 'text', 'street-address')}<div class="grid2">${fl('city', 'City', 'text', 'address-level2')}${fl('pin', 'PIN code', 'text', 'postal-code', 'inputmode="numeric" maxlength="6"')}</div>${fl('phone', 'Phone', 'tel', 'tel', 'inputmode="numeric"')}
+  <h2>Shipping method</h2><div class="rg"><label class="radio"><input type="radio" name="ship" value="standard" ${ship === 'standard' ? 'checked' : ''}><span>Standard<small>4 to 6 business days</small></span><b class="v">${T.shipping ? money(T.shipping) : 'FREE'}</b></label><label class="radio"><input type="radio" name="ship" value="express" ${ship === 'express' ? 'checked' : ''}><span>Express<small>1 to 2 business days</small></span><b class="v">${money(st.express)}</b></label></div>
+  <h2>Payment</h2><p class="ckhint">All transactions are secure and encrypted.</p>
+  ${card || cod ? `<div class="rg">${card ? `<label class="radio"><input type="radio" name="pay" value="card" checked><span>Credit or debit card</span></label><div class="paybox" id="cardf">${fl('card', 'Card number', 'text', 'cc-number', 'inputmode="numeric"')}<div class="grid2">${fl('exp', 'Expiration date (MM/YY)', 'text', 'cc-exp')}${fl('cvc', 'Security code', 'text', 'cc-csc', 'inputmode="numeric"')}</div>${fl('cname', 'Name on card', 'text', 'cc-name')}<p class="testnote">Test mode: use 4242 4242 4242 4242 with any future date. No money is charged.</p></div>` : ''}${cod ? `<label class="radio"><input type="radio" name="pay" value="cod" ${card ? '' : 'checked'}><span>Cash on Delivery (COD)</span></label>` : ''}</div>` : '<p class="cerr">This store has no payment method turned on. Turn one on in Settings → Payments.</p>'}
+  <p class="cerr" id="cerr" role="alert"></p><button class="pay" ${card || cod ? '' : 'disabled'}>${card ? 'Pay now' : 'Complete order'}</button><a href="#catalog" class="ckback">Return to store</a></form>`, sumHTML(ship)) + back()];
+}
+function orderSum(o) {
+  return `${o.items.map(ckLine).join('')}<div style="height:12px"></div>
+  <div class="sumrow"><span>Subtotal</span><span class="v">${money(o.sub)}</span></div>${o.disc ? `<div class="sumrow"><span>Discount · ${esc(o.code)}</span><span class="v">−${money(o.disc)}</span></div>` : ''}
+  <div class="sumrow"><span>Shipping</span><span class="v">${o.shipping ? money(o.shipping) : 'FREE'}</span></div><div class="sumrow"><span>GST</span><span class="v">${money(o.tax)}</span></div>
+  ${o.giftAmt ? `<div class="sumrow"><span>Gift card ${gcMask(o.gift)}</span><span class="v">−${money(o.giftAmt)}</span></div>` : ''}
+  <div class="sumrow ttl"><span>Total</span><span class="v"><small>${CUR[S.settings.cur] || ''}</small>${money(o.total - (o.giftAmt || 0))}</span></div>`;
 }
 function vThanks(no) {
   const o = S.orders.find(x => x.no === no); if (!o) return vShop();
-  const c = cust(o.cid);
-  return [sf(S.theme, { body: `<section class="sec" style="max-width:640px;margin:auto"><p class="lbl">Order #${o.no}</p><h2>Thank you, ${esc(c ? c.name.split(' ')[0] : 'friend')}!</h2>
-  <p>Your order is confirmed. We've sent the details to ${esc(c?.email || 'your email')} and will let you know when it ships.</p>
-  ${o.items.map(i => `<div class="line">${art(i, 'th')}<div style="flex:1"><b>${esc(i.title)}</b>${i.variant ? ` · ${esc(i.variant)}` : ''} × ${i.qty}</div><b>${money(i.price * i.qty)}</b></div>`).join('')}
-  <div class="sumrow t"><span>Total ${o.payment === 'pending' ? '(pay on delivery)' : 'paid'}</span><span class="v">${money(o.total)}</span></div>
-  <div class="row" style="margin-top:20px"><a class="sbtn" href="#catalog">Continue shopping</a><a class="sbtn o" href="#order-${o.no}">See it in admin</a></div></section>` }) + back()];
+  const c = cust(o.cid), due = o.total - (o.giftAmt || 0), contact = pubPages().find(p => /contact/i.test(p.title));
+  const pm = o.payment === 'pending' ? 'Cash on Delivery (COD) · ' + money(due) : due > 0 ? 'Card ending in 4242 · ' + money(due) : 'Gift card';
+  return [ckShell(`<div class="tyw"><div class="tyhd"><span class="tyck">${ic('check', 24)}</span><div><span class="ckhint" style="margin:0">Order #${o.no}</span><h2 style="margin:0">Thank you, ${esc(c ? c.name.split(' ')[0] : 'friend')}!</h2></div></div>
+  <div class="tybox"><h3>Your order is confirmed</h3><p>You'll receive a confirmation email at ${esc(c?.email || 'your email')} soon, and another when it ships.</p></div>
+  <div class="tybox"><h3>Order details</h3><div class="grid2"><div><h4>Contact information</h4><p style="overflow-wrap:anywhere">${esc(c?.email || '')}</p><h4>Shipping address</h4><p>${esc(c?.name || '')}<br>${esc(c?.address || '')}<br>${esc(c?.city || '')} ${esc(c?.pin || '')}<br>India</p></div>
+  <div><h4>Payment method</h4><p>${pm}${o.giftAmt && due > 0 ? '<br>Gift card · ' + money(o.giftAmt) : ''}</p><h4>Shipping method</h4><p>${o.ship === 'express' ? 'Express' : 'Standard'}</p></div></div></div>
+  <div class="row" style="justify-content:space-between;gap:16px"><span class="ckhint" style="margin:0">Need help? ${contact ? `<a href="#info-${contact.id}">Contact us</a>` : esc(S.settings.email)}</span><a class="pay" style="width:auto;padding:0 28px;margin:0" href="#catalog">Continue shopping</a></div>
+  <p class="ckhint" style="margin:0">Demo: <a href="#order-${o.no}">see this order in the admin</a></p></div>`, orderSum(o)) + back()];
 }
 
 /* ---------- command palette ---------- */
 function palItems(q) {
   q = q.trim().toLowerCase();
-  const pages = [['Home', 'admin'], ['Orders', 'admin-orders'], ['Products', 'admin-products'], ['Add product', 'product-new'], ['Customers', 'admin-customers'], ['Discounts', 'admin-discounts'], ['Analytics', 'admin-analytics'], ['Online store editor', 'admin-theme'], ['Settings', 'admin-settings'], ['View store', 'shop']].map(([t, h]) => ({ t, h, k: 'Page' }));
-  const it = [...pages, ...S.products.map(p => ({ t: p.title, h: 'edit-' + p.id, k: 'Product' })), ...[...S.orders].reverse().map(o => ({ t: '#' + o.no + ' · ' + (cust(o.cid)?.name || ''), h: 'order-' + o.no, k: 'Order' })), ...S.customers.map(c => ({ t: c.name, h: 'customer-' + c.id, k: 'Customer' }))];
+  const pages = [['Home', 'admin'], ['Orders', 'admin-orders'], ['Create order', 'draft-new'], ['Drafts', 'admin-drafts'], ['Abandoned checkouts', 'admin-checkouts'], ['Products', 'admin-products'], ['Add product', 'product-new'], ['Collections', 'admin-collections'], ['Inventory', 'admin-inventory'], ['Gift cards', 'admin-giftcards'], ['Customers', 'admin-customers'], ['Finance', 'admin-finance'], ['Analytics', 'admin-analytics'], ['Discounts', 'admin-discounts'], ['Themes', 'admin-online'], ['Theme editor', 'admin-theme'], ['Blog posts', 'admin-blog'], ['Pages', 'admin-pages'], ['Settings', 'admin-settings'], ['View store', 'shop']].map(([t, h]) => ({ t, h, k: 'Page' }));
+  const it = [...pages, ...S.products.map(p => ({ t: p.title, h: 'edit-' + p.id, k: 'Product' })), ...[...S.orders].reverse().map(o => ({ t: '#' + o.no + ' · ' + (cust(o.cid)?.name || ''), h: 'order-' + o.no, k: 'Order' })), ...S.customers.map(c => ({ t: c.name, h: 'customer-' + c.id, k: 'Customer' })), ...S.collections.map(c => ({ t: c.title, h: 'collection-' + c.id, k: 'Collection' }))];
   return (q ? it.filter(x => x.t.toLowerCase().includes(q)) : pages).slice(0, 12);
 }
 function palList() {
   const its = palItems($('#palq')?.value || ''); ui.palI = Math.min(ui.palI, Math.max(0, its.length - 1));
-  $('#palr').innerHTML = its.length ? its.map((x, i) => `<li><a href="#${x.h}" data-act="close-go" class="${i === ui.palI ? 'on' : ''}">${ic(x.k === 'Page' ? 'ext' : x.k === 'Product' ? 'tag' : x.k === 'Order' ? 'orders' : 'user', 16)}${esc(x.t)}<small>${x.k}</small></a></li>`).join('') : '<li class="empty">Nothing found</li>';
+  $('#palr').innerHTML = its.length ? its.map((x, i) => `<li><a href="#${x.h}" data-act="close-go" class="${i === ui.palI ? 'on' : ''}">${ic(({ Page: 'ext', Product: 'tag', Order: 'orders', Customer: 'user', Collection: 'layers' })[x.k], 16)}${esc(x.t)}<small>${x.k}</small></a></li>`).join('') : '<li class="empty">Nothing found</li>';
 }
 function openPal() { ui.palI = 0; modal(`<div class="pi">${ic('search')}<input id="palq" placeholder="Search pages, products, orders, customers" aria-label="Search"><kbd>Esc</kbd></div><ul id="palr"></ul>`, 'pal'); palList(); }
 
 /* ---------- router ---------- */
+const ROUTES = { home: vLanding, signup: vSignup, onboarding: vOnboard, admin: vDash, 'admin-orders': vOrders, 'admin-drafts': vDrafts, 'admin-checkouts': vCheckouts,
+  'admin-products': vProducts, 'product-new': () => vEdit(null), 'admin-collections': vCollections, 'admin-inventory': vInventory, 'admin-giftcards': vGiftcards,
+  'admin-customers': vCustomers, 'admin-discounts': vDiscounts, 'admin-analytics': vAnalytics, 'admin-finance': vFinance, 'admin-settings': vSettings,
+  'admin-online': vOnline, 'admin-theme': vTheme, 'admin-blog': () => vContentList('post'), 'admin-pages': () => vContentList('page'),
+  shop: vShop, catalog: vCatalog, checkout: vCheckout, blog: vBlogStore };
+const orNew = (m, f) => f(m[1] === 'new' ? null : m[1]);
+const PAT = [[/^order-(\d+)$/, m => vOrder(+m[1])], [/^draft-([\w-]+)$/, m => orNew(m, vDraft)], [/^edit-([\w-]+)$/, m => vEdit(m[1])],
+  [/^collection-([\w-]+)$/, m => orNew(m, vCollection)], [/^customer-([\w-]+)$/, m => vCustomer(m[1])],
+  [/^post-([\w-]+)$/, m => orNew(m, id => vContentEdit('post', id))], [/^webpage-([\w-]+)$/, m => orNew(m, id => vContentEdit('page', id))],
+  [/^item-([\w-]+)$/, m => vItem(m[1])], [/^thanks-(\d+)$/, m => vThanks(+m[1])], [/^article-([\w-]+)$/, m => vArticle('post', m[1])], [/^info-([\w-]+)$/, m => vArticle('page', m[1])]];
 function view(h) {
-  let m;
-  if (h === 'home') return vLanding();
-  if (h === 'signup') return vSignup();
-  if (h === 'onboarding') return vOnboard();
-  if (h === 'admin') return vDash();
-  if (h === 'admin-orders') return vOrders();
-  if (h === 'admin-products') return vProducts();
-  if (h === 'product-new') return vEdit(null);
-  if (h === 'admin-customers') return vCustomers();
-  if (h === 'admin-discounts') return vDiscounts();
-  if (h === 'admin-analytics') return vAnalytics();
-  if (h === 'admin-settings') return vSettings();
-  if (h === 'admin-theme') return vTheme();
-  if (h === 'shop') return vShop();
-  if (h === 'catalog') return vCatalog();
-  if (h === 'checkout') return vCheckout();
-  if (m = h.match(/^order-(\d+)$/)) return vOrder(+m[1]);
-  if (m = h.match(/^edit-([\w-]+)$/)) return vEdit(m[1]);
-  if (m = h.match(/^customer-([\w-]+)$/)) return vCustomer(m[1]);
-  if (m = h.match(/^item-([\w-]+)$/)) return vItem(m[1]);
-  if (m = h.match(/^thanks-(\d+)$/)) return vThanks(+m[1]);
+  if (Object.hasOwn(ROUTES, h)) return ROUTES[h]();
+  for (const [re, f] of PAT) { const m = h.match(re); if (m) return f(m); }
   return vLanding();
 }
+const ADMIN_RE = /^(admin|order-|edit-|customer-|product-|draft-|collection-|post-|webpage-)/, STORE_RE = /^(shop|catalog|item-|checkout|thanks-|blog|article-|info-)/;
 let curHash = null;
 function render() {
   obs.forEach(o => o.disconnect()); obs = [];
   const h = decodeURIComponent(location.hash.slice(1)) || 'home';
-  if (h !== curHash) { if (curHash === 'admin-theme' && h !== 'admin-theme') { if (ui.tdirty) toast('Unsaved theme changes were discarded'); ui.draft = null; ui.tdirty = false; } if (!/^item-/.test(h)) ui.last = ''; ui.sel.clear(); ui.form = null; }
+  if (h !== curHash) {
+    if (curHash === 'admin-theme' && h !== 'admin-theme') { if (ui.tdirty) toast('Unsaved theme changes were discarded'); ui.draft = null; ui.tdirty = false; }
+    if (!/^item-/.test(h)) ui.last = '';
+    if (!/^draft-/.test(h)) ui.dd = null;
+    if (h !== 'admin-giftcards') { ui.gcform = false; ui.newgc = ''; }
+    if (h !== 'admin-discounts') ui.dform = false;
+    ui.sel.clear(); ui.form = null;
+  }
   const nav = h !== curHash; curHash = h;
   const [html, after] = view(h);
   app.innerHTML = html; if (after) after();
-  if (nav) { window.scrollTo(0, 0); document.title = (h.startsWith('admin') || /^(order|edit|customer|product)-/.test(h) ? 'Haat admin' : /^(shop|catalog|item|checkout|thanks)/.test(h) ? S.store.name : 'Haat — commerce platform'); }
+  if (nav) { window.scrollTo(0, 0); document.title = ADMIN_RE.test(h) ? S.store.name + ' · Haat admin' : STORE_RE.test(h) ? S.store.name : 'Haat — commerce platform'; }
 }
 const go = h => { if (location.hash.slice(1) === h) render(); else location.hash = h; };
 
@@ -657,8 +761,14 @@ function addToCart(pid, variant, qty) {
 }
 const ACT = {
   close: closeOv, 'close-go': () => closeOv(),
+  nav: () => $('.adm2')?.classList.toggle('open'),
+  acct: () => modal(`<div class="acmenu"><div class="row"><span class="av">${esc(initials(S.store.name))}</span><div><b>${esc(S.store.name)}</b><div class="sm mute">${esc(slug())}.haat.store</div></div></div><a href="#shop" data-act="close-go">${ic('store', 16)}View your store</a><a href="#admin-settings" data-act="close-go">${ic('gear', 16)}Settings</a><a href="#onboarding" data-act="close-go">${ic('ext', 16)}Store setup</a><a href="#home" data-act="close-go">${ic('out', 16)}Log out</a><p class="sm mute" style="margin:6px 8px 4px">Demo store · sample data kept in this browser</p></div>`, 'menu'),
+  bill: k => { ui.bill = k; render(); },
+  'apply-preset': n => { const [p, b, i] = PRESETS[n]; Object.assign(S.theme, { primary: p, bg: b, ink: i, saved: Date.now() }); S.flags.theme = true; save(); render(); toast(n + ' style applied to your store'); },
+  rmcode: () => { ui.code = ''; refreshSum(); },
+  'csv-customers': () => copyText(csv([['Name', 'Email', 'Phone', 'City', 'Orders', 'Amount spent'], ...S.customers.map(c => { const x = custStats(c); return [c.name, c.email, c.phone, c.city, x.n, x.spent]; })]), 'Customers CSV'),
   jump: id => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }),
-  goal: g => { ui.goals.has(g) ? ui.goals.delete(g) : ui.goals.add(g); render(); },
+  goal: (g, a) => { ui.goals.has(g) ? ui.goals.delete(g) : ui.goals.add(g); const on = ui.goals.has(g); a.classList.toggle('on', on); a.setAttribute('aria-pressed', on); a.querySelector('.ck').innerHTML = on ? ic('check', 12) : ''; },
   'skip-onb': () => { S.store.onboarded = true; save(); go('admin'); },
   pal: openPal, go: h => go(h),
   metric: k => { ui.metric = k; render(); },
@@ -670,42 +780,45 @@ const ACT = {
   'bulk-ful': () => { let n = 0; S.orders.forEach(o => { if (ui.sel.has(o.no) && o.fulfill === 'unfulfilled' && o.payment !== 'refunded') { o.fulfill = 'fulfilled'; o.events.push({ t: Date.now(), m: 'Marked as fulfilled' }); n++; } }); ui.sel.clear(); save(); render(); toast(n ? `${n} order${n > 1 ? 's' : ''} marked as fulfilled` : 'Nothing to fulfil in the selection'); },
   'bulk-paid': () => { let n = 0; S.orders.forEach(o => { if (ui.sel.has(o.no) && o.payment === 'pending') { o.payment = 'paid'; o.events.push({ t: Date.now(), m: 'Payment of ' + money(o.total) + ' marked as received' }); n++; } }); ui.sel.clear(); save(); render(); toast(n ? `${n} payment${n > 1 ? 's' : ''} captured` : 'No pending payments in the selection'); },
   'bulk-status': st => { S.products.forEach(p => { if (ui.sel.has(p.id)) p.status = st; }); const n = ui.sel.size; ui.sel.clear(); save(); render(); toast(`${n} product${n > 1 ? 's' : ''} set to ${st}`); },
-  'bulk-del': () => confirmBox(`Delete ${ui.sel.size} product${ui.sel.size > 1 ? 's' : ''}?`, 'Past orders keep their line items. This cannot be undone.', 'Delete', () => { S.products = S.products.filter(p => !ui.sel.has(p.id)); S.cart = S.cart.filter(l => prod(l.pid)); ui.sel.clear(); save(); render(); toast('Products deleted'); }),
+  'bulk-del': () => confirmBox(`Delete ${ui.sel.size} product${ui.sel.size > 1 ? 's' : ''}?`, 'Past orders keep their line items. This cannot be undone.', 'Delete', () => { S.products = S.products.filter(p => !ui.sel.has(p.id)); S.cart = S.cart.filter(l => prod(l.pid)); S.collections.forEach(c => c.pids = c.pids.filter(prod)); ui.sel.clear(); save(); render(); toast('Products deleted'); }),
   'confirm-ok': () => { const f = ui.confirm; closeOv(); if (f) f(); },
-  'csv-orders': () => copyText(csv([['Order', 'Date', 'Customer', 'Channel', 'Subtotal', 'Discount', 'Shipping', 'Tax', 'Total', 'Payment', 'Fulfilment'], ...ordFiltered().map(o => ['#' + o.no, new Date(o.date).toLocaleString('en-IN'), cust(o.cid)?.name || '', o.channel, o.sub, o.disc, o.shipping, o.tax, o.total, o.payment, o.fulfill])]), 'Orders CSV'),
+  'csv-orders': () => copyText(csv([['Order', 'Date', 'Customer', 'Channel', 'Subtotal', 'Discount', 'Shipping', 'Tax', 'Total', 'Payment', 'Fulfillment'], ...ordFiltered().map(o => ['#' + o.no, new Date(o.date).toLocaleString('en-IN'), cust(o.cid)?.name || '', o.channel, o.sub, o.disc, o.shipping, o.tax, o.total, o.payment, o.fulfill])]), 'Orders CSV'),
   'csv-products': () => copyText(csv([['Title', 'SKU', 'Status', 'Price', 'Compare at', 'Cost', 'Stock', 'Type', 'Vendor', 'Tags'], ...prodFiltered().map(p => [p.title, p.sku, p.status, p.price, p.compare, p.cost, stockOf(p), p.type, p.vendor, p.tags.join('; ')])]), 'Products CSV'),
-  'new-order': () => modal(`<h2>Create order</h2><form data-form="draft" style="display:grid;gap:12px"><div><label for="dcu">Customer</label><select id="dcu" name="cid">${S.customers.map(c => `<option value="${c.id}">${esc(c.name)} · ${esc(c.city)}</option>`).join('')}</select></div>
-    <div class="grid2"><div><label for="dpr">Product</label><select id="dpr" name="pid">${S.products.filter(p => p.status === 'active').map(p => `<option value="${p.id}">${esc(p.title)} · ${money(p.price)}</option>`).join('')}</select></div><div><label for="dq">Quantity</label><input id="dq" name="qty" type="number" min="1" value="1"></div></div>
-    <label class="tg"><input type="checkbox" name="due" checked>Payment due later</label><div class="row" style="justify-content:flex-end"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn acc">Create order</button></div></form>`),
   markpaid: no => { const o = S.orders.find(x => x.no === +no); o.payment = 'paid'; o.events.push({ t: Date.now(), m: 'Payment of ' + money(o.total) + ' marked as received' }); save(); render(); toast('Order marked as paid'); },
-  refund: no => confirmBox(`Refund order #${no}?`, 'The full amount is marked as refunded and the order drops out of sales totals.', 'Refund', () => { const o = S.orders.find(x => x.no === +no); o.payment = 'refunded'; o.events.push({ t: Date.now(), m: 'Refunded ' + money(o.total) }); save(); render(); toast('Order refunded'); }),
+  refund: no => confirmBox(`Refund order #${no}?`, 'The full amount is marked as refunded and the order drops out of sales totals.', 'Refund', () => { const o = S.orders.find(x => x.no === +no); o.payment = 'refunded'; const g = o.gift && S.giftcards.find(x => x.code === o.gift); if (g) g.balance += o.giftAmt; o.events.push({ t: Date.now(), m: 'Refunded ' + money(o.total) + (g ? ' (' + money(o.giftAmt) + ' back to gift card)' : '') }); save(); render(); toast('Order refunded'); }),
   rmimg: () => { ui.pimg = ''; pformLive(); showSave(); },
-  delprod: id => confirmBox('Delete this product?', 'Past orders keep their line items. This cannot be undone.', 'Delete', () => { S.products = S.products.filter(p => p.id !== id); S.cart = S.cart.filter(l => l.pid !== id); save(); go('admin-products'); toast('Product deleted'); }),
+  delprod: id => confirmBox('Delete this product?', 'Past orders keep their line items. This cannot be undone.', 'Delete', () => { S.products = S.products.filter(p => p.id !== id); S.cart = S.cart.filter(l => l.pid !== id); S.collections.forEach(c => c.pids = c.pids.filter(x => x !== id)); save(); go('admin-products'); toast('Product deleted'); }),
   discard: () => { render(); },
   savebar: () => { const f = ui.form && document.getElementById(ui.form); if (f) f.requestSubmit(); },
   'new-cust': () => modal(`<h2>Add customer</h2><form data-form="cust" style="display:grid;gap:12px" novalidate><div class="grid2"><div><label for="nc1">Full name</label><input id="nc1" name="name" required></div><div><label for="nc2">Email</label><input id="nc2" name="email" type="email" required></div><div><label for="nc3">Phone</label><input id="nc3" name="phone" inputmode="numeric"></div><div><label for="nc4">City</label><input id="nc4" name="city"></div></div><div><label for="nc5">Address</label><input id="nc5" name="address"></div><p class="err" id="ncerr"></p><div class="row" style="justify-content:flex-end"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn acc">Save customer</button></div></form>`),
   dform: () => { ui.dform = !ui.dform; render(); },
   dtoggle: c => { const d = S.discounts.find(x => x.code === c); d.active = !d.active; save(); render(); toast(`${c} ${d.active ? 'activated' : 'paused'}`); },
   ddel: c => confirmBox(`Delete ${c}?`, 'Customers will no longer be able to use this code.', 'Delete', () => { S.discounts = S.discounts.filter(x => x.code !== c); save(); render(); }),
-  reset: () => confirmBox('Reset demo data?', 'Your products, orders, customers, theme and settings go back to the sample store.', 'Reset', () => { seedN = 20261203; S = seed(); save(); go('admin'); toast('Demo data reset'); }),
+  reset: () => confirmBox('Reset demo data?', 'Your products, orders, customers, theme and settings go back to the sample store.', 'Reset', () => { seedN = 20261203; S = seed(); Object.assign(ui, { code: '', gift: '', ckid: '', col: '', co: null }); save(); go('admin'); toast('Demo data reset'); }),
   'te-tab': k => { ui.teTab = k; render(); },
   'te-sel': k => { ui.teSel = ui.teSel === k ? '' : k; render(); },
   'te-dev': k => { ui.device = k; render(); },
   'te-vis': i => { const s = ui.draft.sections[+i]; s.on = !s.on; ui.tdirty = true; render(); },
-  'te-mv': d => { const [i, dir] = d.split(':').map(Number), a = ui.draft.sections, j = i + dir; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; ui.tdirty = true; render(); },
+  'te-mv': d => { const [i, dir] = d.split(':').map(Number), a = ui.draft.sections; let j = i + dir; while (j >= 0 && j < a.length && a[j].id === 'announce') j += dir; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; ui.tdirty = true; render(); },
   'te-preset': n => { const [p, b, i] = PRESETS[n]; Object.assign(ui.draft, { primary: p, bg: b, ink: i }); ui.tdirty = true; render(); },
   'te-rad': r => { ui.draft.radius = r; ui.tdirty = true; render(); },
   'te-discard': () => { ui.draft = null; render(); },
-  'te-save': () => { S.theme = JSON.parse(JSON.stringify(ui.draft)); S.flags.theme = true; ui.tdirty = false; save(); render(); toast('Theme published to your store'); },
+  'te-save': () => { S.theme = JSON.parse(JSON.stringify(ui.draft)); S.theme.saved = Date.now(); S.flags.theme = true; ui.tdirty = false; save(); render(); toast('Theme published to your store'); },
   cart: () => cartDrawer(),
   cq: d => { const [i, k] = d.split(':'); const ls = cartLines(), l = ls[+i]; if (!l) return; const real = S.cart.find(x => x.pid === l.pid && x.variant === l.variant); if (k === 'x') S.cart = S.cart.filter(x => x !== real); else { real.qty += +k; if (real.qty < 1) S.cart = S.cart.filter(x => x !== real); } save(); cartDrawer(); $$('.cartb').forEach(b => b.outerHTML = `<button class="cartb" data-act="cart" aria-label="Cart, ${cartCount()} items">${ic('bag', 22)}${cartCount() ? `<b class="cc">${cartCount()}</b>` : ''}</button>`); if (location.hash === '#checkout') render(); },
   'pick-var': v => { ui.variant[ui.last] = v; render(); },
   qty: d => { ui.qty = Math.max(1, Math.min(20, ui.qty + +d)); render(); },
   add: id => { addToCart(id, ui.variant[id] || '', ui.qty); render(); cartDrawer(); },
   buy: id => { addToCart(id, ui.variant[id] || '', ui.qty); go('checkout'); },
-  'apply-code': () => { ui.code = ($('#code')?.value || '').trim().toUpperCase(); const f = $('[data-form=checkout]'); $('#csum').innerHTML = sumHTML(f ? new FormData(f).get('ship') : 'standard'); toast(ui.code ? (totals(cartLines(), ui.code).code ? 'Discount applied' : 'That code is not valid for this order') : 'Discount removed'); }
+  'apply-code': () => {
+    const v = ($('#code')?.value || '').trim().toUpperCase(), bare = v.replace(/[\s-]/g, '');
+    if (!v) { ui.code = ''; refreshSum(); return; }
+    const g = S.giftcards.find(x => x.code.replace(/-/g, '') === bare);
+    if (g) { if (!g.active || g.balance <= 0) return toast('This gift card has no balance left'); ui.gift = g.code; refreshSum(); return toast('Gift card applied'); }
+    ui.code = v; refreshSum(); toast(totals(cartLines(), ui.code).code ? 'Discount applied' : 'That code is not valid for this order');
+  }
 };
-function showSave() { const b = $('#savebar'); if (b) b.hidden = false; }
+function showSave() { $('.tb')?.classList.add('dirty'); }
 
 /* ---------- forms ---------- */
 const SUB = {
@@ -718,13 +831,6 @@ const SUB = {
   onboard: fd => { S.store.name = String(fd.get('name')).trim() || 'My Store'; S.store.goals = [...ui.goals]; S.store.onboarded = true; save(); go('admin'); toast('Welcome to Haat, ' + S.store.name); },
   fulfil: (fd, f) => { const o = S.orders.find(x => x.no === +f.dataset.id); const awb = String(fd.get('awb')).trim(); o.fulfill = 'fulfilled'; o.tracking = awb; o.events.push({ t: Date.now(), m: awb ? 'Shipped, tracking ' + awb : 'Marked as fulfilled' }); save(); render(); toast('Order fulfilled'); },
   comment: (fd, f) => { const m = String(fd.get('m')).trim(); if (!m) return; S.orders.find(x => x.no === +f.dataset.id).events.push({ t: Date.now(), m: 'Note: ' + m }); save(); render(); },
-  draft: fd => {
-    const p = prod(fd.get('pid')), q = Math.max(1, +fd.get('qty') || 1); if (!p) return;
-    const items = [{ pid: p.id, title: p.title, kind: p.kind, color: p.color, variant: p.variants[0]?.name || '', price: p.price, qty: q }];
-    const no = Math.max(1000, ...S.orders.map(o => o.no)) + 1, T = totals(items, ''), now = Date.now(), due = fd.get('due');
-    S.orders.push({ no, date: now, cid: fd.get('cid'), items, ...T, channel: 'Draft order', payment: due ? 'pending' : 'paid', fulfill: 'unfulfilled', ship: 'standard', tracking: '', note: '', events: [{ t: now, m: 'Order created by staff' }, ...(due ? [] : [{ t: now, m: 'Payment of ' + money(T.total) + ' marked as received' }])] });
-    save(); closeOv(); go('order-' + no); toast('Order #' + no + ' created');
-  },
   product: (fd, f) => {
     const title = String(fd.get('title')).trim(); if (!title) { toast('Add a title before saving'); $('#pt').focus(); return; }
     const price = +fd.get('price'); if (!(price >= 0) || fd.get('price') === '') { toast('Add a price before saving'); $('#pp').focus(); return; }
@@ -734,6 +840,7 @@ const SUB = {
     data.stock = variants.length ? variants.reduce((a, v) => a + v.stock, 0) : Math.max(0, Math.floor(+fd.get('stock') || 0));
     let id = f.dataset.id;
     if (id) Object.assign(prod(id), data); else { id = 'p' + Date.now().toString(36); S.products.unshift({ id, created: Date.now(), ...data }); }
+    const cols = fd.getAll('cols'); S.collections.forEach(c => { const has = c.pids.includes(id), want = cols.includes(c.id); if (want && !has) c.pids.push(id); if (!want && has) c.pids = c.pids.filter(x => x !== id); });
     S.flags.product = true; save(); toast('Product saved'); go('edit-' + id);
   },
   cust: fd => {
@@ -774,7 +881,8 @@ const SUB = {
     const ph = g('phone').replace(/\D/g, '').slice(-10); if (!/^[6-9]\d{9}$/.test(ph)) return err('Enter a 10-digit mobile number.');
     if (!g('address') || !g('city')) return err('Enter your address and city.');
     if (!/^\d{6}$/.test(g('pin'))) return err('Enter a 6-digit PIN code.');
-    const pay = fd.get('pay'); if (!pay) return err('Choose a payment method.');
+    const ship = fd.get('ship') || 'standard', gc = giftOf(), pre = totals(cartLines(), ui.code, ship), dueNow = pre.total - (gc ? Math.min(gc.balance, pre.total) : 0);
+    const pay = dueNow > 0 ? fd.get('pay') : 'gift'; if (!pay) return err('Choose a payment method.');
     if (pay === 'card') {
       const num = g('card').replace(/\s/g, '');
       if (num !== '4242424242424242') return err('Test mode accepts only 4242 4242 4242 4242.');
@@ -786,13 +894,174 @@ const SUB = {
     let c = S.customers.find(x => x.email.toLowerCase() === g('email').toLowerCase());
     if (!c) { c = { id: 'c' + Date.now().toString(36), created: Date.now() }; S.customers.push(c); }
     Object.assign(c, { name: g('name'), email: g('email'), phone: g('phone'), address: g('address'), city: g('city'), pin: g('pin') });
-    const ship = fd.get('ship') || 'standard', items = ls.map(l => ({ pid: l.pid, title: l.title, kind: l.kind, color: l.color, img: l.img, variant: l.variant, price: l.price, qty: l.qty }));
-    const T = totals(items, ui.code, ship), no = Math.max(1000, ...S.orders.map(o => o.no)) + 1, now = Date.now();
+    const items = ls.map(l => ({ pid: l.pid, title: l.title, kind: l.kind, color: l.color, img: l.img, variant: l.variant, price: l.price, qty: l.qty }));
+    const T = totals(items, ui.code, ship), no = nextNo(), now = Date.now(), gAmt = gc ? Math.min(gc.balance, T.total) : 0, due = Math.round((T.total - gAmt) * 100) / 100;
     ls.forEach(l => { const v = l.p.variants.find(x => x.name === l.variant); if (v) { v.stock -= l.qty; l.p.stock = stockOf(l.p); } else l.p.stock -= l.qty; });
-    S.orders.push({ no, date: now, cid: c.id, items, ...T, channel: 'Online Store', ship, payment: pay === 'card' ? 'paid' : 'pending', fulfill: 'unfulfilled', tracking: '', note: '', events: [{ t: now, m: 'Order placed on Online Store' }, ...(pay === 'card' ? [{ t: now, m: `Payment of ${money(T.total)} captured (test card)` }] : [{ t: now, m: 'Cash on delivery: ' + money(T.total) + ' to collect' }])] });
-    S.cart = []; ui.code = ''; ui.ship = ''; S.flags.order = true; save(); go('thanks-' + no);
+    if (gc) gc.balance = Math.round((gc.balance - gAmt) * 100) / 100;
+    S.orders.push({ no, date: now, cid: c.id, items, ...T, ...(gc ? { gift: gc.code, giftAmt: gAmt } : {}), channel: 'Online Store', ship, payment: pay === 'cod' ? 'pending' : 'paid', fulfill: 'unfulfilled', tracking: '', note: '', events: [{ t: now, m: 'Order placed on Online Store' }, ...(gc ? [{ t: now, m: money(gAmt) + " paid with gift card " + gcMask(gc.code) }] : []), ...(pay === 'card' ? [{ t: now, m: 'Payment of ' + money(due) + ' captured (test card)' }] : pay === 'cod' ? [{ t: now, m: 'Cash on delivery: ' + money(due) + ' to collect' }] : [])] });
+    const em = c.email.toLowerCase(); S.checkouts = S.checkouts.filter(x => x.id !== ui.ckid); S.checkouts.forEach(x => { if (x.email.toLowerCase() === em) x.recovered = true; });
+    S.cart = []; ui.code = ''; ui.gift = ''; ui.ship = ''; ui.ckid = ''; S.flags.order = true; save(); go('thanks-' + no);
   }
 };
+
+/* ---------- extended admin: drafts, checkouts, collections, inventory, gift cards, content, finance ---------- */
+const subHead = (icon, title, extra = '') => `<div class="ph"><h1 class="ti">${ic(icon, 20)}${title}</h1><div class="sp"></div>${extra}</div>`;
+const nextNo = () => Math.max(1000, ...S.orders.map(o => o.no)) + 1;
+function takeStock(items) { items.forEach(i => { const p = prod(i.pid); if (!p) return; const v = p.variants.find(x => x.name === i.variant); if (v) { v.stock = Math.max(0, v.stock - i.qty); p.stock = stockOf(p); } else p.stock = Math.max(0, p.stock - i.qty); }); }
+const snap = l => ({ pid: l.pid, title: l.title, kind: l.kind, color: l.color, img: l.img || '', variant: l.variant || '', price: l.price, qty: l.qty });
+const gcMask = c => '•••• ' + String(c).slice(-4);
+const isEmail = e => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+function alertsList() {
+  const a = [];
+  S.products.filter(p => p.status === 'active' && stockOf(p) < 10).forEach(p => a.push(['Inventory', `${p.title} ${stockOf(p) ? 'is low on stock (' + stockOf(p) + ' left)' : 'is out of stock'}`, 'edit-' + p.id]));
+  const pend = S.orders.filter(o => o.payment === 'pending').length; if (pend) a.push(['Payments', `${pend} order${pend > 1 ? 's are' : ' is'} waiting for payment`, 'admin-orders']);
+  const ab = S.checkouts.filter(c => !c.recovered).length; if (ab) a.push(['Checkouts', `${ab} abandoned checkout${ab > 1 ? 's' : ''} not recovered`, 'admin-checkouts']);
+  return a;
+}
+
+/* drafts */
+function vDrafts() {
+  const ds = [...S.drafts].sort((a, b) => b.created - a.created);
+  return [shell('admin-drafts', subHead('draft', 'Drafts', '<a class="btn acc" href="#draft-new">Create order</a>') +
+  `<div class="card np"><div class="scroll"><table><thead><tr><th>Draft</th><th>Date</th><th>Customer</th><th>Status</th><th class="num">Total</th></tr></thead><tbody>${ds.length ? ds.map(d => `<tr class="lk" data-act="go" data-id="${d.status === 'completed' ? 'order-' + d.orderNo : 'draft-' + d.id}"><td><b>#${esc(d.id)}</b></td><td>${fdate(d.created)}</td><td>${esc(cust(d.cid)?.name || '—')}</td><td>${d.status === 'completed' ? `<span class="pill">Completed · #${d.orderNo}</span>` : '<span class="pill ora">Open</span>'}</td><td class="num">${money(totals(d.items, d.code, d.ship).total)}</td></tr>`).join('')
+  : '<tr><td colspan="5"><div class="empty">Create draft orders to take orders by phone, in person or over chat.<br><a href="#draft-new">Create order</a></div></td></tr>'}</tbody></table></div></div>`)];
+}
+function vDraft(id) {
+  if (!ui.dd || ui.dd.key !== (id || 'new')) {
+    const d = id ? S.drafts.find(x => x.id === id) : null;
+    if (id && (!d || d.status !== 'open')) return d ? (go('order-' + d.orderNo), ['']) : vMissing('Draft not found', 'admin-drafts');
+    ui.dd = d ? { key: id, cid: d.cid, items: d.items.map(i => ({ ...i })), code: d.code, ship: d.ship, note: d.note || '', due: false } : { key: 'new', cid: '', items: [], code: '', ship: 'standard', note: '', due: false };
+  }
+  const D = ui.dd, T = totals(D.items, D.code, D.ship), c = cust(D.cid), n = D.items.reduce((a, i) => a + i.qty, 0);
+  const opts = S.products.filter(p => p.status === 'active').flatMap(p => p.variants.length ? p.variants.map(v => `<option value="${p.id}|${esc(v.name)}">${esc(p.title)} · ${esc(v.name)} · ${money(+v.price || p.price)}</option>`) : [`<option value="${p.id}|">${esc(p.title)} · ${money(p.price)}</option>`]).join('');
+  return [shell('admin-drafts', `<div class="ph"><a class="bk" href="#admin-drafts" aria-label="Back to drafts">${ic('back')}</a><h1>${id ? 'Draft #' + esc(id) : 'Create order'}</h1>${id ? '<span class="pill ora">Open</span>' : ''}</div>
+  <div class="two"><div>
+  <div class="card"><h2>Products</h2><div class="row"><select id="dp-pid" aria-label="Product" style="flex:2;min-width:200px;width:auto">${opts}</select><input id="dp-qty" type="number" min="1" value="1" aria-label="Quantity" style="width:80px"><button class="btn" data-act="dd-add">${ic('plus', 16)}Add</button></div>
+  ${D.items.length ? D.items.map((i, k) => `<div class="line">${art(i, 'th')}<div style="flex:1"><b>${esc(i.title)}</b>${i.variant ? `<div class="sm mute">${esc(i.variant)}</div>` : ''}<div class="sm" style="color:var(--link)">${money(i.price)}</div></div><input type="number" min="1" value="${i.qty}" data-ddq="${k}" aria-label="Quantity of ${esc(i.title)}" style="width:72px"><b style="min-width:84px;text-align:right">${money(i.price * i.qty)}</b><button class="btn sm ghost" data-act="dd-rm" data-id="${k}" aria-label="Remove ${esc(i.title)}">${ic('x', 16)}</button></div>`).join('') : '<p class="mute" style="margin:12px 0 0">Add products to start the order.</p>'}</div>
+  <div class="card"><h2>Payment</h2>
+  <div class="sumrow"><span>Subtotal · ${n} item${n === 1 ? '' : 's'}</span><span class="v">${money(T.sub)}</span></div>
+  <div class="sumrow" style="align-items:center"><span>Discount${T.code ? ' · ' + esc(T.code) : ''}</span><span class="row" style="gap:6px;flex-wrap:nowrap"><input id="dd-code" value="${esc(D.code)}" placeholder="Code" aria-label="Discount code" style="width:130px"><button class="btn sm" data-act="dd-code">Apply</button><span class="v" style="min-width:70px;text-align:right">${T.disc ? '−' + money(T.disc) : '—'}</span></span></div>
+  ${D.code && !T.code ? '<p class="err" style="text-align:right;margin:0 0 4px">This code is not valid for this order.</p>' : ''}
+  <div class="sumrow" style="align-items:center"><span>Shipping</span><span class="row" style="gap:6px;flex-wrap:nowrap"><select data-ddship aria-label="Shipping" style="width:auto">${[['standard', 'Standard'], ['express', 'Express'], ['free', 'Free shipping']].map(([v, l]) => `<option value="${v}" ${D.ship === v ? 'selected' : ''}>${l}</option>`).join('')}</select><span class="v" style="min-width:70px;text-align:right">${T.shipping ? money(T.shipping) : 'Free'}</span></span></div>
+  <div class="sumrow"><span>GST ${S.settings.tax}%</span><span class="v">${money(T.tax)}</span></div>
+  <div class="sumrow t"><span>Total</span><span class="v">${money(T.total)}</span></div>
+  <label class="tg" style="margin-top:12px"><input type="checkbox" data-dddue ${D.due ? 'checked' : ''}>Payment due later</label>
+  <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-act="dd-save">Save draft</button><button class="btn acc" data-act="dd-done">${D.due ? 'Create order' : 'Mark as paid'}</button></div></div></div>
+  <div><div class="card"><h2>Customer</h2><select data-ddcust aria-label="Customer"><option value="">Choose a customer</option>${S.customers.map(x => `<option value="${x.id}" ${x.id === D.cid ? 'selected' : ''}>${esc(x.name)} · ${esc(x.city)}</option>`).join('')}</select>
+  ${c ? `<p class="sm" style="margin:12px 0 0;overflow-wrap:anywhere">${esc(c.email)}<br>${esc(c.phone)}<br>${esc(c.address)}, ${esc(c.city)}</p>` : ''}</div>
+  <div class="card"><h2>Notes</h2><textarea data-ddnote placeholder="Notes for your team" style="min-height:80px" aria-label="Notes">${esc(D.note)}</textarea></div>
+  ${id ? `<div><button class="btn red" data-act="dd-del" data-id="${esc(id)}">Delete draft</button></div>` : ''}</div></div>`)];
+}
+
+/* abandoned checkouts */
+function vCheckouts() {
+  const cs = [...S.checkouts].sort((a, b) => b.date - a.date);
+  return [shell('admin-checkouts', subHead('cart', 'Abandoned checkouts') + `<p class="mute" style="margin:-6px 0 0">Shoppers who entered an email at checkout but didn't place the order. A checkout is marked recovered when the same email orders later.</p>
+  <div class="card np"><div class="scroll"><table><thead><tr><th>Checkout</th><th>Date</th><th>Placed by</th><th>Recovery status</th><th class="num">Total</th></tr></thead><tbody>${cs.length ? cs.map(c => `<tr class="lk" data-act="ck" data-id="${esc(c.id)}"><td><b>#${esc(c.id)}</b></td><td>${fdate(c.date)}</td><td>${esc(c.name || c.email)}</td><td>${c.recovered ? '<span class="pill ok">Recovered</span>' : '<span class="pill">Not recovered</span>'}</td><td class="num">${money(c.total)}</td></tr>`).join('') : '<tr><td colspan="5"><div class="empty">No abandoned checkouts.</div></td></tr>'}</tbody></table></div></div>`)];
+}
+function trackCheckout() {
+  const e = ($('#co-email')?.value || '').trim(), ls = cartLines(); if (!isEmail(e) || !ls.length) return;
+  if (!ui.ckid) ui.ckid = 'C' + (Math.max(1000, ...S.checkouts.map(c => +String(c.id).slice(1) || 1000)) + 1);
+  let c = S.checkouts.find(x => x.id === ui.ckid); if (!c) { c = { id: ui.ckid, recovered: false }; S.checkouts.push(c); }
+  Object.assign(c, { date: Date.now(), email: e, name: ($('#co-name')?.value || '').trim(), items: ls.map(snap), total: totals(ls, ui.code, ui.ship || 'standard').total });
+  save();
+}
+
+/* collections */
+function vCollections() {
+  return [shell('admin-collections', subHead('layers', 'Collections', '<a class="btn acc" href="#collection-new">Create collection</a>') + `<div class="card np"><div class="scroll"><table><thead><tr><th>Title</th><th class="num">Products</th><th>Product conditions</th></tr></thead><tbody>${S.collections.length ? S.collections.map(c => { const f = c.pids.map(prod).find(Boolean); return `<tr class="lk" data-act="go" data-id="collection-${c.id}"><td><div class="pc">${f ? art(f, 'th') : '<span class="th art" style="--c:#999"></span>'}${esc(c.title)}</div></td><td class="num">${c.pids.filter(prod).length}</td><td class="mute">Manually added</td></tr>`; }).join('')
+  : '<tr><td colspan="3"><div class="empty">Group products so shoppers can browse them together. <a href="#collection-new">Create collection</a></div></td></tr>'}</tbody></table></div></div>`)];
+}
+function vCollection(id) {
+  const c = id ? S.collections.find(x => x.id === id) : { id: '', title: '', desc: '', pids: [] };
+  if (!c) return vMissing('Collection not found', 'admin-collections');
+  ui.form = 'cform';
+  return [shell('admin-collections', `<div class="ph"><a class="bk" href="#admin-collections" aria-label="Back to collections">${ic('back')}</a><h1>${id ? esc(c.title) : 'Create collection'}</h1><div class="sp"></div>${id ? `<a class="btn" href="#catalog" data-act="col" data-id="${c.id}">${ic('eye', 16)}View</a>` : ''}<button class="btn acc" form="cform">Save</button></div>
+  <form id="cform" data-form="collection" data-id="${esc(c.id)}" class="two" novalidate><div>
+  <div class="card" style="display:grid;gap:14px"><div><label for="ct">Title</label><input id="ct" name="title" required maxlength="80" value="${esc(c.title)}" placeholder="Summer collection"></div><div><label for="cd">Description</label><textarea id="cd" name="desc" maxlength="1000">${esc(c.desc)}</textarea></div></div>
+  <div class="card np"><div style="padding:16px 18px 6px"><h2 style="margin:0">Products</h2><p class="sm mute" style="margin:4px 0 0">Tick the products in this collection.</p></div>${S.products.map(p => `<label class="line pick"><input type="checkbox" name="pid" value="${p.id}" ${c.pids.includes(p.id) ? 'checked' : ''}>${art(p, 'th')}<span style="flex:1">${esc(p.title)}</span>${p.status === 'active' ? '<span class="pill ok">Active</span>' : '<span class="pill info">Draft</span>'}</label>`).join('')}</div>
+  ${id ? `<div><button type="button" class="btn red" data-act="delcol" data-id="${c.id}">Delete collection</button></div>` : ''}</div>
+  <div><div class="card"><h2>Publishing</h2><p class="sm row" style="margin:0;gap:6px">${ic('store', 16)}Online Store</p><p class="sm mute" style="margin:8px 0 0">Shoppers can filter the catalog by this collection.</p></div></div></form>`)];
+}
+
+/* inventory */
+function committed(pid, vn) { return S.orders.filter(o => o.fulfill === 'unfulfilled' && o.payment !== 'refunded').reduce((a, o) => a + o.items.filter(i => i.pid === pid && (i.variant || '') === (vn || '')).reduce((x, i) => x + i.qty, 0), 0); }
+function vInventory() {
+  const rows = S.products.flatMap(p => p.variants.length ? p.variants.map(v => ({ p, v })) : [{ p, v: null }]);
+  return [shell('admin-inventory', subHead('box', 'Inventory', '<span class="mute sm">Edits save automatically</span>') + `<div class="card np"><div class="scroll"><table><thead><tr><th>Product</th><th>SKU</th><th class="num">Committed</th><th class="num">Available</th><th class="num">On hand</th></tr></thead><tbody>${rows.map(({ p, v }) => { const av = v ? +v.stock : +p.stock, cm = committed(p.id, v ? v.name : ''); return `<tr><td><div class="pc">${art(p, 'th')}<div><a href="#edit-${p.id}" style="color:inherit">${esc(p.title)}</a>${v ? `<div class="sm mute" style="font-weight:400">${esc(p.option || 'Option')}: ${esc(v.name)}</div>` : ''}</div></div></td><td class="mute">${esc(p.sku || '—')}${v && p.sku ? '-' + esc(v.name) : ''}</td><td class="num">${cm}</td><td class="num"><input type="number" min="0" step="1" value="${av}" data-inv="${p.id}|${v ? esc(v.name) : ''}" data-cm="${cm}" aria-label="Available, ${esc(p.title)}${v ? ' ' + esc(v.name) : ''}" style="width:96px;text-align:right"></td><td class="num">${av + cm}</td></tr>`; }).join('')}</tbody></table></div></div><p class="sm mute">Committed means units in unfulfilled orders. On hand is available plus committed.</p>`)];
+}
+
+/* gift cards */
+const gcCode = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', r = new Uint32Array(8); crypto.getRandomValues(r); const s = [...r].map(x => A[x % A.length]).join(''); return 'HAAT-' + s.slice(0, 4) + '-' + s.slice(4); };
+function vGiftcards() {
+  const act = S.giftcards.filter(g => g.active && g.balance > 0), out = act.reduce((a, g) => a + g.balance, 0);
+  return [shell('admin-giftcards', subHead('gift', 'Gift cards', '<button class="btn acc" data-act="gcform">Create gift card</button>') +
+  (ui.gcform ? `<form class="card" data-form="giftcard" style="display:grid;gap:12px" novalidate><h2 style="margin:0">New gift card</h2><div class="grid2"><div><label for="gv">Initial value (${esc(S.settings.cur)})</label><input id="gv" name="value" type="number" min="1" step="1" value="1000" required></div><div><label for="gn">Note (optional)</label><input id="gn" name="note" maxlength="80" placeholder="Birthday gift for Priya"></div></div><div class="row" style="justify-content:flex-end"><button type="button" class="btn" data-act="gcform">Cancel</button><button class="btn acc">Create gift card</button></div></form>` : '') +
+  (ui.newgc ? `<div class="card row"><div style="flex:1;min-width:220px"><b>Gift card created.</b> Give this code to the recipient.</div><code style="font:600 16px ui-monospace,monospace;background:var(--soft);padding:6px 10px;border-radius:8px">${esc(ui.newgc)}</code><button class="btn" data-act="gccopy" data-id="${esc(ui.newgc)}">${ic('copy', 16)}Copy code</button></div>` : '') +
+  `<div class="card np"><div class="kpis" style="border:0;grid-template-columns:repeat(2,minmax(0,1fr))"><div class="kpi" style="cursor:default"><span class="l">Active gift cards</span><span class="v">${act.length}</span></div><div class="kpi" style="cursor:default"><span class="l">Outstanding balance</span><span class="v">${money(out)}</span></div></div></div>
+  <div class="card np"><div class="scroll"><table><thead><tr><th>Code</th><th>Status</th><th>Note</th><th>Created</th><th class="num">Balance</th><th></th></tr></thead><tbody>${S.giftcards.length ? [...S.giftcards].reverse().map(g => `<tr><td><b style="white-space:nowrap">${gcMask(g.code)}</b></td><td>${!g.active ? '<span class="pill">Deactivated</span>' : g.balance <= 0 ? '<span class="pill">Used up</span>' : '<span class="pill ok">Active</span>'}</td><td>${esc(g.note || '—')}</td><td style="white-space:nowrap">${sdate(g.created)}</td><td class="num">${money(g.balance)} <span class="mute">/ ${money(g.initial)}</span></td><td class="num" style="white-space:nowrap"><button class="btn sm ghost" data-act="gccopy" data-id="${esc(g.code)}">Copy code</button><button class="btn sm ghost" data-act="gctoggle" data-id="${esc(g.code)}">${g.active ? 'Deactivate' : 'Reactivate'}</button></td></tr>`).join('') : '<tr><td colspan="6"><div class="empty">No gift cards yet.</div></td></tr>'}</tbody></table></div></div>
+  <p class="sm mute">Customers type the code into the discount box at checkout; the balance pays part or all of the order.</p>`)];
+}
+
+/* content: blog posts and pages */
+const CK = { post: ['posts', 'admin-blog', 'post-', 'article-', 'Blog post', 'Blog posts'], page: ['pages', 'admin-pages', 'webpage-', 'info-', 'Page', 'Pages'] };
+function vContentList(k) {
+  const [coll, list, ed, , one, many] = CK[k], items = [...S[coll]].sort((a, b) => (b.updated || b.created) - (a.updated || a.created));
+  return [shell(list, subHead('doc', many, `<a class="btn acc" href="#${ed}new">Add ${one.toLowerCase()}</a>`) + `<div class="card np"><div class="scroll"><table><thead><tr><th>Title</th><th>Visibility</th><th>Updated</th></tr></thead><tbody>${items.length ? items.map(x => `<tr class="lk" data-act="go" data-id="${ed}${x.id}"><td><b>${esc(x.title)}</b><div class="sm mute">${esc(x.body.slice(0, 90))}${x.body.length > 90 ? '…' : ''}</div></td><td>${x.status === 'published' ? '<span class="pill ok">Visible</span>' : '<span class="pill">Hidden</span>'}</td><td style="white-space:nowrap">${fdate(x.updated || x.created)}</td></tr>`).join('') : `<tr><td colspan="3"><div class="empty">Nothing here yet. <a href="#${ed}new">Add ${one.toLowerCase()}</a></div></td></tr>`}</tbody></table></div></div>`)];
+}
+function vContentEdit(k, id) {
+  const [coll, list, , st, one] = CK[k], x = id ? S[coll].find(y => y.id === id) : { id: '', title: '', body: '', status: 'published' };
+  if (!x) return vMissing(one + ' not found', list);
+  ui.form = 'ctform';
+  return [shell(list, `<div class="ph"><a class="bk" href="#${list}" aria-label="Back">${ic('back')}</a><h1>${id ? esc(x.title) : 'Add ' + one.toLowerCase()}</h1><div class="sp"></div>${id && x.status === 'published' ? `<a class="btn" href="#${st}${x.id}">${ic('eye', 16)}View</a>` : ''}<button class="btn acc" form="ctform">Save</button></div>
+  <form id="ctform" data-form="content" data-k="${k}" data-id="${esc(x.id)}" class="two" novalidate><div><div class="card" style="display:grid;gap:14px"><div><label for="xt">Title</label><input id="xt" name="title" required maxlength="120" value="${esc(x.title)}"></div><div><label for="xb">Content</label><textarea id="xb" name="body" style="min-height:300px" maxlength="20000">${esc(x.body)}</textarea><p class="sm mute" style="margin:6px 0 0">Leave a blank line between paragraphs.</p></div></div>${id ? `<div><button type="button" class="btn red" data-act="delcontent" data-id="${k}:${x.id}">Delete ${one.toLowerCase()}</button></div>` : ''}</div>
+  <div><div class="card"><h2>Visibility</h2><select name="status" aria-label="Visibility"><option value="published" ${x.status === 'published' ? 'selected' : ''}>Visible</option><option value="hidden" ${x.status !== 'published' ? 'selected' : ''}>Hidden</option></select></div></div></form>`)];
+}
+const paras = s => esc(s).split(/\n\s*\n/).map(p => `<p>${p.replace(/\n/g, '<br>')}</p>`).join('');
+function vBlogStore() {
+  const ps = S.posts.filter(p => p.status === 'published').sort((a, b) => b.created - a.created);
+  return [sf(S.theme, { body: `<section class="sec" style="max-width:820px;margin:auto"><h2>Journal</h2>${ps.map(p => `<a href="#article-${p.id}" class="post"><span class="lbl">${sdate(p.created)}</span><h3>${esc(p.title)}</h3><p>${esc(p.body.slice(0, 200))}${p.body.length > 200 ? '…' : ''}</p></a>`).join('') || '<p>No posts yet.</p>'}</section>` }) + back()];
+}
+function vArticle(k, id) {
+  const [coll] = CK[k], x = S[coll].find(y => y.id === id && y.status === 'published');
+  return [sf(S.theme, { body: x ? `<article class="sec prose">${k === 'post' ? `<a href="#blog" class="lbl" style="text-decoration:none">← Journal · ${sdate(x.created)}</a>` : ''}<h1>${esc(x.title)}</h1>${paras(x.body)}</article>` : `<section class="sec"><h2>This page isn't available</h2><a class="sbtn" href="#shop">Back to the store</a></section>` }) + back()];
+}
+
+/* finance */
+function vFinance() {
+  const FEE = 2, now = Date.now(), wk = t => { const d = new Date(sod(t)); return d.getTime() - ((d.getDay() + 6) % 7) * DAY; };
+  const groups = {}; S.orders.filter(o => o.payment === 'paid').forEach(o => { const w = wk(o.date); (groups[w] = groups[w] || []).push(o); });
+  const rows = Object.entries(groups).map(([w, os]) => { const gross = os.reduce((a, o) => a + o.total - (o.giftAmt || 0), 0), fee = Math.round(gross * FEE) / 100; return { pay: +w + 7 * DAY, n: os.length, gross, fee, net: gross - fee }; }).sort((a, b) => b.pay - a.pay);
+  const pend = rows.filter(r => r.pay > now), bal = pend.reduce((a, r) => a + r.net, 0), next = pend.length ? Math.min(...pend.map(r => r.pay)) : wk(now) + 7 * DAY, st = stats(30);
+  return [shell('admin-finance', subHead('bank', 'Finance') + `<p class="mute sm" style="margin:-6px 0 0">Worked out from your paid orders with a ${FEE}% payment fee, paid out every Monday for the previous week. No bank account is connected in this demo.</p>
+  <div class="card row"><div><span class="mute sm">Payout balance</span><div style="font:650 26px var(--hd);white-space:nowrap">${money(bal)}</div></div><div class="sp"></div><div><span class="mute sm">Next payout</span><div style="font-weight:600">${sdate(next)}</div></div><div><span class="mute sm">GST collected · 30 days</span><div style="font-weight:600;white-space:nowrap">${money(st.tax)}</div></div><div><span class="mute sm">Gift card balance owed</span><div style="font-weight:600;white-space:nowrap">${money(S.giftcards.filter(g => g.active).reduce((a, g) => a + g.balance, 0))}</div></div></div>
+  <div class="card np"><div style="padding:14px 18px 8px"><h2 style="margin:0">Payouts</h2></div><div class="scroll"><table><thead><tr><th>Payout date</th><th>Status</th><th class="num">Orders</th><th class="num">Gross</th><th class="num">Fees</th><th class="num">Net</th></tr></thead><tbody>${rows.map(r => `<tr><td style="white-space:nowrap">${sdate(r.pay)}</td><td>${r.pay > now ? '<span class="pill ora">Scheduled</span>' : '<span class="pill ok">Paid</span>'}</td><td class="num">${r.n}</td><td class="num">${money(r.gross)}</td><td class="num">−${money(r.fee)}</td><td class="num"><b>${money(r.net)}</b></td></tr>`).join('') || '<tr><td colspan="6"><div class="empty">No paid orders yet.</div></td></tr>'}</tbody></table></div></div>`)];
+}
+
+Object.assign(ACT, {
+  alerts: () => { const a = alertsList(); modal(`<div class="row"><h2>Alerts</h2><div class="sp"></div><button class="btn sm ghost" data-act="close" aria-label="Close">${ic('x', 16)}</button></div>${a.length ? a.map(([k, m, h]) => `<a class="line" href="#${h}" data-act="close-go" style="text-decoration:none;display:block"><span class="sm mute">${k}</span><div>${esc(m)}</div></a>`).join('') : '<p class="mute">You\'re all caught up.</p>'}`); },
+  'dd-add': () => { const [pid, vn] = $('#dp-pid').value.split('|'), p = prod(pid), q = Math.max(1, Math.floor(+$('#dp-qty').value || 1)); if (!p) return; const v = p.variants.find(x => x.name === vn), ex = ui.dd.items.find(i => i.pid === pid && i.variant === (vn || '')); if (ex) ex.qty += q; else ui.dd.items.push(snap({ pid, title: p.title, kind: p.kind, color: p.color, img: p.img, variant: vn || '', price: v && +v.price ? +v.price : p.price, qty: q })); render(); },
+  'dd-rm': k => { ui.dd.items.splice(+k, 1); render(); },
+  'dd-code': () => { ui.dd.code = ($('#dd-code').value || '').trim().toUpperCase(); render(); },
+  'dd-save': () => { const D = ui.dd; if (!D.items.length) return toast('Add at least one product'); let d = D.key !== 'new' && S.drafts.find(x => x.id === D.key); if (!d) { d = { id: 'D' + (Math.max(0, ...S.drafts.map(x => +x.id.slice(1) || 0)) + 1), created: Date.now(), status: 'open' }; S.drafts.push(d); } Object.assign(d, { cid: D.cid, items: D.items, code: D.code, ship: D.ship, note: D.note }); save(); toast('Draft saved'); ui.dd = null; go('draft-' + d.id); },
+  'dd-done': () => { const D = ui.dd; if (!D.items.length) return toast('Add at least one product'); if (!D.cid) return toast('Choose a customer first'); const T = totals(D.items, D.code, D.ship), no = nextNo(), now = Date.now(); takeStock(D.items); S.orders.push({ no, date: now, cid: D.cid, items: D.items, ...T, channel: 'Draft order', ship: D.ship, payment: D.due ? 'pending' : 'paid', fulfill: 'unfulfilled', tracking: '', note: D.note, events: [{ t: now, m: 'Order created by staff' }, ...(D.due ? [] : [{ t: now, m: 'Payment of ' + money(T.total) + ' marked as received' }])] }); const d = S.drafts.find(x => x.id === D.key); if (d) Object.assign(d, { status: 'completed', orderNo: no }); ui.dd = null; save(); go('order-' + no); toast('Order #' + no + ' created'); },
+  'dd-del': id => confirmBox('Delete this draft?', 'This cannot be undone.', 'Delete', () => { S.drafts = S.drafts.filter(x => x.id !== id); save(); go('admin-drafts'); }),
+  ck: id => { const c = S.checkouts.find(x => x.id === id); if (!c) return; modal(`<div class="row"><h2>Checkout #${esc(c.id)}</h2><div class="sp"></div><button class="btn sm ghost" data-act="close" aria-label="Close">${ic('x', 16)}</button></div><p class="mute" style="margin:0;overflow-wrap:anywhere">${esc(c.name || 'No name')} · ${esc(c.email)} · ${fdate(c.date)}</p>${c.items.map(i => `<div class="line">${art(i, 'th')}<div style="flex:1"><b>${esc(i.title)}</b>${i.variant ? ' · ' + esc(i.variant) : ''} × ${i.qty}</div><b>${money(i.price * i.qty)}</b></div>`).join('')}<div class="sumrow t"><span>Total</span><span class="v">${money(c.total)}</span></div><div class="row" style="justify-content:flex-end"><button class="btn acc" data-act="ckcopy" data-id="${esc(c.id)}">${ic('copy', 16)}Copy reminder message</button></div>`); },
+  ckcopy: id => { const c = S.checkouts.find(x => x.id === id); copyText(`Hi ${(c.name || '').split(' ')[0] || 'there'}, you left ${c.items.map(i => i.title).join(', ')} in your cart at ${S.store.name} (total ${money(c.total)}). Reply to this message and we'll hold it for you.`, 'Reminder message'); },
+  col: id => { ui.col = id || ''; if (location.hash === '#catalog') render(); },
+  delcol: id => confirmBox('Delete this collection?', 'Products stay in your store; only the grouping is removed.', 'Delete', () => { S.collections = S.collections.filter(x => x.id !== id); save(); go('admin-collections'); }),
+  gcform: () => { ui.gcform = !ui.gcform; ui.newgc = ''; render(); },
+  gccopy: c => copyText(c, 'Gift card code'),
+  gctoggle: c => { const g = S.giftcards.find(x => x.code === c); g.active = !g.active; save(); render(); toast(g.active ? 'Gift card reactivated' : 'Gift card deactivated'); },
+  delcontent: d => { const [k, id] = d.split(':'), [coll, list] = CK[k]; confirmBox('Delete this ' + CK[k][4].toLowerCase() + '?', 'This cannot be undone.', 'Delete', () => { S[coll] = S[coll].filter(y => y.id !== id); save(); go(list); }); },
+  rmgift: () => { ui.gift = ''; refreshSum(); }
+});
+Object.assign(SUB, {
+  collection: (fd, f) => { const title = String(fd.get('title')).trim(); if (!title) { toast('Add a title'); $('#ct').focus(); return; } const data = { title, desc: String(fd.get('desc')).trim(), pids: fd.getAll('pid') }; let id = f.dataset.id; if (id) Object.assign(S.collections.find(x => x.id === id), data); else { id = 'col' + Date.now().toString(36); S.collections.push({ id, created: Date.now(), ...data }); } save(); toast('Collection saved'); go('collection-' + id); },
+  giftcard: fd => { const v = Math.floor(+fd.get('value') || 0); if (v < 1) return toast('Enter a value of at least 1'); let code; do code = gcCode(); while (S.giftcards.some(g => g.code === code)); S.giftcards.push({ code, initial: v, balance: v, note: String(fd.get('note')).trim(), active: true, created: Date.now() }); ui.gcform = false; ui.newgc = code; save(); render(); },
+  content: (fd, f) => { const k = f.dataset.k, [coll, , ed] = CK[k], title = String(fd.get('title')).trim(); if (!title) { toast('Add a title'); $('#xt').focus(); return; } const data = { title, body: String(fd.get('body')).trim(), status: fd.get('status'), updated: Date.now() }; let id = f.dataset.id; if (id) Object.assign(S[coll].find(y => y.id === id), data); else { id = k[0] + Date.now().toString(36); S[coll].push({ id, created: Date.now(), ...data }); } save(); toast('Saved'); go(ed + id); }
+});
+function refreshSum() { const f = $('[data-form=checkout]'); if ($('#csum')) $('#csum').innerHTML = sumHTML(f ? new FormData(f).get('ship') : 'standard'); }
 
 /* ---------- events ---------- */
 document.addEventListener('click', e => {
@@ -806,6 +1075,13 @@ document.addEventListener('click', e => {
 document.addEventListener('submit', e => { const f = e.target, fn = SUB[f.dataset.form]; if (fn) { e.preventDefault(); fn(new FormData(f), f); } });
 document.addEventListener('change', e => {
   const t = e.target;
+  if (t.dataset.inv) { const [pid, vn] = t.dataset.inv.split('|'), p = prod(pid); if (!p) return; const n = Math.max(0, Math.floor(+t.value || 0)); t.value = n; const v = vn ? p.variants.find(x => x.name === vn) : null; if (v) { v.stock = n; p.stock = stockOf(p); } else p.stock = n; save(); t.closest('tr').lastElementChild.textContent = n + (+t.dataset.cm || 0); toast('Inventory updated'); return; }
+  if ('ddq' in t.dataset) { const it = ui.dd && ui.dd.items[+t.dataset.ddq]; if (it) it.qty = Math.max(1, Math.floor(+t.value || 1)); render(); return; }
+  if ('ddship' in t.dataset) { ui.dd.ship = t.value; render(); return; }
+  if ('dddue' in t.dataset) { ui.dd.due = t.checked; render(); return; }
+  if ('ddcust' in t.dataset) { ui.dd.cid = t.value; render(); return; }
+  if (t.dataset.ch === 'tepage') { ui.tePage = t.value; ui.teSel = ''; render(); return; }
+  if ((t.name === 'email' || t.name === 'name') && t.closest('[data-form=checkout]')) trackCheckout();
   if (t.dataset.chk) {
     const isP = !!$('#ptbl'), rows = isP ? prodFiltered().map(p => p.id) : ordFiltered().map(o => o.no);
     if (t.dataset.chk === 'all') { t.checked ? rows.forEach(r => ui.sel.add(r)) : ui.sel.clear(); }
@@ -820,11 +1096,12 @@ document.addEventListener('change', e => {
     const r = new FileReader(); r.onload = () => { ui.pimg = r.result; pformLive(); showSave(); }; r.readAsDataURL(fl); return;
   }
   if (t.name === 'ship' && t.closest('[data-form=checkout]')) { ui.ship = t.value; $('#csum').innerHTML = sumHTML(t.value); return; }
-  if (t.name === 'pay' && $('#cardf')) { $('#cardf').hidden = t.value !== 'card'; return; }
+  if (t.name === 'pay' && t.closest('[data-form=checkout]')) { if ($('#cardf')) $('#cardf').hidden = t.value !== 'card'; const b = $('.cko .pay'); if (b) b.textContent = t.value === 'card' ? 'Pay now' : 'Complete order'; return; }
   if (t.dataset.tf) { const k = t.dataset.tf; ui.draft[k] = k === 'featCount' ? +t.value : t.value; ui.tdirty = true; teRefresh(); }
 });
 document.addEventListener('input', e => {
   const t = e.target;
+  if ('ddnote' in t.dataset) { if (ui.dd) ui.dd.note = t.value; return; }
   if (t.dataset.q === 'ord') { ui.ordQ = t.value; ui.sel.clear(); $('#otbl').innerHTML = ordTable(); return; }
   if (t.dataset.q === 'prod') { ui.prodQ = t.value; ui.sel.clear(); $('#ptbl').innerHTML = prodTable(); return; }
   if (t.dataset.q === 'cust') { ui.custQ = t.value; $('#ctbl').innerHTML = custTable(); return; }
@@ -843,11 +1120,12 @@ document.addEventListener('input', e => {
     }
     pformLive(); return;
   }
-  if (t.closest('#sform')) showSave();
+  if (t.closest('#sform,#cform,#ctform')) showSave();
 });
 document.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openPal(); return; }
   if (e.key === 'Escape' && !ov.hidden) { closeOv(); return; }
+  if (e.key === 'Escape' && $('.adm2.open')) { $('.adm2').classList.remove('open'); return; }
   if ($('#palq') && ['ArrowDown', 'ArrowUp', 'Enter'].includes(e.key)) {
     const its = palItems($('#palq').value);
     if (e.key === 'Enter') { e.preventDefault(); const x = its[ui.palI]; if (x) { closeOv(); go(x.h); } return; }

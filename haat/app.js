@@ -216,7 +216,7 @@ function confirmBox(title, text, ok, fn) {
   ui.confirm = fn;
   modal(`<h2>${esc(title)}</h2><p class="mute" style="margin:0">${esc(text)}</p><div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Cancel</button><button class="btn ${/^(Delete|Refund|Reset)/.test(ok) ? 'crit' : 'acc'}" data-act="confirm-ok">${esc(ok)}</button></div>`);
 }
-const payPill = o => o.payment === 'paid' ? '<span class="pill full">Paid</span>' : o.payment === 'pending' ? '<span class="pill ora half">Payment pending</span>' : '<span class="pill full">Refunded</span>';
+const payPill = o => o.voided ? '<span class="pill full">Voided</span>' : o.payment === 'paid' ? '<span class="pill full">Paid</span>' : o.payment === 'pending' ? '<span class="pill ora half">Payment pending</span>' : '<span class="pill full">Refunded</span>';
 const fulPill = o => o.fulfill === 'fulfilled' ? '<span class="pill full">Fulfilled</span>' : '<span class="pill warn ring">Unfulfilled</span>';
 const stockOf = p => p.variants.length ? p.variants.reduce((a, v) => a + (+v.stock || 0), 0) : +p.stock || 0;
 
@@ -387,8 +387,9 @@ function vOrders() {
 function vOrder(no) {
   const o = S.orders.find(x => x.no === no); if (!o) return vMissing('Order not found', 'admin-orders');
   const c = cust(o.cid), cOrders = S.orders.filter(x => x.cid === o.cid).length;
-  return [shell('admin-orders', `<div class="ph"><a class="bk" href="#admin-orders" aria-label="Back to orders">${ic('back')}</a><h1>#${o.no}</h1>${payPill(o)}${fulPill(o)}<span class="mute sm">${fdate(o.date)} · ${esc(o.channel)}</span><div class="sp"></div>
-  ${o.payment === 'paid' ? `<button class="btn" data-act="refund" data-id="${o.no}">Refund</button>` : ''}</div>
+  return [shell('admin-orders', `<div class="ph"><a class="bk" href="#admin-orders" aria-label="Back to orders">${ic('back')}</a><h1>#${o.no}</h1>${o.cancelled ? '<span class="pill">Canceled</span>' : ''}${payPill(o)}${fulPill(o)}<span class="mute sm">${fdate(o.date)} · ${esc(o.channel)}</span><div class="sp"></div>
+  ${o.payment === 'paid' ? `<button class="btn" data-act="refund" data-id="${o.no}">Refund</button>` : ''}<button class="btn" data-act="slip" data-id="${o.no}">Print</button>
+  <div class="popw"><button class="btn" data-act="pop" aria-haspopup="menu">More actions ${ic('down', 14)}</button><div class="pop" role="menu" hidden><button role="menuitem" data-act="odup" data-id="${o.no}">${ic('layers', 16)}Duplicate</button><button role="menuitem" data-act="slip" data-id="${o.no}">${ic('doc', 16)}Print packing slip</button>${o.cancelled || o.fulfill === 'fulfilled' ? '' : `<button role="menuitem" class="red" data-act="ocancel" data-id="${o.no}">${ic('x', 16)}Cancel order</button>`}</div></div></div>
   <div class="two"><div>
   <div class="card"><div class="row" style="margin-bottom:6px">${fulPill(o)}<span class="mute sm">${itemsCount(o)} item${itemsCount(o) > 1 ? 's' : ''} · ${({ express: 'Express', free: 'Free' })[o.ship] || 'Standard'} shipping</span></div>
   ${o.items.map(i => `<div class="line">${art(i, 'th')}<div><b>${esc(i.title)}</b>${i.variant ? `<div class="sm mute">${esc(i.variant)}</div>` : ''}</div><div class="sp"></div><span class="mute" style="white-space:nowrap">${money(i.price)} × ${i.qty}</span><b style="min-width:80px;text-align:right">${money(i.price * i.qty)}</b></div>`).join('')}
@@ -406,7 +407,8 @@ function vOrder(no) {
   <div><div class="card"><h2>Customer</h2>${c ? `<a href="#customer-${c.id}" style="font-weight:600">${esc(c.name)}</a><p class="sm mute" style="margin:4px 0 12px">${cOrders} order${cOrders > 1 ? 's' : ''}</p>
   <h2 style="font-size:14px;margin-bottom:4px">Contact</h2><p class="sm" style="margin:0 0 12px;overflow-wrap:anywhere">${esc(c.email)}<br>${esc(c.phone)}</p>
   <h2 style="font-size:14px;margin-bottom:4px">Shipping address</h2><p class="sm" style="margin:0">${esc(c.name)}<br>${esc(c.address)}<br>${esc(c.city)}${c.pin ? ' ' + esc(c.pin) : ''}, India</p>` : '<p class="mute">Guest checkout</p>'}</div>
-  <div class="card"><h2>Notes</h2><p class="sm mute" style="margin:0">${o.note ? esc(o.note) : 'No notes from the customer.'}</p></div></div></div>`)];
+  <div class="card"><h2>Notes</h2><p class="sm mute" style="margin:0">${o.note ? esc(o.note) : 'No notes from the customer.'}</p></div>
+  ${convCard(o)}${tagsCard('otags', o.no, o.tags)}${riskCard(o)}</div></div>`)];
 }
 
 /* ---------- products ---------- */
@@ -417,14 +419,14 @@ function prodFiltered() {
 }
 function prodTable() {
   const rows = prodFiltered(), all = rows.length && rows.every(p => ui.sel.has(p.id));
-  return `${ui.sel.size ? `<div class="bulk"><span>${ui.sel.size} selected</span><button class="btn sm" data-act="bulk-status" data-id="active">Set active</button><button class="btn sm" data-act="bulk-status" data-id="draft">Set draft</button><button class="btn sm red" data-act="bulk-del">Delete</button><button class="btn sm ghost" data-act="bulk-clear">Clear</button></div>` : ''}
-  <div class="scroll"><table><thead><tr><th style="width:36px"><input type="checkbox" data-chk="all" ${all ? 'checked' : ''} aria-label="Select all"></th><th>Product</th><th>Status</th><th>Inventory</th><th class="num">Price</th><th>Type</th><th>Vendor</th></tr></thead><tbody>
-  ${rows.length ? rows.map(p => { const st = stockOf(p); return `<tr class="lk" data-act="go" data-id="edit-${p.id}"><td><input type="checkbox" data-chk="${p.id}" ${ui.sel.has(p.id) ? 'checked' : ''} aria-label="Select ${esc(p.title)}"></td><td><div class="pc">${art(p, 'th')}${esc(p.title)}</div></td><td>${p.status === 'active' ? '<span class="pill ok">Active</span>' : '<span class="pill info">Draft</span>'}</td><td style="white-space:nowrap" class="${st === 0 ? 'dn' : st < 15 ? '' : ''}">${st === 0 ? '<b class="dn">Out of stock</b>' : st + ' in stock' + (p.variants.length ? ` for ${p.variants.length} variants` : '')}${st > 0 && st < 15 ? ' <span class="pill warn">Low</span>' : ''}</td><td class="num">${money(p.price)}</td><td>${esc(p.type)}</td><td>${esc(p.vendor)}</td></tr>`; }).join('')
-  : `<tr><td colspan="7"><div class="empty">No products here yet. <a href="#product-new">Add a product</a></div></td></tr>`}</tbody></table></div>`;
+  return `${ui.sel.size ? `<div class="bulk"><span>${ui.sel.size} selected</span><button class="btn sm" data-act="bulk-status" data-id="active">Set active</button><button class="btn sm" data-act="bulk-status" data-id="draft">Set draft</button><button class="btn sm" data-act="bulk-status" data-id="archived">Archive</button><button class="btn sm red" data-act="bulk-del">Delete</button><button class="btn sm ghost" data-act="bulk-clear">Clear</button></div>` : ''}
+  <div class="scroll"><table><thead><tr><th style="width:36px"><input type="checkbox" data-chk="all" ${all ? 'checked' : ''} aria-label="Select all"></th><th>Product</th><th>Status</th><th>Inventory</th><th class="num">Sales channels</th><th class="num">Markets</th><th>Category</th><th>Vendor</th></tr></thead><tbody>
+  ${rows.length ? rows.map(p => { const st = stockOf(p); return `<tr class="lk" data-act="go" data-id="edit-${p.id}"><td><input type="checkbox" data-chk="${p.id}" ${ui.sel.has(p.id) ? 'checked' : ''} aria-label="Select ${esc(p.title)}"></td><td><div class="pc">${art(p, 'th')}${esc(p.title)}</div></td><td>${prodPill(p)}</td><td style="white-space:nowrap" class="${st === 0 ? 'dn' : st < 15 ? '' : ''}">${st === 0 ? '<b class="dn">Out of stock</b>' : st + ' in stock' + (p.variants.length ? ` for ${p.variants.length} variants` : '')}${st > 0 && st < 15 ? ' <span class="pill warn">Low</span>' : ''}</td><td class="num">${p.status === 'archived' ? 0 : CHANNELS.length}</td><td class="num">${p.status === 'archived' ? 0 : S.markets.filter(m => m.active).length}</td><td>${esc(p.type || '—')}</td><td>${esc(p.vendor)}</td></tr>`; }).join('')
+  : `<tr><td colspan="8"><div class="empty">No products here yet. <a href="#product-new">Add a product</a></div></td></tr>`}</tbody></table></div>`;
 }
 function vProducts() {
   return [shell('admin-products', `<div class="ph"><h1 class="ti">${ic('tag', 20)}Products</h1><div class="sp"></div><button class="btn" data-act="csv-products">Export</button><a class="btn dk" href="#product-new">Add product</a></div>
-  <div class="card np"><div class="tabs">${[['all', 'All'], ['active', 'Active'], ['draft', 'Draft'], ['out', 'Out of stock']].map(([k, l]) => `<button class="tab ${ui.prodTab === k ? 'on' : ''}" data-act="ptab" data-id="${k}">${l}</button>`).join('')}
+  <div class="card np"><div class="tabs">${[['all', 'All'], ['active', 'Active'], ['draft', 'Draft'], ['archived', 'Archived'], ['out', 'Out of stock']].map(([k, l]) => `<button class="tab ${ui.prodTab === k ? 'on' : ''}" data-act="ptab" data-id="${k}">${l}</button>`).join('')}
   <label class="q" style="margin:0">${ic('search', 16)}<input data-q="prod" value="${esc(ui.prodQ)}" placeholder="Search products, SKU or tags" aria-label="Search products"></label></div><div id="ptbl">${prodTable()}</div></div>`)];
 }
 function vrowsHTML(values, old) {
@@ -448,7 +450,7 @@ function vEdit(id) {
   <div class="card"><h2>Variants</h2><div class="grid2" style="margin-bottom:12px"><div><label for="pon">Option name</label><input id="pon" name="option" value="${esc(p.option)}" placeholder="Size"></div><div><label for="pov">Values, separated by commas</label><input id="pov" name="values" value="${esc(p.variants.map(v => v.name).join(', '))}" placeholder="S, M, L"></div></div><div id="vrows">${vrowsHTML(p.variants.map(v => v.name), p.variants)}</div></div>
   ${ex ? `<div class="row"><button type="button" class="btn red" data-act="delprod" data-id="${p.id}">Delete product</button></div>` : ''}
   </div><div>
-  <div class="card"><h2>Status</h2><select name="status" aria-label="Status"><option value="active" ${p.status === 'active' ? 'selected' : ''}>Active</option><option value="draft" ${p.status === 'draft' ? 'selected' : ''}>Draft</option></select><p class="sm mute" style="margin:8px 0 0">Draft products are hidden from your store.</p></div>
+  <div class="card"><h2>Status</h2><select name="status" aria-label="Status"><option value="active" ${p.status === 'active' ? 'selected' : ''}>Active</option><option value="draft" ${p.status === 'draft' ? 'selected' : ''}>Draft</option><option value="archived" ${p.status === 'archived' ? 'selected' : ''}>Archived</option></select><p class="sm mute" style="margin:8px 0 0">Draft products are hidden from your store.</p></div>
   <div class="card" style="display:grid;gap:12px"><h2 style="margin:0">Organization</h2><div><label for="pty">Product type</label><input id="pty" name="type" value="${esc(p.type)}" list="types"><datalist id="types">${[...new Set(S.products.map(x => x.type))].map(t => `<option value="${esc(t)}">`).join('')}</datalist></div>
   <div><label for="pv">Vendor</label><input id="pv" name="vendor" value="${esc(p.vendor)}"></div><div><label for="ptg">Tags</label><input id="ptg" name="tags" value="${esc(p.tags.join(', '))}" placeholder="summer, gift"></div>
   <fieldset class="colpick" style="border:0;padding:0;margin:0"><legend style="font-size:13px;margin-bottom:6px;padding:0">Collections</legend>${S.collections.map(c => `<label class="tg"><input type="checkbox" name="cols" value="${c.id}" ${p.id && c.pids.includes(p.id) ? 'checked' : ''}>${esc(c.title)}</label>`).join('') || '<span class="sm mute">No collections yet.</span>'}</fieldset></div>
@@ -480,10 +482,15 @@ function vCustomers() {
 function vCustomer(id) {
   const c = cust(id); if (!c) return vMissing('Customer not found', 'admin-customers');
   const st = custStats(c), os = S.orders.filter(o => o.cid === id).sort((a, b) => b.date - a.date);
-  return [shell('admin-customers', `<div class="ph"><a class="bk" href="#admin-customers" aria-label="Back to customers">${ic('back')}</a><h1>${esc(c.name)}</h1><span class="mute">${esc(c.city)} · customer since ${sdate(c.created)}</span></div>
+  return [shell('admin-customers', `<div class="ph"><a class="bk" href="#admin-customers" aria-label="Back to customers">${ic('back')}</a><h1>${esc(c.name)}</h1><span class="mute">${esc(c.city)} · customer since ${sdate(c.created)}</span><div class="sp"></div><button class="btn dk" data-act="custorder" data-id="${c.id}">Create order</button></div>
   <div class="two"><div><div class="card np"><div class="kpis" style="border:0;grid-template-columns:repeat(3,minmax(0,1fr))"><div class="kpi" style="cursor:default"><span class="l">Amount spent</span><span class="v">${money(st.spent)}</span></div><div class="kpi" style="cursor:default"><span class="l">Orders</span><span class="v">${st.n}</span></div><div class="kpi" style="cursor:default"><span class="l">Last order</span><span class="v" style="font-size:17px">${st.last ? sdate(st.last) : '—'}</span></div></div></div>
-  <div class="card np"><div class="scroll"><table><thead><tr><th>Order</th><th>Date</th><th class="num">Total</th><th>Payment</th><th>Fulfillment</th></tr></thead><tbody>${os.length ? os.map(o => `<tr class="lk" data-act="go" data-id="order-${o.no}"><td><b>#${o.no}</b></td><td>${fdate(o.date)}</td><td class="num">${money(o.total)}</td><td>${payPill(o)}</td><td>${fulPill(o)}</td></tr>`).join('') : '<tr><td colspan="5"><div class="empty">No orders yet.</div></td></tr>'}</tbody></table></div></div></div>
-  <div><div class="card"><h2>Contact</h2><p style="margin:0;overflow-wrap:anywhere">${esc(c.email)}<br>${esc(c.phone)}</p><h2 style="margin-top:14px">Address</h2><p style="margin:0">${esc(c.address)}<br>${esc(c.city)}${c.pin ? ' ' + esc(c.pin) : ''}, India</p></div></div></div>`)];
+  <div class="card np"><div class="scroll"><table><thead><tr><th>Order</th><th>Date</th><th class="num">Total</th><th>Payment</th><th>Fulfillment</th></tr></thead><tbody>${os.length ? os.map(o => `<tr class="lk" data-act="go" data-id="order-${o.no}"><td><b>#${o.no}</b></td><td>${fdate(o.date)}</td><td class="num">${money(o.total)}</td><td>${payPill(o)}</td><td>${fulPill(o)}</td></tr>`).join('') : '<tr><td colspan="5"><div class="empty">No orders yet.</div></td></tr>'}</tbody></table></div></div>
+  <div class="card"><h2>Timeline</h2><form class="row" data-form="ccomment" data-id="${c.id}"><input name="m" placeholder="Leave a comment about this customer" style="flex:1;min-width:180px" maxlength="300" aria-label="Comment"><button class="btn">Post</button></form>
+  <div class="tl" style="margin-top:16px">${custEvents(c).map(e => `<div>${e.h ? `<a href="#${e.h}" class="lnk">${esc(e.m)}</a>` : esc(e.m)}<small>${fdate(e.t)}</small></div>`).join('')}</div></div></div>
+  <div><div class="card"><h2>Contact</h2><p style="margin:0;overflow-wrap:anywhere">${esc(c.email)}<br>${esc(c.phone)}</p><h2 style="margin-top:14px">Address</h2><p style="margin:0">${esc(c.address)}<br>${esc(c.city)}${c.pin ? ' ' + esc(c.pin) : ''}, India</p>
+  <h2 style="margin-top:14px">Marketing</h2><label class="tg"><input type="checkbox" data-csub="${c.id}" ${c.unsub ? '' : 'checked'}>Subscribed to email</label></div>
+  ${tagsCard('ctags', c.id, c.tags)}
+  <form class="card" data-form="cnote" data-id="${c.id}"><h2>Notes</h2><textarea name="note" maxlength="1000" placeholder="Add a note about this customer" aria-label="Customer note" style="min-height:80px">${esc(c.note || '')}</textarea><div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn sm">Save note</button></div></form></div></div>`)];
 }
 
 /* ---------- discounts ---------- */
@@ -1308,6 +1315,59 @@ Object.assign(SUB, {
   }
 });
 
+/* ---------- detail-page parity ---------- */
+const CHANNELS = ['Online Store', 'Instagram'];
+const prodPill = p => p.status === 'active' ? '<span class="pill ok">Active</span>' : p.status === 'archived' ? '<span class="pill">Archived</span>' : '<span class="pill info">Draft</span>';
+const hashN = n => { const x = Math.sin(n * 91.345) * 43758.5453; return x - Math.floor(x); };
+function tagsCard(form, id, tags = []) {
+  return `<form class="card" data-form="${form}" data-id="${id}"><h2>Tags</h2><div class="row"><input name="t" maxlength="40" placeholder="Add a tag and press Enter" aria-label="Add tag" style="flex:1;min-width:140px"><button class="btn sm">Add</button></div>
+  ${tags.length ? `<div class="tags">${tags.map(t => `<span class="tagc">${esc(t)}<button type="button" data-act="rmtag" data-id="${form}|${id}|${esc(t)}" aria-label="Remove tag ${esc(t)}">${ic('x', 12)}</button></span>`).join('')}</div>` : ''}</form>`;
+}
+function riskCard(o) {
+  const med = (o.payment === 'pending' && o.total > 2500) || hashN(o.no) < .08, lvl = med ? 2 : 1;
+  const checks = [[o.payment !== 'pending', o.payment === 'pending' ? 'Payment has not been captured yet' : 'Payment was captured successfully'], [true, 'Shipping address matches the customer’s city'], [!med || o.payment !== 'pending', med ? 'Order value is higher than this customer usually spends' : 'Order placed from an Indian network']];
+  return `<div class="card"><h2>Order risk</h2><div class="risk" aria-label="${med ? 'Medium' : 'Low'} risk">${[1, 2, 3].map(i => `<i class="${i <= lvl ? (med ? 'm' : 'l') : ''}"></i>`).join('')}</div><div class="row" style="justify-content:space-between;margin:6px 0 10px"><span class="sm mute">Low</span><span class="sm mute">Medium</span><span class="sm mute">High</span></div>
+  <p class="sm" style="margin:0 0 8px"><b>${med ? 'Medium risk.' : 'Low risk of fraud.'}</b> ${med ? 'Check the address and contact the customer before fulfilling.' : 'Fulfill the order as normal.'}</p>${checks.map(([ok, t]) => `<div class="sm rchk ${ok ? 'ok' : 'no'}">${ic(ok ? 'check' : 'x', 14)}${t}</div>`).join('')}</div>`;
+}
+function convCard(o) {
+  const mine = S.orders.filter(x => x.cid === o.cid).sort((a, b) => a.date - b.date), n = mine.findIndex(x => x.no === o.no) + 1;
+  const ses = 1 + (o.no % 4), days = o.no % 5, src = srcOf(o), ord = k => k + (['th', 'st', 'nd', 'rd'][k % 100 > 10 && k % 100 < 14 ? 0 : k % 10] || 'th');
+  return `<div class="card"><h2>Conversion summary</h2><div class="conv">${[['orders', n === 1 ? 'This is their 1st order' : `This is their ${ord(n)} order`], ['search', `1st session was from ${src}`], ['clock', `${ses} session${ses > 1 ? 's' : ''} over ${days ? days + ' day' + (days > 1 ? 's' : '') : 'less than a day'}`]].map(([i, t]) => `<div>${ic(i, 16)}<span>${t}</span></div>`).join('')}</div></div>`;
+}
+function custEvents(c) {
+  const ev = [{ t: c.created, m: 'Customer was created' }, ...S.orders.filter(o => o.cid === c.id).map(o => ({ t: o.date, m: `Placed order #${o.no} for ${money(o.total)}`, h: 'order-' + o.no })), ...(c.events || [])];
+  return ev.sort((a, b) => b.t - a.t);
+}
+function restock(items) { items.forEach(i => { const p = prod(i.pid); if (!p) return; const v = p.variants.find(x => x.name === i.variant); if (v) { v.stock = +v.stock + i.qty; p.stock = stockOf(p); } else p.stock = +p.stock + i.qty; }); }
+document.addEventListener('click', e => { if (!e.target.closest('.popw')) $$('.pop').forEach(p => p.hidden = true); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $$('.pop').forEach(p => p.hidden = true); });
+Object.assign(ACT, {
+  pop: (_, a) => { const m = a.nextElementSibling, open = m.hidden; $$('.pop').forEach(p => p.hidden = true); m.hidden = !open; a.setAttribute('aria-expanded', open); if (open) m.querySelector('button')?.focus(); },
+  odup: no => { const o = S.orders.find(x => x.no === +no); ui.dd = { key: 'new', cid: o.cid, items: o.items.map(i => ({ ...i })), code: '', ship: o.ship || 'standard', note: `Duplicated from order #${o.no}`, due: false }; go('draft-new'); toast('Order duplicated as a draft'); },
+  custorder: id => { ui.dd = { key: 'new', cid: id, items: [], code: '', ship: 'standard', note: '', due: false }; go('draft-new'); },
+  slip: no => {
+    const o = S.orders.find(x => x.no === +no), c = cust(o.cid), st = S.store; $$('.pop').forEach(p => p.hidden = true);
+    modal(`<div class="slip"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><b style="font-size:18px">${esc(st.name)}</b><div class="sm mute">Packing slip</div></div><div class="sm" style="text-align:right">Order #${o.no}<br>${sdate(o.date)}</div></div>
+    <div class="g2" style="margin:16px 0"><div><div class="sm mute">Ship to</div>${c ? `${esc(c.name)}<br>${esc(c.address)}<br>${esc(c.city)}, India<br>${esc(c.phone)}` : 'Guest'}</div><div><div class="sm mute">Shipping method</div>${({ express: 'Express', free: 'Free' })[o.ship] || 'Standard'}</div></div>
+    <table><thead><tr><th>Item</th><th class="num">Quantity</th></tr></thead><tbody>${o.items.map(i => `<tr><td>${esc(i.title)}${i.variant ? ' · ' + esc(i.variant) : ''}</td><td class="num">${i.qty}</td></tr>`).join('')}</tbody></table>
+    <p class="sm mute" style="margin:16px 0 0;text-align:center">Thank you for shopping with us!</p></div>
+    <div class="row noprint" style="justify-content:flex-end"><button class="btn" data-act="close">Close</button><button class="btn acc" data-act="doprint">Print</button></div>`);
+  },
+  doprint: () => window.print(),
+  ocancel: no => confirmBox(`Cancel order #${no}?`, 'Any payment is refunded or voided and the items go back into stock. This can’t be undone.', 'Cancel order', () => {
+    const o = S.orders.find(x => x.no === +no); o.cancelled = Date.now(); if (o.payment === 'pending') o.voided = true; o.payment = 'refunded'; restock(o.items);
+    o.events.push({ t: Date.now(), m: 'Order was canceled. Items were restocked.' }); save(); render(); toast('Order canceled');
+  }),
+  rmtag: k => { const [f, id, t] = k.split('|'), x = f === 'otags' ? S.orders.find(o => o.no === +id) : cust(id); x.tags = (x.tags || []).filter(y => y !== t); save(); render(); }
+});
+const addTag = (x, fd) => { const t = String(fd.get('t')).trim().replace(/\s+/g, ' '); if (!t) return; x.tags = x.tags || []; if (!x.tags.some(y => y.toLowerCase() === t.toLowerCase())) x.tags.push(t); save(); render(); setTimeout(() => $('[data-form$=tags] input[name=t]')?.focus(), 0); };
+Object.assign(SUB, {
+  otags: (fd, f) => addTag(S.orders.find(o => o.no === +f.dataset.id), fd),
+  ctags: (fd, f) => addTag(cust(f.dataset.id), fd),
+  cnote: (fd, f) => { cust(f.dataset.id).note = String(fd.get('note')).trim(); save(); toast('Note saved'); },
+  ccomment: (fd, f) => { const m = String(fd.get('m')).trim(); if (!m) return; const c = cust(f.dataset.id); (c.events = c.events || []).push({ t: Date.now(), m: 'Comment: ' + m }); save(); render(); }
+});
+
 /* ---------- events ---------- */
 document.addEventListener('click', e => {
   if (e.target.closest('input,select,textarea,label.tg')) return;
@@ -1321,6 +1381,7 @@ document.addEventListener('submit', e => { const f = e.target, fn = SUB[f.datase
 document.addEventListener('change', e => {
   const t = e.target;
   if (t.dataset.inv) { const [pid, vn] = t.dataset.inv.split('|'), p = prod(pid); if (!p) return; const n = Math.max(0, Math.floor(+t.value || 0)); t.value = n; const v = vn ? p.variants.find(x => x.name === vn) : null; if (v) { v.stock = n; p.stock = stockOf(p); } else p.stock = n; save(); t.closest('tr').lastElementChild.textContent = n + (+t.dataset.cm || 0); toast('Inventory updated'); return; }
+  if (t.dataset.csub) { const c = cust(t.dataset.csub); c.unsub = !t.checked; save(); toast(t.checked ? 'Subscribed to email' : 'Unsubscribed from email'); return; }
   if ('ddq' in t.dataset) { const it = ui.dd && ui.dd.items[+t.dataset.ddq]; if (it) it.qty = Math.max(1, Math.floor(+t.value || 1)); render(); return; }
   if ('ddship' in t.dataset) { ui.dd.ship = t.value; render(); return; }
   if ('dddue' in t.dataset) { ui.dd.due = t.checked; render(); return; }

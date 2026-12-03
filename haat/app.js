@@ -148,7 +148,7 @@ function seed() {
   s.checkouts.forEach(c => c.total = totals(c.items, '').total);
   return s;
 }
-function fill(d) { if (!Array.isArray(d.segments)) d.segments = DEFAULT_SEGS(); if (!Array.isArray(d.campaigns)) d.campaigns = DEFAULT_CAMPAIGNS(); if (!Array.isArray(d.autos)) d.autos = DEFAULT_AUTOS(); if (!Array.isArray(d.markets)) d.markets = DEFAULT_MARKETS(); ['collections', 'giftcards', 'posts', 'pages', 'drafts', 'checkouts', 'cart', 'orders', 'products', 'customers', 'discounts'].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; }); return d; }
+function fill(d) { if (!Array.isArray(d.segments)) d.segments = DEFAULT_SEGS(); if (!d.cfg) d.cfg = DEFAULT_CFG(); if (!Array.isArray(d.staff)) d.staff = DEFAULT_STAFF(); if (!Array.isArray(d.locs)) d.locs = DEFAULT_LOCS(); if (!Array.isArray(d.campaigns)) d.campaigns = DEFAULT_CAMPAIGNS(); if (!Array.isArray(d.autos)) d.autos = DEFAULT_AUTOS(); if (!Array.isArray(d.markets)) d.markets = DEFAULT_MARKETS(); ['collections', 'giftcards', 'posts', 'pages', 'drafts', 'checkouts', 'cart', 'orders', 'products', 'customers', 'discounts'].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; }); return d; }
 function load() {
   try { const r = localStorage.getItem(KEY); if (r) { const d = JSON.parse(r); if (d && d.v === 2) return fill(d); } } catch (e) { }
   return fill(seed());
@@ -338,9 +338,9 @@ function vDash() {
   const F = S.flags;
   const steps = [['product', 'Add or edit a product', 'Write a description, set a price and stock. Saved products show in your store right away.', 'product-new', 'Add product'],
     ['theme', 'Customize your online store', 'Choose colors and a font, write your hero text and reorder sections.', 'admin-online', 'Customize theme'],
-    ['payments', 'Set up payments', 'Turn on test card payments and cash on delivery for checkout.', 'admin-settings', 'Set up payments'],
-    ['shipping', 'Review shipping rates', 'Check standard and express rates and your free-shipping threshold.', 'admin-settings', 'Review rates'],
-    ['domain', 'Connect a domain', 'Give your store an address customers remember.', 'admin-settings', 'Add domain'],
+    ['payments', 'Set up payments', 'Turn on test card payments and cash on delivery for checkout.', 'settings-payments', 'Set up payments'],
+    ['shipping', 'Review shipping rates', 'Check standard and express rates and your free-shipping threshold.', 'settings-shipping', 'Review rates'],
+    ['domain', 'Connect a domain', 'Give your store an address customers remember.', 'settings-domains', 'Add domain'],
     ['order', 'Place a test order', 'Buy something from your own store to see the whole flow end to end.', 'shop', 'Open store']];
   const done = steps.filter(s => F[s[0]]).length;
   const open = ui.step ?? (steps.find(s => !F[s[0]]) || [])[0];
@@ -706,7 +706,7 @@ function vThanks(no) {
 /* ---------- command palette ---------- */
 function palItems(q) {
   q = q.trim().toLowerCase();
-  const pages = [['Home', 'admin'], ['Orders', 'admin-orders'], ['Create order', 'draft-new'], ['Drafts', 'admin-drafts'], ['Abandoned checkouts', 'admin-checkouts'], ['Products', 'admin-products'], ['Add product', 'product-new'], ['Collections', 'admin-collections'], ['Inventory', 'admin-inventory'], ['Gift cards', 'admin-giftcards'], ['Customers', 'admin-customers'], ['Finance', 'admin-finance'], ['Analytics', 'admin-analytics'], ['Discounts', 'admin-discounts'], ['Themes', 'admin-online'], ['Theme editor', 'admin-theme'], ['Blog posts', 'admin-blog'], ['Pages', 'admin-pages'], ['Settings', 'admin-settings'], ['Segments', 'admin-segments'], ['Reports', 'admin-reports'], ['Live View', 'admin-live'], ['Marketing', 'admin-marketing'], ['Campaigns', 'admin-campaigns'], ['Automations', 'admin-automations'], ['Markets', 'admin-markets'], ['View store', 'shop']].map(([t, h]) => ({ t, h, k: 'Page' }));
+  const pages = [['Home', 'admin'], ['Orders', 'admin-orders'], ['Create order', 'draft-new'], ['Drafts', 'admin-drafts'], ['Abandoned checkouts', 'admin-checkouts'], ['Products', 'admin-products'], ['Add product', 'product-new'], ['Collections', 'admin-collections'], ['Inventory', 'admin-inventory'], ['Gift cards', 'admin-giftcards'], ['Customers', 'admin-customers'], ['Finance', 'admin-finance'], ['Analytics', 'admin-analytics'], ['Discounts', 'admin-discounts'], ['Themes', 'admin-online'], ['Theme editor', 'admin-theme'], ['Blog posts', 'admin-blog'], ['Pages', 'admin-pages'], ['Settings', 'admin-settings'], ['Segments', 'admin-segments'], ['Reports', 'admin-reports'], ['Live View', 'admin-live'], ['Marketing', 'admin-marketing'], ['Campaigns', 'admin-campaigns'], ['Automations', 'admin-automations'], ['Markets', 'admin-markets'], ['Plan', 'settings-plan'], ['Users and permissions', 'settings-users'], ['Payments settings', 'settings-payments'], ['Checkout settings', 'settings-checkout'], ['Shipping and delivery', 'settings-shipping'], ['Taxes and duties', 'settings-taxes'], ['Locations', 'settings-locations'], ['Domains', 'settings-domains'], ['Notifications', 'settings-notifications'], ['Policies', 'settings-policies'], ['View store', 'shop']].map(([t, h]) => ({ t, h, k: 'Page' }));
   const it = [...pages, ...S.products.map(p => ({ t: p.title, h: 'edit-' + p.id, k: 'Product' })), ...[...S.orders].reverse().map(o => ({ t: '#' + o.no + ' · ' + (cust(o.cid)?.name || ''), h: 'order-' + o.no, k: 'Order' })), ...S.customers.map(c => ({ t: c.name, h: 'customer-' + c.id, k: 'Customer' })), ...S.collections.map(c => ({ t: c.title, h: 'collection-' + c.id, k: 'Collection' }))];
   return (q ? it.filter(x => x.t.toLowerCase().includes(q)) : pages).slice(0, 12);
 }
@@ -719,11 +719,11 @@ function openPal() { ui.palI = 0; modal(`<div class="pi">${ic('search')}<input i
 /* ---------- router ---------- */
 const ROUTES = { home: vLanding, signup: vSignup, onboarding: vOnboard, admin: vDash, 'admin-orders': vOrders, 'admin-drafts': vDrafts, 'admin-checkouts': vCheckouts,
   'admin-products': vProducts, 'product-new': () => vEdit(null), 'admin-collections': vCollections, 'admin-inventory': vInventory, 'admin-giftcards': vGiftcards,
-  'admin-customers': vCustomers, 'admin-discounts': vDiscounts, 'admin-analytics': vAnalytics, 'admin-finance': vFinance, 'admin-settings': vSettings,
+  'admin-customers': vCustomers, 'admin-discounts': vDiscounts, 'admin-analytics': vAnalytics, 'admin-finance': vFinance, 'admin-settings': () => vSet('general'),
   'admin-online': vOnline, 'admin-theme': vTheme, 'admin-blog': () => vContentList('post'), 'admin-pages': () => vContentList('page'), 'admin-segments': vSegments, 'segment-new': () => vSegment(null), 'admin-reports': vReports, 'admin-live': vLive, 'admin-marketing': vMarketing, 'admin-campaigns': vCampaigns, 'admin-automations': vAutomations, 'campaign-new': () => vCampaign(null), 'admin-markets': vMarkets, 'market-new': () => vMarket(null),
   shop: vShop, catalog: vCatalog, checkout: vCheckout, blog: vBlogStore };
 const orNew = (m, f) => f(m[1] === 'new' ? null : m[1]);
-const PAT = [[/^campaign-([\w-]+)$/, m => vCampaign(m[1])], [/^automation-([\w-]+)$/, m => vAutomation(m[1])], [/^market-([\w-]+)$/, m => vMarket(m[1])], [/^segment-([\w-]+)$/, m => vSegment(m[1])], [/^report-([\w-]+)$/, m => vReport(m[1])], [/^order-(\d+)$/, m => vOrder(+m[1])], [/^draft-([\w-]+)$/, m => orNew(m, vDraft)], [/^edit-([\w-]+)$/, m => vEdit(m[1])],
+const PAT = [[/^settings-([\w-]+)$/, m => vSet(m[1])], [/^campaign-([\w-]+)$/, m => vCampaign(m[1])], [/^automation-([\w-]+)$/, m => vAutomation(m[1])], [/^market-([\w-]+)$/, m => vMarket(m[1])], [/^segment-([\w-]+)$/, m => vSegment(m[1])], [/^report-([\w-]+)$/, m => vReport(m[1])], [/^order-(\d+)$/, m => vOrder(+m[1])], [/^draft-([\w-]+)$/, m => orNew(m, vDraft)], [/^edit-([\w-]+)$/, m => vEdit(m[1])],
   [/^collection-([\w-]+)$/, m => orNew(m, vCollection)], [/^customer-([\w-]+)$/, m => vCustomer(m[1])],
   [/^post-([\w-]+)$/, m => orNew(m, id => vContentEdit('post', id))], [/^webpage-([\w-]+)$/, m => orNew(m, id => vContentEdit('page', id))],
   [/^item-([\w-]+)$/, m => vItem(m[1])], [/^thanks-(\d+)$/, m => vThanks(+m[1])], [/^article-([\w-]+)$/, m => vArticle('post', m[1])], [/^info-([\w-]+)$/, m => vArticle('page', m[1])]];
@@ -732,7 +732,7 @@ function view(h) {
   for (const [re, f] of PAT) { const m = h.match(re); if (m) return f(m); }
   return vLanding();
 }
-const ADMIN_RE = /^(admin|campaign-|automation-|market-|segment-|report-|order-|edit-|customer-|product-|draft-|collection-|post-|webpage-)/, STORE_RE = /^(shop|catalog|item-|checkout|thanks-|blog|article-|info-)/;
+const ADMIN_RE = /^(admin|settings-|campaign-|automation-|market-|segment-|report-|order-|edit-|customer-|product-|draft-|collection-|post-|webpage-)/, STORE_RE = /^(shop|catalog|item-|checkout|thanks-|blog|article-|info-)/;
 let curHash = null;
 function render() {
   obs.forEach(o => o.disconnect()); obs = [];
@@ -743,6 +743,7 @@ function render() {
     if (!/^draft-/.test(h)) ui.dd = null;
     if (h !== 'admin-giftcards') { ui.gcform = false; ui.newgc = ''; }
     if (h !== 'admin-discounts') ui.dform = false;
+    ui.staffForm = false; ui.locForm = false;
     ui.sel.clear(); ui.form = null;
   }
   const nav = h !== curHash; curHash = h;
@@ -1366,6 +1367,130 @@ Object.assign(SUB, {
   ctags: (fd, f) => addTag(cust(f.dataset.id), fd),
   cnote: (fd, f) => { cust(f.dataset.id).note = String(fd.get('note')).trim(); save(); toast('Note saved'); },
   ccomment: (fd, f) => { const m = String(fd.get('m')).trim(); if (!m) return; const c = cust(f.dataset.id); (c.events = c.events || []).push({ t: Date.now(), m: 'Comment: ' + m }); save(); render(); }
+});
+
+/* ---------- settings area ---------- */
+const PLAN_LIST = [['starter', 'Starter', 499, ['Online store and checkout', 'Up to 100 products', 'Discount codes and gift cards'], 0],
+  ['grow', 'Grow', 1499, ['Everything in Starter', 'Unlimited products', 'Analytics and finance reports', '3 staff accounts'], 3],
+  ['scale', 'Scale', 4999, ['Everything in Grow', 'Wholesale catalogs', 'Priority support', '15 staff accounts'], 15]];
+const PERMS = ['Orders', 'Products', 'Customers', 'Analytics', 'Marketing', 'Discounts', 'Online Store', 'Settings'];
+function DEFAULT_CFG() {
+  return { plan: 'grow', cycle: 'year', planStart: Date.now() - 47 * DAY, contact: 'email', accounts: 'optional', tipping: false, notes: true, optin: true, taxIncl: false, gstin: '27ABCDE1234F1Z5', notifOff: [], policies: { refund: '', privacy: '', terms: '', shipping: '' } };
+}
+function DEFAULT_STAFF() { return [{ id: 'u1', name: 'Nisha Rao', email: 'nisha@kesar.example', perms: ['Orders', 'Products', 'Customers'], status: 'active', added: Date.now() - 30 * DAY }]; }
+function DEFAULT_LOCS() { return [{ id: 'l1', name: 'Pune studio', address: '14 Lane 5, Koregaon Park', city: 'Pune', pin: '411001', def: true }]; }
+const SETS = [['general', 'store', 'General'], ['plan', 'layers', 'Plan'], ['users', 'user', 'Users and permissions'], ['payments', 'bank', 'Payments'], ['checkout', 'cart', 'Checkout'],
+  ['shipping', 'truck', 'Shipping and delivery'], ['taxes', 'pct', 'Taxes and duties'], ['locations', 'box', 'Locations'], ['markets', 'globe', 'Markets'], ['domains', 'ext', 'Domains'],
+  ['notifications', 'bell', 'Notifications'], ['policies', 'doc', 'Policies'], ['demo', 'gear', 'Demo data']];
+const NOTIFS = [['c', 'order', 'Order confirmation', 'Sent when a customer places an order.'], ['c', 'ship', 'Shipping confirmation', 'Sent when you mark an order as fulfilled.'], ['c', 'cancel', 'Order canceled', 'Sent when you cancel an order.'],
+  ['c', 'refund', 'Refund', 'Sent when you refund an order.'], ['c', 'abandon', 'Abandoned checkout', 'Sent to customers who leave checkout without paying.'], ['c', 'gift', 'Gift card created', 'Sent when you issue a gift card.'],
+  ['s', 'neworder', 'New order', 'Sent to staff when a new order comes in.'], ['s', 'lowstock', 'Low stock', 'Sent to staff when a product falls below 10 in stock.']];
+const POLICY = { refund: 'Refund policy', privacy: 'Privacy policy', terms: 'Terms of service', shipping: 'Shipping policy' };
+const planOf = () => PLAN_LIST.find(p => p[0] === S.cfg.plan) || PLAN_LIST[1];
+const planPrice = (p, cyc) => cyc === 'year' ? Math.round(p[2] * .75) : p[2];
+function setShell(sec, title, body, save = '') {
+  return `<div class="setx"><header class="setx-tb"><a class="logo" href="#admin" aria-label="Back to admin">${logo()}</a><span class="setx-t">Settings</span><div class="sp"></div><a class="tbic" href="#admin" aria-label="Close settings">${ic('x', 20)}</a></header>
+  <div class="setx-body"><nav class="setx-nav" aria-label="Settings"><div class="setx-store"><span class="av">${esc(initials(S.store.name))}</span><div><b>${esc(S.store.name)}</b><div class="sm mute">${esc(slug())}.haat.store</div></div></div>
+  ${SETS.map(([k, i, t]) => `<a href="#${k === 'markets' ? 'admin-markets' : 'settings-' + k}" class="${k === sec ? 'on' : ''}" ${k === sec ? 'aria-current="page"' : ''}>${ic(i, 18)}${t}</a>`).join('')}</nav>
+  <main class="setx-main"><div class="setx-in"><div class="ph"><h1 class="ti">${ic(SETS.find(s => s[0] === sec)[1], 20)}${title}</h1><div class="sp"></div>${save}</div>${body}</div></main></div></div>`;
+}
+const saveBtn = f => `<button class="btn acc" form="${f}">Save</button>`;
+const radio = (name, val, cur, label, hint = '') => `<label class="rad"><input type="radio" name="${name}" value="${val}" ${val === cur ? 'checked' : ''}><span><b>${label}</b>${hint ? `<span class="sm mute">${hint}</span>` : ''}</span></label>`;
+const chk = (name, on, label, hint = '') => `<label class="rad"><input type="checkbox" name="${name}" ${on ? 'checked' : ''}><span><b>${label}</b>${hint ? `<span class="sm mute">${hint}</span>` : ''}</span></label>`;
+function vSet(sec) {
+  const st = S.settings, C = S.cfg;
+  if (!SETS.some(s => s[0] === sec) || sec === 'markets') return vSet('general');
+  const P = {
+    general: () => ['General', `<form id="xf" data-form="xgeneral" class="setcards" novalidate><section class="card"><h2>Store details</h2><div class="grid2"><div><label for="s1">Store name</label><input id="s1" name="name" value="${esc(S.store.name)}" maxlength="40" required></div><div><label for="s2">Store email</label><input id="s2" name="email" type="email" value="${esc(st.email)}"></div></div></section>
+      <section class="card"><h2>Store defaults</h2><div class="grid2"><div><label for="s3">Store currency</label><select id="s3" name="cur">${[['₹', 'Indian rupee (INR ₹)'], ['$', 'US dollar (USD $)'], ['€', 'Euro (EUR €)'], ['£', 'British pound (GBP £)']].map(([c, l]) => `<option value="${c}" ${c === st.cur ? 'selected' : ''}>${l}</option>`).join('')}</select></div><div><label>Time zone</label><input value="(GMT+05:30) India Standard Time" disabled></div><div><label>Unit system</label><input value="Metric system (kg, cm)" disabled></div><div><label>Order ID format</label><input value="#1001, #1002, #1003 …" disabled></div></div></section>
+      <section class="card"><h2>Store address</h2>${(() => { const l = S.locs.find(x => x.def) || S.locs[0]; return l ? `<p style="margin:0">${esc(l.name)}<br>${esc(l.address)}<br>${esc(l.city)} ${esc(l.pin)}, India</p><p class="sm mute" style="margin:8px 0 0">This is your default location. <a class="lnk" href="#settings-locations">Manage locations</a></p>` : '<p class="mute">No address yet.</p>'; })()}</section></form>`, saveBtn('xf')],
+    plan: () => { const p = planOf(), next = C.planStart + Math.ceil((Date.now() - C.planStart) / (C.cycle === 'year' ? 365 : 30) / DAY) * (C.cycle === 'year' ? 365 : 30) * DAY;
+      return ['Plan', `<div class="card"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><div class="sm mute">Plan details</div><h2 style="font-size:20px;margin:4px 0">${p[1]}</h2><p class="mute" style="margin:0">${money(planPrice(p, C.cycle))}/month, billed ${C.cycle === 'year' ? 'yearly' : 'monthly'}</p></div><button class="btn dk" data-act="chplan">Change plan</button></div>
+      <div class="plangrid">${p[3].map(f => `<div>${ic('check', 16)}${f}</div>`).join('')}</div></div>
+      <div class="card"><h2>Billing cycle</h2><p class="sm mute" style="margin:0 0 12px">Your next bill is on <b>${new Date(next).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}</b>. Yearly billing saves 25%.</p><div class="row">${[['month', 'Monthly'], ['year', 'Yearly (save 25%)']].map(([k, l]) => `<button class="btn ${C.cycle === k ? 'dk' : ''}" data-act="setcycle" data-id="${k}" aria-pressed="${C.cycle === k}">${l}</button>`).join('')}</div></div>
+      <div class="card"><h2>Store status</h2><p class="sm mute" style="margin:0">Your store is open and taking orders. Billing is simulated in this demo; no payment is taken.</p></div>`]; },
+    users: () => { const lim = planOf()[4];
+      return ['Users and permissions', `<div class="card"><h2>Store owner</h2><div class="urow"><span class="av">${esc(initials(S.store.name))}</span><div><b>Store owner</b><div class="sm mute">${esc(st.email)}</div></div><span class="pill info">Owner</span></div></div>
+      <div class="card np"><div class="row" style="justify-content:space-between;padding:16px 16px 8px"><div><h2 style="margin:0">Staff</h2><p class="sm mute" style="margin:2px 0 0">${S.staff.length} of ${lim} staff accounts used on the ${planOf()[1]} plan</p></div><button class="btn" data-act="staffform" ${S.staff.length >= lim ? 'disabled' : ''}>Add staff</button></div>
+      ${ui.staffForm ? `<form class="staffform" data-form="staff" novalidate><div class="grid2"><div><label for="sfn">Name</label><input id="sfn" name="name" maxlength="60" required></div><div><label for="sfe">Email</label><input id="sfe" name="email" type="email" required></div></div><fieldset style="border:0;padding:0;margin:0"><legend class="sm" style="font-weight:600;margin-bottom:6px">Permissions</legend><div class="cgrid">${PERMS.map(x => `<label class="tg"><input type="checkbox" name="perm" value="${x}" ${['Orders', 'Products'].includes(x) ? 'checked' : ''}>${x}</label>`).join('')}</div></fieldset><p class="err" id="sferr"></p><div class="row" style="justify-content:flex-end"><button type="button" class="btn" data-act="staffform">Cancel</button><button class="btn acc">Send invite</button></div></form>` : ''}
+      <div class="scroll"><table><thead><tr><th>Name</th><th>Permissions</th><th>Status</th><th></th></tr></thead><tbody>${S.staff.map(u => `<tr><td><b>${esc(u.name)}</b><div class="sm mute">${esc(u.email)}</div></td><td class="sm">${u.perms.length === PERMS.length ? 'Full access' : esc(u.perms.join(', ') || 'None')}</td><td>${u.status === 'active' ? '<span class="pill ok">Active</span>' : '<span class="pill info">Invited</span>'}</td><td class="num"><button class="btn sm ghost red" data-act="rmstaff" data-id="${u.id}">Remove</button></td></tr>`).join('') || '<tr><td colspan="4"><div class="empty">No staff yet.</div></td></tr>'}</tbody></table></div></div>`]; },
+    payments: () => ['Payments', `<form id="xf" data-form="xpay" class="setcards" novalidate><section class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Haat Payments</h2><span class="pill ${st.payments ? 'ok' : ''}">${st.payments ? 'Active · test mode' : 'Not active'}</span></div><p class="sm mute">Accept UPI, cards, net banking and wallets. Payouts reach your bank in 2 working days.</p><div class="paym">${['UPI', 'Visa', 'Mastercard', 'RuPay', 'Net banking', 'Wallets'].map(x => `<span>${x}</span>`).join('')}</div>${chk('payments', st.payments, 'Accept online payments (test mode)', 'Use card 4242 4242 4242 4242 at checkout.')}</section>
+      <section class="card"><h2>Manual payment methods</h2>${chk('cod', st.cod, 'Cash on delivery', 'The customer pays the courier when the order arrives.')}</section></form>`, saveBtn('xf')],
+    checkout: () => ['Checkout', `<form id="xf" data-form="xco" class="setcards" novalidate><section class="card"><h2>Customer contact method</h2><p class="sm mute">How customers identify themselves at checkout.</p>${radio('contact', 'email', C.contact, 'Email')}${radio('contact', 'phone', C.contact, 'Phone number or email', 'Customers can get order updates by SMS or WhatsApp.')}</section>
+      <section class="card"><h2>Customer accounts</h2>${radio('accounts', 'optional', C.accounts, 'Optional', 'Customers can check out as guests or sign in.')}${radio('accounts', 'required', C.accounts, 'Required', 'Customers must sign in before they check out.')}${radio('accounts', 'off', C.accounts, 'Don’t use accounts', 'Customers check out as guests only.')}</section>
+      <section class="card"><h2>Checkout options</h2>${chk('tipping', C.tipping, 'Show tipping options', 'Let customers add a tip to support your business.')}${chk('notes', C.notes, 'Allow order notes', 'Customers can add instructions for you.')}${chk('optin', C.optin, 'Show a sign-up option for email marketing', 'Preselected so customers can untick it.')}</section></form>`, saveBtn('xf')],
+    shipping: () => ['Shipping and delivery', `<form id="xf" data-form="xship" class="setcards" novalidate><section class="card"><h2>Domestic</h2><p class="sm mute">India · rates in ${esc(st.cur)}</p><div class="grid3"><div><label for="s4">Standard (4–6 days)</label><input id="s4" name="shipping" type="number" min="0" value="${st.shipping}"></div><div><label for="s5">Express (1–2 days)</label><input id="s5" name="express" type="number" min="0" value="${st.express}"></div><div><label for="s6">Free standard over</label><input id="s6" name="freeOver" type="number" min="0" value="${st.freeOver}"></div></div></section>
+      <section class="card"><h2>International</h2>${S.markets.filter(m => !m.primary).map(m => `<div class="sumrow"><span>${esc(m.name)} <span class="sm mute">· ${m.countries.length} countries</span></span><span>${m.active ? '<span class="pill ok">Active</span>' : '<span class="pill">Not shipping</span>'}</span></div>`).join('') || '<p class="mute sm">No international markets.</p>'}<p class="sm mute" style="margin:8px 0 0">Turn on a market in <a class="lnk" href="#admin-markets">Markets</a> to ship there.</p></section>
+      <section class="card"><h2>Local pickup</h2><p class="sm mute" style="margin:0">Customers can pick up orders from ${esc((S.locs.find(l => l.def) || {}).name || 'your location')} for free.</p></section></form>`, saveBtn('xf')],
+    taxes: () => ['Taxes and duties', `<form id="xf" data-form="xtax" class="setcards" novalidate><section class="card"><h2>India</h2><div class="grid2"><div><label for="s7">GST rate (%)</label><input id="s7" name="tax" type="number" min="0" max="40" step="0.5" value="${st.tax}"></div><div><label for="s9">GSTIN</label><input id="s9" name="gstin" maxlength="15" value="${esc(C.gstin)}" style="text-transform:uppercase"></div></div><p class="sm mute" style="margin:8px 0 0">GST is added at checkout on the discounted subtotal.</p></section>
+      <section class="card"><h2>Tax calculations</h2>${chk('taxIncl', C.taxIncl, 'Show prices with tax included', 'Saved for this demo; checkout still adds GST on top.')}</section></form>`, saveBtn('xf')],
+    locations: () => ['Locations', `<div class="card np"><div class="row" style="justify-content:space-between;padding:16px 16px 8px"><h2 style="margin:0">Locations</h2><button class="btn" data-act="locform">Add location</button></div>
+      ${ui.locForm ? `<form class="staffform" data-form="loc" novalidate><div class="grid2"><div><label for="ln">Location name</label><input id="ln" name="name" maxlength="60" required placeholder="Mumbai warehouse"></div><div><label for="la">Address</label><input id="la" name="address" maxlength="120" required></div><div><label for="lc">City</label><input id="lc" name="city" maxlength="40" required></div><div><label for="lp">PIN code</label><input id="lp" name="pin" maxlength="6" inputmode="numeric"></div></div><div class="row" style="justify-content:flex-end"><button type="button" class="btn" data-act="locform">Cancel</button><button class="btn acc">Save location</button></div></form>` : ''}
+      ${S.locs.map(l => `<div class="urow" style="padding:12px 16px;border-top:1px solid var(--line)">${ic('box', 20)}<div style="flex:1"><b>${esc(l.name)}</b>${l.def ? ' <span class="pill info">Default</span>' : ''}<div class="sm mute">${esc(l.address)}, ${esc(l.city)} ${esc(l.pin)}</div></div>${l.def ? '' : `<button class="btn sm ghost" data-act="defloc" data-id="${l.id}">Make default</button><button class="btn sm ghost red" data-act="rmloc" data-id="${l.id}">Remove</button>`}</div>`).join('')}</div>`],
+    domains: () => ['Domains', `<form id="xf" data-form="xdom" class="setcards" novalidate><section class="card"><h2>Your domains</h2><div class="sumrow"><span><b>${esc(slug())}.haat.store</b></span><span class="pill ${st.domain ? '' : 'ok'}">${st.domain ? 'Redirects to primary' : 'Primary'}</span></div>${st.domain ? `<div class="sumrow"><span><b>${esc(st.domain)}</b></span><span class="pill ok">Primary</span></div>` : ''}</section>
+      <section class="card"><h2>Connect a custom domain</h2><p class="sm mute">Saving a domain records it for the demo; no DNS changes are made.</p><div style="max-width:420px"><label for="s8">Domain</label><input id="s8" name="domain" value="${esc(st.domain)}" placeholder="shop.yourbrand.in"></div></section></form>`, saveBtn('xf')],
+    notifications: () => ['Notifications', ['c', 's'].map(g => `<div class="card np"><h2 style="padding:16px 16px 4px">${g === 'c' ? 'Customer notifications' : 'Staff notifications'}</h2><p class="sm mute" style="padding:0 16px 8px;margin:0">${g === 'c' ? 'Emails sent to customers about their orders.' : `Sent to ${esc(st.email)}.`}</p>${NOTIFS.filter(n => n[0] === g).map(([, k, t, d]) => { const on = !C.notifOff.includes(k); return `<div class="nrow"><div style="flex:1"><b>${t}</b><div class="sm mute">${d}</div></div><button class="btn sm ghost" data-act="npreview" data-id="${k}">Preview</button><button class="btn sm ghost" data-act="ntoggle" data-id="${k}" aria-label="Turn ${on ? 'off' : 'on'} ${t}">${on ? '<span class="pill ok">On</span>' : '<span class="pill">Off</span>'}</button></div>`; }).join('')}</div>`).join('') + '<p class="sm mute" style="text-align:center">Emails are not really sent in this demo.</p>'],
+    policies: () => ['Policies', `<form id="xf" data-form="xpol" class="setcards" novalidate>${Object.entries(POLICY).map(([k, t]) => `<section class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0"><label for="pol-${k}" style="font:inherit;margin:0">${t}</label></h2><button type="button" class="btn sm" data-act="poltpl" data-id="${k}">Create from template</button></div><textarea id="pol-${k}" name="${k}" maxlength="20000" style="min-height:120px;margin-top:10px" placeholder="Write your ${t.toLowerCase()} or create one from a template.">${esc(C.policies[k] || '')}</textarea></section>`).join('')}<p class="sm mute" style="text-align:center">Templates are a starting point, not legal advice. Review them before you publish.</p></form>`, saveBtn('xf')],
+    demo: () => ['Demo data', `<div class="card"><h2>Reset demo data</h2><p class="sm mute">Put back the sample store, orders, customers and content. This can’t be undone.</p><button type="button" class="btn red" data-act="reset">Reset demo data</button></div>`]
+  };
+  const [t, body, sv] = P[sec]();
+  if (sv) ui.form = 'xf';
+  return [setShell(sec, t, body, sv || '')];
+}
+function polTemplate(k) {
+  const n = S.store.name, e = S.settings.email, st = S.settings;
+  return ({
+    refund: `If something arrives damaged or is not what you ordered, email ${e} within 7 days of delivery with your order number and a photo. We will send a replacement or refund you in full, including shipping.\n\nFood items, candles that have been lit and items on sale cannot be returned unless they arrived damaged.\n\nRefunds go back to the original payment method within 5–7 working days of approval. Cash on delivery orders are refunded by bank transfer or UPI.`,
+    privacy: `${n} collects your name, contact details, address and order history to process orders, deliver them and send updates you ask for.\n\nWe share your address and phone number with our courier partners only to deliver your order. We never sell your data.\n\nYou can ask us to see, correct or delete your data at any time by writing to ${e}.`,
+    terms: `By using this store you agree to these terms. ${n} sells products for personal use in the markets we ship to.\n\nPrices include or exclude GST as shown at checkout. We may cancel an order if a product is out of stock or a price was shown in error, and refund you in full.\n\nThese terms are governed by the laws of India.`,
+    shipping: `We ship across India within 2 working days. Standard delivery takes 4–6 days and costs ${money(st.shipping)}, free on orders over ${money(st.freeOver)}. Express delivery takes 1–2 days and costs ${money(st.express)}.\n\nYou will get a tracking number by email when your order ships.`
+  })[k];
+}
+function notifPreview(k) {
+  const o = [...S.orders].sort((a, b) => b.date - a.date)[0], c = o && cust(o.cid), t = NOTIFS.find(n => n[1] === k), st = S.store;
+  const body = {
+    order: `<p>Hi ${esc(c?.name.split(' ')[0] || 'there')}, thanks for your order! We’re getting it ready and will let you know when it ships.</p>`,
+    ship: `<p>Good news — your order is on its way. Track it with the number below.</p><p><b>Tracking: ${esc(o?.tracking || 'DL123456789')}</b></p>`,
+    cancel: `<p>Your order has been canceled and any payment has been refunded.</p>`, refund: `<p>We’ve refunded ${money(o?.total || 0)} to your original payment method.</p>`,
+    abandon: `<p>You left some items in your cart. Complete your order before they sell out.</p>`, gift: `<p>You’ve received a gift card for ${money(1000)}. Use the code at checkout.</p>`,
+    neworder: `<p>${esc(c?.name || 'A customer')} placed order #${o?.no} for ${money(o?.total || 0)}.</p>`, lowstock: `<p>Some products are running low. Restock them so you don’t miss sales.</p>`
+  }[k];
+  modal(`<h2>${t[2]}</h2><div class="mprev em"><div class="mph"><span class="mut">From</span> ${esc(st.name)}</div><div class="mpsub">${t[2]}${o && ['order', 'ship', 'neworder'].includes(k) ? ` · Order #${o.no}` : ''}</div><div class="mpb"><div class="mplogo">${esc(st.name)}</div>${body}${o && ['order', 'ship', 'neworder'].includes(k) ? o.items.map(i => `<div class="sumrow"><span>${esc(i.title)} × ${i.qty}</span><b>${money(i.price * i.qty)}</b></div>`).join('') + `<div class="sumrow t"><span>Total</span><b>${money(o.total)}</b></div>` : ''}<span class="mpbtn">${k === 'abandon' ? 'Complete your purchase' : k[0] === 's' || k === 'neworder' || k === 'lowstock' ? 'Open admin' : 'View your order'}</span></div></div><div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Close</button></div>`);
+}
+Object.assign(ACT, {
+  chplan: () => { ui.pcyc = S.cfg.cycle; planModal(); },
+  pcyc: k => { ui.pcyc = k; planModal(); },
+  pickplan: id => { S.cfg.plan = id; S.cfg.cycle = ui.pcyc; if (S.staff.length > planOf()[4]) toast(`Your plan allows ${planOf()[4]} staff accounts. Remove some staff to stay within it.`); else toast(`Switched to the ${planOf()[1]} plan`); save(); ov.innerHTML = ''; render(); },
+  setcycle: k => { S.cfg.cycle = k; save(); render(); toast(k === 'year' ? 'Billing set to yearly' : 'Billing set to monthly'); },
+  staffform: () => { ui.staffForm = !ui.staffForm; render(); if (ui.staffForm) $('#sfn')?.focus(); },
+  rmstaff: id => confirmBox('Remove this staff account?', 'They will lose access to your admin straight away.', 'Delete account', () => { S.staff = S.staff.filter(u => u.id !== id); save(); render(); toast('Staff account removed'); }),
+  locform: () => { ui.locForm = !ui.locForm; render(); if (ui.locForm) $('#ln')?.focus(); },
+  defloc: id => { S.locs.forEach(l => l.def = l.id === id); save(); render(); toast('Default location changed'); },
+  rmloc: id => confirmBox('Remove this location?', 'Its stock is not tracked separately in this demo, so nothing else changes.', 'Delete location', () => { S.locs = S.locs.filter(l => l.id !== id); save(); render(); }),
+  ntoggle: k => { const o = S.cfg.notifOff, i = o.indexOf(k); i < 0 ? o.push(k) : o.splice(i, 1); save(); render(); toast(`${NOTIFS.find(n => n[1] === k)[2]} turned ${i < 0 ? 'off' : 'on'}`); },
+  npreview: k => notifPreview(k),
+  poltpl: k => { const t = $('#pol-' + k); if (t.value.trim() && !confirm('Replace what you have written with the template?')) return; t.value = polTemplate(k); showSave(); t.focus(); }
+});
+function planModal() {
+  const cyc = ui.pcyc;
+  modal(`<h2>Choose a plan</h2><div class="billtog" role="group" aria-label="Billing cycle">${[['month', 'Monthly'], ['year', 'Yearly · save 25%']].map(([k, l]) => `<button class="${cyc === k ? 'on' : ''}" data-act="pcyc" data-id="${k}" aria-pressed="${cyc === k}">${l}</button>`).join('')}</div>
+  <div class="pmgrid">${PLAN_LIST.map(p => { const cur = p[0] === S.cfg.plan && cyc === S.cfg.cycle; return `<div class="pmc ${p[0] === S.cfg.plan ? 'on' : ''}"><b>${p[1]}</b><div><span style="font-size:22px;font-weight:650">${money(planPrice(p, cyc))}</span><span class="sm mute">/month</span></div><ul>${p[3].map(f => `<li>${f}</li>`).join('')}</ul><button class="btn ${cur ? '' : 'dk'}" data-act="pickplan" data-id="${p[0]}" ${cur ? 'disabled' : ''}>${cur ? 'Current plan' : 'Choose ' + p[1]}</button></div>`; }).join('')}</div>`, 'wide');
+}
+const xsave = msg => { save(); render(); toast(msg || 'Settings saved'); };
+Object.assign(SUB, {
+  xgeneral: fd => { const e = String(fd.get('email')).trim(); if (e && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) { toast('Enter a valid email'); $('#s2').focus(); return; } S.store.name = String(fd.get('name')).trim() || S.store.name; S.settings.email = e; S.settings.cur = fd.get('cur'); xsave(); },
+  xpay: fd => { const st = S.settings; st.payments = !!fd.get('payments'); st.cod = !!fd.get('cod'); if (st.payments || st.cod) S.flags.payments = true; xsave(); },
+  xco: fd => { Object.assign(S.cfg, { contact: fd.get('contact'), accounts: fd.get('accounts'), tipping: !!fd.get('tipping'), notes: !!fd.get('notes'), optin: !!fd.get('optin') }); xsave(); },
+  xship: fd => { const st = S.settings, n = k => Math.max(0, +fd.get(k) || 0); [st.shipping, st.express, st.freeOver] = [n('shipping'), n('express'), n('freeOver')]; S.flags.shipping = true; xsave(); },
+  xtax: fd => { const g = String(fd.get('gstin')).trim().toUpperCase(); if (g && !/^[0-9]{2}[A-Z0-9]{13}$/.test(g)) { toast('A GSTIN is 15 characters, starting with two digits'); $('#s9').focus(); return; } S.settings.tax = Math.min(40, Math.max(0, +fd.get('tax') || 0)); S.cfg.gstin = g; S.cfg.taxIncl = !!fd.get('taxIncl'); xsave(); },
+  xdom: fd => { const dom = String(fd.get('domain')).trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, ''); if (dom && !/^([a-z0-9-]+\.)+[a-z]{2,}$/.test(dom)) { toast('That domain does not look right'); $('#s8').focus(); return; } S.settings.domain = dom; if (dom) S.flags.domain = true; xsave(dom ? 'Domain connected' : 'Settings saved'); },
+  xpol: fd => { Object.keys(POLICY).forEach(k => S.cfg.policies[k] = String(fd.get(k)).trim()); xsave('Policies saved'); },
+  staff: (fd, f) => { const name = String(fd.get('name')).trim(), email = String(fd.get('email')).trim(), err = m => { $('#sferr').textContent = m; };
+    if (!name) return err('Enter a name'); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return err('Enter a valid email'); if (S.staff.some(u => u.email.toLowerCase() === email.toLowerCase())) return err('That person already has an account');
+    if (S.staff.length >= planOf()[4]) return err('Your plan has no staff accounts left');
+    S.staff.push({ id: 'u' + Date.now().toString(36), name, email, perms: fd.getAll('perm'), status: 'invited', added: Date.now() }); ui.staffForm = false; xsave(`Invite sent to ${email}`); },
+  loc: fd => { const g = k => String(fd.get(k) || '').trim(); if (!g('name') || !g('address') || !g('city')) { toast('Fill in the name, address and city'); return; } if (g('pin') && !/^\d{6}$/.test(g('pin'))) { toast('A PIN code is 6 digits'); $('#lp').focus(); return; }
+    S.locs.push({ id: 'l' + Date.now().toString(36), name: g('name'), address: g('address'), city: g('city'), pin: g('pin'), def: !S.locs.length }); ui.locForm = false; xsave('Location added'); }
 });
 
 /* ---------- events ---------- */

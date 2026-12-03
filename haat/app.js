@@ -148,7 +148,7 @@ function seed() {
   s.checkouts.forEach(c => c.total = totals(c.items, '').total);
   return s;
 }
-function fill(d) { if (!Array.isArray(d.segments)) d.segments = DEFAULT_SEGS(); ['collections', 'giftcards', 'posts', 'pages', 'drafts', 'checkouts', 'cart', 'orders', 'products', 'customers', 'discounts'].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; }); return d; }
+function fill(d) { if (!Array.isArray(d.segments)) d.segments = DEFAULT_SEGS(); if (!Array.isArray(d.campaigns)) d.campaigns = DEFAULT_CAMPAIGNS(); if (!Array.isArray(d.autos)) d.autos = DEFAULT_AUTOS(); if (!Array.isArray(d.markets)) d.markets = DEFAULT_MARKETS(); ['collections', 'giftcards', 'posts', 'pages', 'drafts', 'checkouts', 'cart', 'orders', 'products', 'customers', 'discounts'].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; }); return d; }
 function load() {
   try { const r = localStorage.getItem(KEY); if (r) { const d = JSON.parse(r); if (d && d.v === 2) return fill(d); } } catch (e) { }
   return fill(seed());
@@ -312,10 +312,7 @@ const NAV = [
   ['admin', 'home', 'Home'],
   ['admin-orders', 'orders', 'Orders', 'unf', [['admin-drafts', 'Drafts'], ['admin-checkouts', 'Abandoned checkouts']]],
   ['admin-products', 'tag', 'Products', '', [['admin-collections', 'Collections'], ['admin-inventory', 'Inventory'], ['admin-giftcards', 'Gift cards']]],
-  ['admin-customers', 'user', 'Customers', '', [['admin-segments', 'Segments']]],
-  ['admin-finance', 'bank', 'Finance'],
-  ['admin-analytics', 'bars', 'Analytics', '', [['admin-reports', 'Reports'], ['admin-live', 'Live View']]],
-  ['admin-discounts', 'pct', 'Discounts']];
+  ['admin-customers', 'user', 'Customers', '', [['admin-segments', 'Segments']]], ['admin-marketing', 'mkt', 'Marketing', '', [['admin-campaigns', 'Campaigns'], ['admin-automations', 'Automations']]], ['admin-discounts', 'pct', 'Discounts'], ['admin-markets', 'globe', 'Markets'], ['admin-finance', 'bank', 'Finance'], ['admin-analytics', 'bars', 'Analytics', '', [['admin-reports', 'Reports'], ['admin-live', 'Live View']]]];
 const CHAN = ['admin-online', 'store', 'Online Store', '', [['admin-blog', 'Blog posts'], ['admin-pages', 'Pages']]];
 function shell(cur, inner) {
   const unf = S.orders.filter(o => o.fulfill === 'unfulfilled' && o.payment !== 'refunded').length, al = alertsList().length;
@@ -702,7 +699,7 @@ function vThanks(no) {
 /* ---------- command palette ---------- */
 function palItems(q) {
   q = q.trim().toLowerCase();
-  const pages = [['Home', 'admin'], ['Orders', 'admin-orders'], ['Create order', 'draft-new'], ['Drafts', 'admin-drafts'], ['Abandoned checkouts', 'admin-checkouts'], ['Products', 'admin-products'], ['Add product', 'product-new'], ['Collections', 'admin-collections'], ['Inventory', 'admin-inventory'], ['Gift cards', 'admin-giftcards'], ['Customers', 'admin-customers'], ['Finance', 'admin-finance'], ['Analytics', 'admin-analytics'], ['Discounts', 'admin-discounts'], ['Themes', 'admin-online'], ['Theme editor', 'admin-theme'], ['Blog posts', 'admin-blog'], ['Pages', 'admin-pages'], ['Settings', 'admin-settings'], ['Segments', 'admin-segments'], ['Reports', 'admin-reports'], ['Live View', 'admin-live'], ['View store', 'shop']].map(([t, h]) => ({ t, h, k: 'Page' }));
+  const pages = [['Home', 'admin'], ['Orders', 'admin-orders'], ['Create order', 'draft-new'], ['Drafts', 'admin-drafts'], ['Abandoned checkouts', 'admin-checkouts'], ['Products', 'admin-products'], ['Add product', 'product-new'], ['Collections', 'admin-collections'], ['Inventory', 'admin-inventory'], ['Gift cards', 'admin-giftcards'], ['Customers', 'admin-customers'], ['Finance', 'admin-finance'], ['Analytics', 'admin-analytics'], ['Discounts', 'admin-discounts'], ['Themes', 'admin-online'], ['Theme editor', 'admin-theme'], ['Blog posts', 'admin-blog'], ['Pages', 'admin-pages'], ['Settings', 'admin-settings'], ['Segments', 'admin-segments'], ['Reports', 'admin-reports'], ['Live View', 'admin-live'], ['Marketing', 'admin-marketing'], ['Campaigns', 'admin-campaigns'], ['Automations', 'admin-automations'], ['Markets', 'admin-markets'], ['View store', 'shop']].map(([t, h]) => ({ t, h, k: 'Page' }));
   const it = [...pages, ...S.products.map(p => ({ t: p.title, h: 'edit-' + p.id, k: 'Product' })), ...[...S.orders].reverse().map(o => ({ t: '#' + o.no + ' · ' + (cust(o.cid)?.name || ''), h: 'order-' + o.no, k: 'Order' })), ...S.customers.map(c => ({ t: c.name, h: 'customer-' + c.id, k: 'Customer' })), ...S.collections.map(c => ({ t: c.title, h: 'collection-' + c.id, k: 'Collection' }))];
   return (q ? it.filter(x => x.t.toLowerCase().includes(q)) : pages).slice(0, 12);
 }
@@ -716,10 +713,10 @@ function openPal() { ui.palI = 0; modal(`<div class="pi">${ic('search')}<input i
 const ROUTES = { home: vLanding, signup: vSignup, onboarding: vOnboard, admin: vDash, 'admin-orders': vOrders, 'admin-drafts': vDrafts, 'admin-checkouts': vCheckouts,
   'admin-products': vProducts, 'product-new': () => vEdit(null), 'admin-collections': vCollections, 'admin-inventory': vInventory, 'admin-giftcards': vGiftcards,
   'admin-customers': vCustomers, 'admin-discounts': vDiscounts, 'admin-analytics': vAnalytics, 'admin-finance': vFinance, 'admin-settings': vSettings,
-  'admin-online': vOnline, 'admin-theme': vTheme, 'admin-blog': () => vContentList('post'), 'admin-pages': () => vContentList('page'), 'admin-segments': vSegments, 'segment-new': () => vSegment(null), 'admin-reports': vReports, 'admin-live': vLive,
+  'admin-online': vOnline, 'admin-theme': vTheme, 'admin-blog': () => vContentList('post'), 'admin-pages': () => vContentList('page'), 'admin-segments': vSegments, 'segment-new': () => vSegment(null), 'admin-reports': vReports, 'admin-live': vLive, 'admin-marketing': vMarketing, 'admin-campaigns': vCampaigns, 'admin-automations': vAutomations, 'campaign-new': () => vCampaign(null), 'admin-markets': vMarkets, 'market-new': () => vMarket(null),
   shop: vShop, catalog: vCatalog, checkout: vCheckout, blog: vBlogStore };
 const orNew = (m, f) => f(m[1] === 'new' ? null : m[1]);
-const PAT = [[/^segment-([\w-]+)$/, m => vSegment(m[1])], [/^report-([\w-]+)$/, m => vReport(m[1])], [/^order-(\d+)$/, m => vOrder(+m[1])], [/^draft-([\w-]+)$/, m => orNew(m, vDraft)], [/^edit-([\w-]+)$/, m => vEdit(m[1])],
+const PAT = [[/^campaign-([\w-]+)$/, m => vCampaign(m[1])], [/^automation-([\w-]+)$/, m => vAutomation(m[1])], [/^market-([\w-]+)$/, m => vMarket(m[1])], [/^segment-([\w-]+)$/, m => vSegment(m[1])], [/^report-([\w-]+)$/, m => vReport(m[1])], [/^order-(\d+)$/, m => vOrder(+m[1])], [/^draft-([\w-]+)$/, m => orNew(m, vDraft)], [/^edit-([\w-]+)$/, m => vEdit(m[1])],
   [/^collection-([\w-]+)$/, m => orNew(m, vCollection)], [/^customer-([\w-]+)$/, m => vCustomer(m[1])],
   [/^post-([\w-]+)$/, m => orNew(m, id => vContentEdit('post', id))], [/^webpage-([\w-]+)$/, m => orNew(m, id => vContentEdit('page', id))],
   [/^item-([\w-]+)$/, m => vItem(m[1])], [/^thanks-(\d+)$/, m => vThanks(+m[1])], [/^article-([\w-]+)$/, m => vArticle('post', m[1])], [/^info-([\w-]+)$/, m => vArticle('page', m[1])]];
@@ -728,7 +725,7 @@ function view(h) {
   for (const [re, f] of PAT) { const m = h.match(re); if (m) return f(m); }
   return vLanding();
 }
-const ADMIN_RE = /^(admin|segment-|report-|order-|edit-|customer-|product-|draft-|collection-|post-|webpage-)/, STORE_RE = /^(shop|catalog|item-|checkout|thanks-|blog|article-|info-)/;
+const ADMIN_RE = /^(admin|campaign-|automation-|market-|segment-|report-|order-|edit-|customer-|product-|draft-|collection-|post-|webpage-)/, STORE_RE = /^(shop|catalog|item-|checkout|thanks-|blog|article-|info-)/;
 let curHash = null;
 function render() {
   obs.forEach(o => o.disconnect()); obs = [];
@@ -1174,6 +1171,143 @@ Object.assign(SUB, {
   segment: (fd, f) => { const name = String(fd.get('name')).trim(), q = String(fd.get('q')).trim(); if (!name) { toast('Give the segment a name'); $('#sgn').focus(); return; } const r = parseSeg(q); if (r.err) { toast(r.err); $('#sq').focus(); return; } let id = f.dataset.id; if (id) Object.assign(S.segments.find(x => x.id === id), { name, q, updated: Date.now() }); else { id = 'sg' + Date.now().toString(36); S.segments.push({ id, name, q, created: Date.now() }); } save(); toast('Segment saved'); go('segment-' + id); }
 });
 
+/* ---------- marketing ---------- */
+Object.assign(I, { mkt: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 12h.01', globe: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18', flow: 'M4 4h6v5H4zM14 15h6v5h-6zM7 9v4a2 2 0 0 0 2 2h5', clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2' });
+function DEFAULT_CAMPAIGNS() {
+  const n = Date.now();
+  return [
+    { id: 'm1', name: 'Diwali gifting edit', ch: 'email', seg: 'all', subject: 'Gifts made by hand, delivered before Diwali', body: 'Candles, mugs and our festive chai masala, wrapped and ready to send.\n\nOrder by the 25th for delivery before the festival.', status: 'sent', date: n - 34 * DAY, st: { sent: 12, opens: 7, clicks: 3, orders: 4, sales: 5890 } },
+    { id: 'm2', name: 'New: Sandalwood soy candle', ch: 'instagram', seg: 'all', subject: '', body: 'Sandalwood and vetiver, poured by hand in Pune. About 40 hours of slow burn. Link in bio.', status: 'sent', date: n - 12 * DAY, st: { sent: 1840, opens: 0, clicks: 96, orders: 3, sales: 2397 } },
+    { id: 'm3', name: 'We miss you: 10% off', ch: 'whatsapp', seg: 'sg3', subject: '', body: 'It has been a while! Use WELCOME10 for 10% off your next order this week.', status: 'scheduled', date: n + 2 * DAY, st: null },
+    { id: 'm4', name: 'Winter chai launch', ch: 'email', seg: 'sg1', subject: 'Our winter chai is here', body: 'A stronger blend with extra ginger and black pepper for cold mornings.', status: 'draft', date: n - DAY, st: null }];
+}
+function DEFAULT_AUTOS() {
+  return [
+    { id: 'a1', name: 'Recover abandoned checkouts', trig: 'Customer leaves checkout without paying', wait: 4, act: 'email', subject: 'You left something in your cart', body: 'Your items are still waiting. Complete your order before they sell out.', on: true, st: { sent: 9, orders: 2, sales: 1840 } },
+    { id: 'a2', name: 'Welcome new customers', trig: 'Customer subscribes to email', wait: 0, act: 'email', subject: 'Welcome to {store}', body: 'Thanks for joining us. Here is 10% off your first order with WELCOME10.', on: true, st: { sent: 12, orders: 3, sales: 2210 } },
+    { id: 'a3', name: 'Thank customers after their first purchase', trig: 'Customer places their first order', wait: 24, act: 'email', subject: 'Thank you for your order', body: 'We hope you love it. Reply to this email if anything is not right.', on: false, st: { sent: 0, orders: 0, sales: 0 } },
+    { id: 'a4', name: 'Win back lapsed customers', trig: 'Customer has not ordered in 30 days', wait: 0, act: 'email', subject: 'Something new for you', body: 'See what is new in the store this month.', on: false, st: { sent: 0, orders: 0, sales: 0 } },
+    { id: 'a5', name: 'Back in stock alert', trig: 'Product comes back in stock', wait: 0, act: 'email', subject: 'It is back', body: 'The product you asked about is back in stock.', on: false, st: { sent: 0, orders: 0, sales: 0 } }];
+}
+const CHN = { email: ['Email', 'doc'], instagram: ['Instagram post', 'pal'], whatsapp: ['WhatsApp message', 'bell'] };
+const segName = id => id === 'all' ? 'All customers' : (S.segments.find(s => s.id === id)?.name || 'Deleted segment');
+const segSize = id => id === 'all' ? S.customers.length : segCount(S.segments.find(s => s.id === id)?.q || 'x');
+const SRCW = { Direct: .42, 'Google search': .24, Instagram: .2, Email: .08, WhatsApp: .06 };
+const srcOf = o => o.channel === 'Instagram' ? 'Instagram' : o.channel === 'Draft order' ? 'Direct' : ['Direct', 'Google search', 'Email', 'WhatsApp', 'Direct', 'Google search'][o.no % 6];
+const campPill = c => c.status === 'sent' ? '<span class="pill ok">Sent</span>' : c.status === 'scheduled' ? '<span class="pill info">Scheduled</span>' : '<span class="pill">Draft</span>';
+function vMarketing() {
+  const r = ui.range, s = stats(r), os = s.os.filter(o => o.payment !== 'refunded');
+  const rows = Object.keys(SRCW).map(k => { const x = os.filter(o => srcOf(o) === k), ss = Math.round(s.sessions * SRCW[k]); return [k, ss, sumOf(x, o => o.total), x.length, ss ? x.length / ss * 100 : 0]; });
+  const mk = rows.filter(x => x[0] !== 'Direct'), mS = sumOf(mk, x => x[1]), mO = sumOf(mk, x => x[3]);
+  const K = [['Sessions from marketing', mS.toLocaleString('en-IN')], ['Sales attributed to marketing', money(sumOf(mk, x => x[2]))], ['Orders attributed to marketing', mO], ['Conversion rate', (mS ? mO / mS * 100 : 0).toFixed(2) + '%']];
+  const on = S.autos.filter(a => a.on).length;
+  return [shell('admin-marketing', subHead('mkt', 'Marketing', rangeSel() + '<a class="btn acc" href="#campaign-new">Create campaign</a>') + `
+  <div class="card np"><div class="kpis">${K.map(([l, v]) => `<div class="kpi" style="cursor:default"><span class="l">${l}</span><span class="v">${v}</span></div>`).join('')}</div></div>
+  <div class="card np"><h2 style="padding:16px 16px 4px">Top marketing channels</h2><div class="scroll"><table><thead><tr><th>Channel</th><th class="num">Sessions</th><th class="num">Sales</th><th class="num">Orders</th><th class="num">Conversion rate</th></tr></thead><tbody>${rows.sort((a, b) => b[2] - a[2]).map(x => `<tr><td><b>${x[0]}</b></td><td class="num">${x[1].toLocaleString('en-IN')}</td><td class="num">${money(x[2])}</td><td class="num">${x[3]}</td><td class="num">${x[4].toFixed(2)}%</td></tr>`).join('')}</tbody></table></div></div>
+  <div class="two" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Recent campaigns</h2><a class="lnk" href="#admin-campaigns">View all</a></div>${S.campaigns.slice(-3).reverse().map(c => `<a class="mrow" href="#campaign-${c.id}">${ic(CHN[c.ch][1], 18)}<span><b>${esc(c.name)}</b><span class="sm mute">${CHN[c.ch][0]} · ${segName(c.seg)}</span></span>${campPill(c)}</a>`).join('') || '<p class="mute">No campaigns yet.</p>'}</div>
+  <div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Automations</h2><a class="lnk" href="#admin-automations">View all</a></div><p class="mute sm" style="margin:8px 0 12px">${on} of ${S.autos.length} automations are on. They send messages for you when customers do something.</p>${S.autos.slice(0, 3).map(a => `<a class="mrow" href="#automation-${a.id}">${ic('flow', 18)}<span><b>${esc(a.name)}</b><span class="sm mute">${esc(a.trig)}</span></span>${a.on ? '<span class="pill ok">On</span>' : '<span class="pill">Off</span>'}</a>`).join('')}</div></div>`)];
+}
+function vCampaigns() {
+  return [shell('admin-campaigns', subHead('mkt', 'Campaigns', '<a class="btn acc" href="#campaign-new">Create campaign</a>') + `<div class="card np"><div class="scroll"><table><thead><tr><th>Campaign</th><th>Status</th><th>Audience</th><th>Date</th><th class="num">Clicks</th><th class="num">Orders</th><th class="num">Sales</th></tr></thead><tbody>${[...S.campaigns].reverse().map(c => `<tr class="lk" data-act="go" data-id="campaign-${c.id}"><td><span class="row" style="gap:10px;flex-wrap:nowrap">${ic(CHN[c.ch][1], 18)}<span><b>${esc(c.name)}</b><div class="sm mute">${CHN[c.ch][0]}</div></span></span></td><td>${campPill(c)}</td><td>${esc(segName(c.seg))}</td><td style="white-space:nowrap">${c.status === 'draft' ? '—' : sdate(c.date)}</td><td class="num">${c.st ? c.st.clicks : '—'}</td><td class="num">${c.st ? c.st.orders : '—'}</td><td class="num">${c.st ? money(c.st.sales) : '—'}</td></tr>`).join('') || '<tr><td colspan="7"><div class="empty">Reach customers by email, Instagram or WhatsApp. <a href="#campaign-new">Create campaign</a></div></td></tr>'}</tbody></table></div></div>`)];
+}
+function campPreview(c) {
+  const st = S.store, body = esc(c.body || '').split(/\n\s*\n/).map(p => `<p>${p.replace(/\n/g, '<br>')}</p>`).join('');
+  if (c.ch === 'email') return `<div class="mprev em"><div class="mph"><span class="mut">From</span> ${esc(st.name)} · <span class="mut">To</span> ${esc(segName(c.seg))}</div><div class="mpsub">${esc(c.subject || 'Subject line')}</div><div class="mpb"><div class="mplogo">${esc(st.name)}</div>${body || '<p class="mut">Write your message.</p>'}<span class="mpbtn">Shop now</span></div></div>`;
+  if (c.ch === 'instagram') return `<div class="mprev ig"><div class="mph"><b>${esc(st.name.toLowerCase().replace(/\W+/g, ''))}</b></div><div class="mpimg">${esc(c.name || 'Your post')}</div><div class="mpb">${body || '<p class="mut">Write a caption.</p>'}</div></div>`;
+  return `<div class="mprev wa"><div class="mpbub">${body || '<p class="mut">Write your message.</p>'}<span class="mut sm">${tm(Date.now())}</span></div></div>`;
+}
+function vCampaign(id) {
+  const c = id ? S.campaigns.find(x => x.id === id) : { id: '', name: '', ch: 'email', seg: 'all', subject: '', body: '', status: 'draft' };
+  if (!c) return vMissing('Campaign not found', 'admin-campaigns');
+  const ro = c.status === 'sent', dis = ro ? 'disabled' : '';
+  const stCard = c.st ? `<div class="card np"><div class="kpis">${[[c.ch === 'instagram' ? 'Reach' : 'Recipients', c.st.sent], ...(c.ch === 'email' ? [['Opened', c.st.opens]] : []), ['Clicked', c.st.clicks], ['Orders', c.st.orders], ['Sales', money(c.st.sales)]].map(([l, v]) => `<div class="kpi" style="cursor:default"><span class="l">${l}</span><span class="v">${v}</span></div>`).join('')}</div></div>` : '';
+  return [shell('admin-campaigns', `<div class="ph"><a class="bk" href="#admin-campaigns" aria-label="Back to campaigns">${ic('back')}</a><h1>${id ? esc(c.name) : 'New campaign'}</h1>${id ? campPill(c) : ''}<div class="sp"></div>${id && !ro ? `<button class="btn red" data-act="delcamp" data-id="${c.id}">Delete</button>` : ''}${ro ? '' : `<button class="btn" form="mform">Save draft</button><button class="btn acc" data-act="msend">${c.ch === 'instagram' ? 'Publish' : 'Send now'}</button>`}</div>${stCard}
+  <div class="two" style="grid-template-columns:minmax(0,1fr) minmax(280px,380px)"><form id="mform" data-form="campaign" data-id="${esc(c.id)}" class="card" style="display:grid;gap:14px;align-content:start" novalidate>
+  <div><label for="mn">Campaign name</label><input id="mn" name="name" maxlength="80" required value="${esc(c.name)}" placeholder="Holi sale" ${dis}></div>
+  <div class="g2"><div><label for="mch">Channel</label><select id="mch" name="ch" ${dis}>${Object.entries(CHN).map(([k, [l]]) => `<option value="${k}" ${k === c.ch ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+  <div><label for="mseg">Audience</label><select id="mseg" name="seg" ${dis}>${[['all'], ...S.segments.map(s => [s.id])].map(([k]) => `<option value="${k}" ${k === c.seg ? 'selected' : ''}>${esc(segName(k))} (${segSize(k)})</option>`).join('')}</select></div></div>
+  <div id="msubw" ${c.ch === 'email' ? '' : 'hidden'}><label for="msub">Subject</label><input id="msub" name="subject" maxlength="120" value="${esc(c.subject)}" ${dis}></div>
+  <div><label for="mbody">Message</label><textarea id="mbody" name="body" style="min-height:160px" maxlength="4000" ${dis}>${esc(c.body)}</textarea></div>
+  ${ro ? `<p class="sm mute" style="margin:0">Sent ${fdate(c.date)}. Sent campaigns can't be edited.</p>` : `<p class="sm mute" style="margin:0">Goes to ${segSize(c.seg)} customer${segSize(c.seg) === 1 ? '' : 's'} in <b>${esc(segName(c.seg))}</b>. Messages in this demo are not really sent.</p>`}</form>
+  <div class="card" style="align-self:start"><h2>Preview</h2><div id="mprev">${campPreview(c)}</div></div></div>`)];
+}
+function campFromForm() { const f = $('#mform'); if (!f) return null; const fd = new FormData(f); return { name: String(fd.get('name') || '').trim(), ch: fd.get('ch'), seg: fd.get('seg'), subject: String(fd.get('subject') || '').trim(), body: String(fd.get('body') || '').trim() }; }
+function campLive() { const c = campFromForm(); if (!c) return; $('#mprev').innerHTML = campPreview(c); $('#msubw').hidden = c.ch !== 'email'; }
+function campSave(status) {
+  const c = campFromForm(), f = $('#mform');
+  if (!c.name) { toast('Give the campaign a name'); $('#mn').focus(); return null; }
+  if (status === 'sent' && !c.body) { toast('Write a message first'); $('#mbody').focus(); return null; }
+  let id = f.dataset.id, x = id && S.campaigns.find(k => k.id === id);
+  if (x) Object.assign(x, c); else { id = 'm' + Date.now().toString(36); x = { id, ...c, status: 'draft', date: Date.now(), st: null }; S.campaigns.push(x); }
+  if (status === 'sent') { const n = c.ch === 'instagram' ? 120 + S.customers.length * 40 : segSize(c.seg); Object.assign(x, { status: 'sent', date: Date.now(), st: { sent: n, opens: 0, clicks: 0, orders: 0, sales: 0 } }); }
+  save(); return x;
+}
+function vAutomations() {
+  return [shell('admin-automations', subHead('flow', 'Automations') + `<div class="card np"><div class="scroll"><table><thead><tr><th>Automation</th><th>Status</th><th class="num">Sent</th><th class="num">Orders</th><th class="num">Sales</th></tr></thead><tbody>${S.autos.map(a => `<tr class="lk" data-act="go" data-id="automation-${a.id}"><td><b>${esc(a.name)}</b><div class="sm mute">${esc(a.trig)} → ${a.wait ? `wait ${a.wait} h → ` : ''}send email</div></td><td><button class="btn sm ghost" data-act="atoggle" data-id="${a.id}" aria-label="Turn ${a.on ? 'off' : 'on'} ${esc(a.name)}">${a.on ? '<span class="pill ok">On</span>' : '<span class="pill">Off</span>'}</button></td><td class="num">${a.st.sent}</td><td class="num">${a.st.orders}</td><td class="num">${money(a.st.sales)}</td></tr>`).join('')}</tbody></table></div></div>
+  <p class="sm mute" style="text-align:center">Automations send messages for you when customers do something. Messages in this demo are not really sent.</p>`)];
+}
+function vAutomation(id) {
+  const a = S.autos.find(x => x.id === id); if (!a) return vMissing('Automation not found', 'admin-automations');
+  return [shell('admin-automations', `<div class="ph"><a class="bk" href="#admin-automations" aria-label="Back to automations">${ic('back')}</a><h1>${esc(a.name)}</h1>${a.on ? '<span class="pill ok">On</span>' : '<span class="pill">Off</span>'}<div class="sp"></div><button class="btn" data-act="atoggle" data-id="${a.id}">Turn ${a.on ? 'off' : 'on'}</button><button class="btn acc" form="aform">Save</button></div>
+  <div class="two" style="grid-template-columns:minmax(0,1fr) 300px"><form id="aform" data-form="auto" data-id="${a.id}" class="flow" novalidate>
+  <div class="fnode"><span class="fk">${ic('bell', 16)}Trigger</span><b>${esc(a.trig)}</b></div><div class="fline"></div>
+  <div class="fnode"><span class="fk">${ic('clock', 16)}Wait</span><div class="row" style="gap:8px"><input name="wait" type="number" min="0" max="720" value="${a.wait}" style="width:90px" aria-label="Hours to wait"><span class="mute">hours</span></div></div><div class="fline"></div>
+  <div class="fnode"><span class="fk">${ic('doc', 16)}Send email</span><label for="asub">Subject</label><input id="asub" name="subject" maxlength="120" value="${esc(a.subject)}"><label for="abody" style="margin-top:10px">Message</label><textarea id="abody" name="body" maxlength="4000">${esc(a.body)}</textarea></div><div class="fline"></div>
+  <div class="fnode end"><span class="fk">${ic('check', 16)}End</span></div></form>
+  <div class="card" style="align-self:start"><h2>Performance</h2>${[['Sent', a.st.sent], ['Orders', a.st.orders], ['Sales', money(a.st.sales)], ['Conversion', (a.st.sent ? a.st.orders / a.st.sent * 100 : 0).toFixed(1) + '%']].map(([l, v]) => `<div class="sumrow"><span>${l}</span><b>${v}</b></div>`).join('')}</div></div>`)];
+}
+
+/* ---------- markets ---------- */
+const COUNTRIES = ['India', 'United States', 'United Kingdom', 'Canada', 'Australia', 'United Arab Emirates', 'Singapore', 'Germany', 'France', 'Netherlands', 'Nepal', 'Sri Lanka', 'Bangladesh', 'Malaysia', 'New Zealand', 'Saudi Arabia', 'Qatar', 'Japan'];
+const RATES = { INR: [1, '₹'], USD: [.012, '$'], EUR: [.011, '€'], GBP: [.0095, '£'], AED: [.044, 'AED '], SGD: [.016, 'S$'], AUD: [.018, 'A$'], CAD: [.016, 'C$'] };
+function DEFAULT_MARKETS() {
+  return [{ id: 'mk1', name: 'India', primary: true, active: true, cur: 'INR', countries: ['India'], adj: 0, round: false, lang: 'English' },
+    { id: 'mk2', name: 'International', primary: false, active: false, cur: 'USD', countries: ['United States', 'United Kingdom', 'Canada', 'Australia', 'United Arab Emirates', 'Singapore'], adj: 10, round: true, lang: 'English' }];
+}
+const mkDomain = (m, i) => (S.store.name.toLowerCase().replace(/[^a-z0-9]+/g, '') || 'store') + '.haat.store' + (m.primary ? '' : '/' + (m.countries[0] || 'intl').slice(0, 2).toLowerCase() + '-' + i);
+function mkPrice(p, m) { const [r, sym] = RATES[m.cur] || RATES.INR; let v = p * r * (1 + (+m.adj || 0) / 100); if (m.round && m.cur !== 'INR') v = Math.max(.99, Math.ceil(v) - .01); else v = Math.round(v * 100) / 100; return sym + v.toFixed(m.cur === 'INR' && v % 1 === 0 ? 0 : 2); }
+function vMarkets() {
+  return [shell('admin-markets', subHead('globe', 'Markets', '<a class="btn acc" href="#market-new">Add market</a>') + `<div class="card np"><div class="scroll"><table><thead><tr><th>Market</th><th>Status</th><th>Countries and regions</th><th>Currency</th><th>Domain</th></tr></thead><tbody>${S.markets.map((m, i) => `<tr class="lk" data-act="go" data-id="market-${m.id}"><td><b>${esc(m.name)}</b>${m.primary ? ' <span class="pill info">Primary</span>' : ''}</td><td>${m.active ? '<span class="pill ok">Active</span>' : '<span class="pill">Draft</span>'}</td><td>${m.countries.length > 2 ? `${esc(m.countries.slice(0, 2).join(', '))} and ${m.countries.length - 2} more` : esc(m.countries.join(', ') || '—')}</td><td>${m.cur}</td><td class="sm">${mkDomain(m, i)}</td></tr>`).join('')}</tbody></table></div></div>
+  <div class="card"><h2>How markets work</h2><p class="mute" style="margin:0">A market is a group of countries you sell to with its own currency and prices. Customers see prices in their market's currency at checkout. Your primary market sets your store currency.</p></div>`)];
+}
+function vMarket(id) {
+  const m = id ? S.markets.find(x => x.id === id) : { id: '', name: '', primary: false, active: false, cur: 'USD', countries: [], adj: 0, round: true, lang: 'English' };
+  if (!m) return vMissing('Market not found', 'admin-markets');
+  const taken = new Set(S.markets.filter(x => x.id !== m.id).flatMap(x => x.countries));
+  return [shell('admin-markets', `<div class="ph"><a class="bk" href="#admin-markets" aria-label="Back to markets">${ic('back')}</a><h1>${id ? esc(m.name) : 'New market'}</h1>${m.primary ? '<span class="pill info">Primary</span>' : ''}<div class="sp"></div>${id && !m.primary ? `<button class="btn red" data-act="delmk" data-id="${m.id}">Delete</button>` : ''}<button class="btn acc" form="kform">Save</button></div>
+  <form id="kform" data-form="market" data-id="${esc(m.id)}" class="two" style="grid-template-columns:minmax(0,1fr) 320px" novalidate><div style="display:grid;gap:16px;align-content:start">
+  <div class="card" style="display:grid;gap:14px"><div><label for="kn">Market name</label><input id="kn" name="name" maxlength="60" required value="${esc(m.name)}" placeholder="Europe"></div>
+  <div><label>Countries and regions</label>${m.primary ? `<p class="mute" style="margin:4px 0 0">India is your primary market's country.</p>` : `<div class="cgrid">${COUNTRIES.filter(c => c !== 'India').map(c => `<label class="tg${taken.has(c) ? ' dis' : ''}"><input type="checkbox" name="countries" value="${esc(c)}" ${m.countries.includes(c) ? 'checked' : ''} ${taken.has(c) ? 'disabled' : ''}>${esc(c)}${taken.has(c) ? ' <span class="sm mute">(other market)</span>' : ''}</label>`).join('')}</div>`}</div></div>
+  <div class="card" style="display:grid;gap:14px"><h2 style="margin:0">Currency and pricing</h2><div class="g2"><div><label for="kcur">Currency</label><select id="kcur" name="cur" ${m.primary ? 'disabled' : ''}>${Object.keys(RATES).map(k => `<option ${k === m.cur ? 'selected' : ''}>${k}</option>`).join('')}</select></div>
+  <div><label for="kadj">Price adjustment (%)</label><input id="kadj" name="adj" type="number" min="-50" max="200" step="1" value="${m.adj}" ${m.primary ? 'disabled' : ''}></div></div>
+  ${m.primary ? '' : `<label class="tg"><input type="checkbox" name="round" ${m.round ? 'checked' : ''}>Round prices to end in .99</label>`}<p class="sm mute" style="margin:0">Exchange rates are fixed sample rates in this demo.</p></div></div>
+  <div style="display:grid;gap:16px;align-content:start"><div class="card"><h2>Status</h2>${m.primary ? '<p class="mute" style="margin:0"><span class="pill ok">Active</span> Your primary market is always active.</p>' : `<label class="tg"><input type="checkbox" name="active" ${m.active ? 'checked' : ''}>Active — customers in these countries can buy</label>`}</div>
+  <div class="card"><h2>Price preview</h2><div id="kprev">${mkPrevHTML(m)}</div></div></div></form>`)];
+}
+const mkPrevHTML = m => S.products.filter(p => p.status === 'active').slice(0, 4).map(p => `<div class="sumrow"><span>${esc(p.title)}</span><b>${mkPrice(p.price, m)}</b></div>`).join('');
+function mkLive() { const f = $('#kform'); if (!f) return; const fd = new FormData(f), m = S.markets.find(x => x.id === f.dataset.id); if (m?.primary) return; $('#kprev').innerHTML = mkPrevHTML({ cur: fd.get('cur'), adj: fd.get('adj'), round: fd.get('round') === 'on' }); }
+
+Object.assign(ACT, {
+  delcamp: id => confirmBox('Delete this campaign?', 'This can’t be undone.', 'Delete', () => { S.campaigns = S.campaigns.filter(x => x.id !== id); save(); go('admin-campaigns'); }),
+  msend: () => { const c = campFromForm(); if (!c) return; const send = () => { const x = campSave('sent'); if (x) { toast(x.ch === 'instagram' ? 'Post published' : `Sent to ${x.st.sent} customer${x.st.sent === 1 ? '' : 's'}`); go('campaign-' + x.id); } };
+    if (!c.name || !c.body) return send(); confirmBox(c.ch === 'instagram' ? 'Publish this post?' : `Send to ${segSize(c.seg)} customers?`, 'Sent campaigns can’t be edited.', c.ch === 'instagram' ? 'Publish' : 'Send', send); },
+  atoggle: id => { const a = S.autos.find(x => x.id === id); a.on = !a.on; save(); render(); toast(`${a.name} turned ${a.on ? 'on' : 'off'}`); },
+  delmk: id => confirmBox('Delete this market?', 'Customers in its countries will no longer be able to buy.', 'Delete', () => { S.markets = S.markets.filter(x => x.id !== id); save(); go('admin-markets'); })
+});
+Object.assign(SUB, {
+  campaign: () => { const x = campSave('draft'); if (x) { toast('Campaign saved'); go('campaign-' + x.id); } },
+  auto: (fd, f) => { const a = S.autos.find(x => x.id === f.dataset.id); a.wait = Math.max(0, Math.min(720, +fd.get('wait') || 0)); a.subject = String(fd.get('subject')).trim() || a.subject; a.body = String(fd.get('body')).trim(); save(); toast('Automation saved'); render(); },
+  market: (fd, f) => {
+    const name = String(fd.get('name')).trim(); if (!name) { toast('Give the market a name'); $('#kn').focus(); return; }
+    let m = f.dataset.id && S.markets.find(x => x.id === f.dataset.id);
+    if (m && m.primary) { m.name = name; save(); toast('Market saved'); render(); return; }
+    const countries = fd.getAll('countries'); if (!countries.length) { toast('Choose at least one country'); return; }
+    const v = { name, countries, cur: fd.get('cur'), adj: Math.max(-50, Math.min(200, +fd.get('adj') || 0)), round: fd.get('round') === 'on', active: fd.get('active') === 'on' };
+    if (m) Object.assign(m, v); else { m = { id: 'mk' + Date.now().toString(36), primary: false, lang: 'English', ...v }; S.markets.push(m); }
+    save(); toast('Market saved'); go('market-' + m.id);
+  }
+});
+
 /* ---------- events ---------- */
 document.addEventListener('click', e => {
   if (e.target.closest('input,select,textarea,label.tg')) return;
@@ -1216,6 +1350,8 @@ document.addEventListener('input', e => {
   if (t.dataset.q === 'ord') { ui.ordQ = t.value; ui.sel.clear(); $('#otbl').innerHTML = ordTable(); return; }
   if (t.dataset.q === 'prod') { ui.prodQ = t.value; ui.sel.clear(); $('#ptbl').innerHTML = prodTable(); return; }
   if (t.dataset.q === 'cust') { ui.custQ = t.value; $('#ctbl').innerHTML = custTable(); return; }
+  if (t.closest('#mform')) { campLive(); return; }
+  if (t.closest('#kform')) { mkLive(); return; }
   if (t.id === 'sq') { const r = $('#segres'); if (r) r.innerHTML = segResult(t.value); return; }
   if (t.id === 'palq') { ui.palI = 0; palList(); return; }
   if (t.id === 'pw') { const v = t.value, sc = (v.length >= 8) + (v.length >= 12) + /\d/.test(v) + /[^\w]/.test(v) + /[A-Z]/.test(v); const m = $('#meter'); m.style.width = sc * 20 + '%'; m.style.background = sc < 3 ? 'var(--badt)' : sc < 4 ? 'var(--warnt)' : 'var(--okt)'; $('#mtxt').textContent = sc < 3 ? 'Add characters, a number or a symbol to make it stronger.' : sc < 4 ? 'Good. A little longer is even better.' : 'Strong password.'; return; }

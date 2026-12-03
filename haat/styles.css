@@ -475,3 +475,15 @@ label.line.pick:hover{background:#f7f7f7}
   .acard{padding:24px}
   .tetop .tname,.tetop>.pill{display:none}
 }
+/* segments, reports, live view */
+.qed{font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;min-height:96px;background:#fafafa}
+.segbar{display:flex;gap:12px;align-items:baseline;padding:12px 16px;border-bottom:1px solid var(--line)}
+.livegrid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(280px,1fr);gap:16px}
+.livecard{display:grid;align-content:center}
+.livemap{width:100%;max-height:560px}
+.livemap .pulse{fill:#2c9cf0;opacity:.35;transform-box:fill-box;transform-origin:center;animation:lvp 2s ease-out infinite}
+@keyframes lvp{from{transform:scale(1);opacity:.45}to{transform:scale(3.2);opacity:0}}
+@media (prefers-reduced-motion:reduce){.livemap .pulse{animation:none}}
+.funnel{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.funnel div{display:grid;gap:2px;padding:10px;border-radius:10px;background:#f7f7f7}.funnel b{font-size:20px;font-weight:650}
+@media (max-width:1000px){.livegrid{grid-template-columns:1fr}}

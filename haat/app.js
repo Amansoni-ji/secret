@@ -148,10 +148,10 @@ function seed() {
   s.checkouts.forEach(c => c.total = totals(c.items, '').total);
   return s;
 }
-function fill(d) { ['collections', 'giftcards', 'posts', 'pages', 'drafts', 'checkouts', 'cart', 'orders', 'products', 'customers', 'discounts'].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; }); return d; }
+function fill(d) { if (!Array.isArray(d.segments)) d.segments = DEFAULT_SEGS(); ['collections', 'giftcards', 'posts', 'pages', 'drafts', 'checkouts', 'cart', 'orders', 'products', 'customers', 'discounts'].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; }); return d; }
 function load() {
   try { const r = localStorage.getItem(KEY); if (r) { const d = JSON.parse(r); if (d && d.v === 2) return fill(d); } } catch (e) { }
-  return seed();
+  return fill(seed());
 }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Could not save — browser storage is full or blocked'); } }
 
@@ -312,9 +312,9 @@ const NAV = [
   ['admin', 'home', 'Home'],
   ['admin-orders', 'orders', 'Orders', 'unf', [['admin-drafts', 'Drafts'], ['admin-checkouts', 'Abandoned checkouts']]],
   ['admin-products', 'tag', 'Products', '', [['admin-collections', 'Collections'], ['admin-inventory', 'Inventory'], ['admin-giftcards', 'Gift cards']]],
-  ['admin-customers', 'user', 'Customers'],
+  ['admin-customers', 'user', 'Customers', '', [['admin-segments', 'Segments']]],
   ['admin-finance', 'bank', 'Finance'],
-  ['admin-analytics', 'bars', 'Analytics'],
+  ['admin-analytics', 'bars', 'Analytics', '', [['admin-reports', 'Reports'], ['admin-live', 'Live View']]],
   ['admin-discounts', 'pct', 'Discounts']];
 const CHAN = ['admin-online', 'store', 'Online Store', '', [['admin-blog', 'Blog posts'], ['admin-pages', 'Pages']]];
 function shell(cur, inner) {
@@ -702,7 +702,7 @@ function vThanks(no) {
 /* ---------- command palette ---------- */
 function palItems(q) {
   q = q.trim().toLowerCase();
-  const pages = [['Home', 'admin'], ['Orders', 'admin-orders'], ['Create order', 'draft-new'], ['Drafts', 'admin-drafts'], ['Abandoned checkouts', 'admin-checkouts'], ['Products', 'admin-products'], ['Add product', 'product-new'], ['Collections', 'admin-collections'], ['Inventory', 'admin-inventory'], ['Gift cards', 'admin-giftcards'], ['Customers', 'admin-customers'], ['Finance', 'admin-finance'], ['Analytics', 'admin-analytics'], ['Discounts', 'admin-discounts'], ['Themes', 'admin-online'], ['Theme editor', 'admin-theme'], ['Blog posts', 'admin-blog'], ['Pages', 'admin-pages'], ['Settings', 'admin-settings'], ['View store', 'shop']].map(([t, h]) => ({ t, h, k: 'Page' }));
+  const pages = [['Home', 'admin'], ['Orders', 'admin-orders'], ['Create order', 'draft-new'], ['Drafts', 'admin-drafts'], ['Abandoned checkouts', 'admin-checkouts'], ['Products', 'admin-products'], ['Add product', 'product-new'], ['Collections', 'admin-collections'], ['Inventory', 'admin-inventory'], ['Gift cards', 'admin-giftcards'], ['Customers', 'admin-customers'], ['Finance', 'admin-finance'], ['Analytics', 'admin-analytics'], ['Discounts', 'admin-discounts'], ['Themes', 'admin-online'], ['Theme editor', 'admin-theme'], ['Blog posts', 'admin-blog'], ['Pages', 'admin-pages'], ['Settings', 'admin-settings'], ['Segments', 'admin-segments'], ['Reports', 'admin-reports'], ['Live View', 'admin-live'], ['View store', 'shop']].map(([t, h]) => ({ t, h, k: 'Page' }));
   const it = [...pages, ...S.products.map(p => ({ t: p.title, h: 'edit-' + p.id, k: 'Product' })), ...[...S.orders].reverse().map(o => ({ t: '#' + o.no + ' · ' + (cust(o.cid)?.name || ''), h: 'order-' + o.no, k: 'Order' })), ...S.customers.map(c => ({ t: c.name, h: 'customer-' + c.id, k: 'Customer' })), ...S.collections.map(c => ({ t: c.title, h: 'collection-' + c.id, k: 'Collection' }))];
   return (q ? it.filter(x => x.t.toLowerCase().includes(q)) : pages).slice(0, 12);
 }
@@ -716,10 +716,10 @@ function openPal() { ui.palI = 0; modal(`<div class="pi">${ic('search')}<input i
 const ROUTES = { home: vLanding, signup: vSignup, onboarding: vOnboard, admin: vDash, 'admin-orders': vOrders, 'admin-drafts': vDrafts, 'admin-checkouts': vCheckouts,
   'admin-products': vProducts, 'product-new': () => vEdit(null), 'admin-collections': vCollections, 'admin-inventory': vInventory, 'admin-giftcards': vGiftcards,
   'admin-customers': vCustomers, 'admin-discounts': vDiscounts, 'admin-analytics': vAnalytics, 'admin-finance': vFinance, 'admin-settings': vSettings,
-  'admin-online': vOnline, 'admin-theme': vTheme, 'admin-blog': () => vContentList('post'), 'admin-pages': () => vContentList('page'),
+  'admin-online': vOnline, 'admin-theme': vTheme, 'admin-blog': () => vContentList('post'), 'admin-pages': () => vContentList('page'), 'admin-segments': vSegments, 'segment-new': () => vSegment(null), 'admin-reports': vReports, 'admin-live': vLive,
   shop: vShop, catalog: vCatalog, checkout: vCheckout, blog: vBlogStore };
 const orNew = (m, f) => f(m[1] === 'new' ? null : m[1]);
-const PAT = [[/^order-(\d+)$/, m => vOrder(+m[1])], [/^draft-([\w-]+)$/, m => orNew(m, vDraft)], [/^edit-([\w-]+)$/, m => vEdit(m[1])],
+const PAT = [[/^segment-([\w-]+)$/, m => vSegment(m[1])], [/^report-([\w-]+)$/, m => vReport(m[1])], [/^order-(\d+)$/, m => vOrder(+m[1])], [/^draft-([\w-]+)$/, m => orNew(m, vDraft)], [/^edit-([\w-]+)$/, m => vEdit(m[1])],
   [/^collection-([\w-]+)$/, m => orNew(m, vCollection)], [/^customer-([\w-]+)$/, m => vCustomer(m[1])],
   [/^post-([\w-]+)$/, m => orNew(m, id => vContentEdit('post', id))], [/^webpage-([\w-]+)$/, m => orNew(m, id => vContentEdit('page', id))],
   [/^item-([\w-]+)$/, m => vItem(m[1])], [/^thanks-(\d+)$/, m => vThanks(+m[1])], [/^article-([\w-]+)$/, m => vArticle('post', m[1])], [/^info-([\w-]+)$/, m => vArticle('page', m[1])]];
@@ -728,7 +728,7 @@ function view(h) {
   for (const [re, f] of PAT) { const m = h.match(re); if (m) return f(m); }
   return vLanding();
 }
-const ADMIN_RE = /^(admin|order-|edit-|customer-|product-|draft-|collection-|post-|webpage-)/, STORE_RE = /^(shop|catalog|item-|checkout|thanks-|blog|article-|info-)/;
+const ADMIN_RE = /^(admin|segment-|report-|order-|edit-|customer-|product-|draft-|collection-|post-|webpage-)/, STORE_RE = /^(shop|catalog|item-|checkout|thanks-|blog|article-|info-)/;
 let curHash = null;
 function render() {
   obs.forEach(o => o.disconnect()); obs = [];
@@ -794,7 +794,7 @@ const ACT = {
   dform: () => { ui.dform = !ui.dform; render(); },
   dtoggle: c => { const d = S.discounts.find(x => x.code === c); d.active = !d.active; save(); render(); toast(`${c} ${d.active ? 'activated' : 'paused'}`); },
   ddel: c => confirmBox(`Delete ${c}?`, 'Customers will no longer be able to use this code.', 'Delete', () => { S.discounts = S.discounts.filter(x => x.code !== c); save(); render(); }),
-  reset: () => confirmBox('Reset demo data?', 'Your products, orders, customers, theme and settings go back to the sample store.', 'Reset', () => { seedN = 20261203; S = seed(); Object.assign(ui, { code: '', gift: '', ckid: '', col: '', co: null }); save(); go('admin'); toast('Demo data reset'); }),
+  reset: () => confirmBox('Reset demo data?', 'Your products, orders, customers, theme and settings go back to the sample store.', 'Reset', () => { seedN = 20261203; S = fill(seed()); Object.assign(ui, { code: '', gift: '', ckid: '', col: '', co: null }); save(); go('admin'); toast('Demo data reset'); }),
   'te-tab': k => { ui.teTab = k; render(); },
   'te-sel': k => { ui.teSel = ui.teSel === k ? '' : k; render(); },
   'te-dev': k => { ui.device = k; render(); },
@@ -1063,6 +1063,117 @@ Object.assign(SUB, {
 });
 function refreshSum() { const f = $('[data-form=checkout]'); if ($('#csum')) $('#csum').innerHTML = sumHTML(f ? new FormData(f).get('ship') : 'standard'); }
 
+/* ---------- customer segments ---------- */
+function DEFAULT_SEGS() { return [
+  { id: 'sg1', name: 'Loyal customers', q: 'number_of_orders >= 8', created: Date.now() - 30 * DAY },
+  { id: 'sg2', name: 'Big spenders', q: 'amount_spent >= 10000', created: Date.now() - 30 * DAY },
+  { id: 'sg3', name: "Haven't ordered in a week", q: 'days_since_last_order > 7 AND number_of_orders >= 1', created: Date.now() - 20 * DAY },
+  { id: 'sg4', name: 'Customers in Pune', q: "city = 'Pune'", created: Date.now() - 10 * DAY }]; }
+const SEGF = {
+  number_of_orders: c => custStats(c).n, amount_spent: c => custStats(c).spent,
+  days_since_last_order: c => { const l = custStats(c).last; return l ? Math.floor((Date.now() - l) / DAY) : 9999; },
+  customer_added_days_ago: c => Math.floor((Date.now() - c.created) / DAY), city: c => c.city };
+function parseSeg(q) {
+  const parts = String(q).trim().split(/\s+AND\s+/i).filter(Boolean);
+  if (!parts.length) return { err: 'Write at least one condition, like number_of_orders >= 2' };
+  const conds = [];
+  for (const p of parts) {
+    const m = p.match(/^(\w+)\s*(>=|<=|!=|=|>|<)\s*(.+)$/);
+    if (!m) return { err: `Can't read “${p}”. Write a field, an operator and a value.` };
+    if (!SEGF[m[1]]) return { err: `Unknown field “${m[1]}”. Use one of: ${Object.keys(SEGF).join(', ')}.` };
+    const num = m[1] !== 'city', v = m[3].trim().replace(/^['"]|['"]$/g, '');
+    if (num && (v === '' || isNaN(+v))) return { err: `${m[1]} needs a number.` };
+    conds.push([m[1], m[2], num ? +v : v.toLowerCase()]);
+  }
+  return { conds };
+}
+function segMatch(conds) {
+  return S.customers.filter(c => conds.every(([f, op, v]) => { let x = SEGF[f](c); if (typeof x === 'string') x = x.toLowerCase();
+    return op === '=' ? x == v : op === '!=' ? x != v : op === '>' ? x > v : op === '<' ? x < v : op === '>=' ? x >= v : x <= v; }));
+}
+const segCount = q => { const r = parseSeg(q); return r.err ? 0 : segMatch(r.conds).length; };
+function vSegments() {
+  const n = Math.max(1, S.customers.length);
+  return [shell('admin-segments', subHead('user', 'Segments', '<a class="btn acc" href="#segment-new">Create segment</a>') + `<div class="card np"><div class="scroll"><table><thead><tr><th>Segment name</th><th class="num">Customers</th><th class="num">% of customers</th><th>Last edited</th></tr></thead><tbody>${S.segments.map(s => { const k = segCount(s.q); return `<tr class="lk" data-act="go" data-id="segment-${s.id}"><td><b>${esc(s.name)}</b><div class="sm mute" style="font-family:ui-monospace,monospace">${esc(s.q)}</div></td><td class="num">${k}</td><td class="num">${(k / n * 100).toFixed(0)}%</td><td style="white-space:nowrap">${fdate(s.updated || s.created)}</td></tr>`; }).join('') || '<tr><td colspan="4"><div class="empty">Group customers by what they buy and where they are. <a href="#segment-new">Create segment</a></div></td></tr>'}</tbody></table></div></div>`)];
+}
+function segResult(q) {
+  const r = parseSeg(q); if (r.err) return `<p class="err" style="padding:16px">${esc(r.err)}</p>`;
+  const cs = segMatch(r.conds);
+  return `<div class="segbar"><b>${cs.length} customer${cs.length === 1 ? '' : 's'}</b><span class="mute">${(cs.length / Math.max(1, S.customers.length) * 100).toFixed(0)}% of your customer base</span></div><div class="scroll"><table><thead><tr><th>Customer name</th><th>Email</th><th>Location</th><th class="num">Orders</th><th class="num">Amount spent</th></tr></thead><tbody>${cs.map(c => { const x = custStats(c); return `<tr class="lk" data-act="go" data-id="customer-${c.id}"><td><b>${esc(c.name)}</b></td><td>${esc(c.email)}</td><td>${esc(c.city)}</td><td class="num">${x.n}</td><td class="num">${money(x.spent)}</td></tr>`; }).join('') || '<tr><td colspan="5"><div class="empty">No customers match these conditions yet.</div></td></tr>'}</tbody></table></div>`;
+}
+function vSegment(id) {
+  const s = id ? S.segments.find(x => x.id === id) : { id: '', name: '', q: 'number_of_orders >= 1' };
+  if (!s) return vMissing('Segment not found', 'admin-segments');
+  ui.form = 'gform';
+  return [shell('admin-segments', `<div class="ph"><a class="bk" href="#admin-segments" aria-label="Back to segments">${ic('back')}</a><h1>${id ? esc(s.name) : 'New segment'}</h1><div class="sp"></div>${id ? `<button class="btn red" data-act="delseg" data-id="${s.id}">Delete</button>` : ''}<button class="btn acc" form="gform">Save segment</button></div>
+  <form id="gform" data-form="segment" data-id="${esc(s.id)}" class="card" style="display:grid;gap:12px" novalidate><div style="max-width:420px"><label for="sgn">Segment name</label><input id="sgn" name="name" maxlength="60" required value="${esc(s.name)}" placeholder="Loyal customers"></div>
+  <div><label for="sq">Conditions</label><textarea id="sq" name="q" class="qed" spellcheck="false" autocomplete="off">${esc(s.q)}</textarea>
+  <p class="sm mute" style="margin:6px 0 0">Fields: ${Object.keys(SEGF).map(k => `<code>${k}</code>`).join(', ')}. Operators: = != &gt; &lt; &gt;= &lt;=. Join conditions with AND.</p></div></form>
+  <div class="card np" id="segres">${segResult(s.q)}</div>`)];
+}
+
+/* ---------- reports ---------- */
+const sumOf = (a, f) => a.reduce((x, o) => x + f(o), 0);
+function groupRows(os, key, label) { const g = {}; os.forEach(o => { const k = key(o); (g[k] = g[k] || []).push(o); }); return Object.entries(g).map(([k, v]) => [label ? label(k) : k, v]); }
+const REPORTS = {
+  'sales-time': ['Sales over time', 'Sales', r => { const s = stats(r); return { cols: ['Day', 'Orders', 'Gross sales', 'Discounts', 'Net sales', 'Total sales'], rows: s.byDay.map(d => { const os = s.os.filter(o => o.date >= d.ds && o.date < d.ds + DAY && o.payment !== 'refunded'); return [sdate(d.ds), os.length, money(sumOf(os, o => o.sub)), money(sumOf(os, o => o.disc)), money(sumOf(os, o => o.sub - o.disc)), money(d.sales)]; }).reverse(), chart: [s.byDay.map(d => d.sales), stats(r, r).byDay.map(d => d.sales), s.byDay.map(d => sdate(d.ds)), v => money(Math.round(v))] }; }],
+  'sales-product': ['Sales by product', 'Sales', r => { const t = topProducts(stats(r).os); return { cols: ['Product', 'Net quantity', 'Total sales'], rows: t.map(x => [x.title, x.qty, money(x.sales)]) }; }],
+  'sales-channel': ['Sales by channel', 'Sales', r => ({ cols: ['Channel', 'Orders', 'Total sales'], rows: groupRows(stats(r).os.filter(o => o.payment !== 'refunded'), o => o.channel).map(([k, v]) => [k, v.length, money(sumOf(v, o => o.total))]).sort((a, b) => b[1] - a[1]) })],
+  'sales-customer': ['Sales by customer', 'Sales', r => ({ cols: ['Customer', 'Orders', 'Total sales'], rows: groupRows(stats(r).os.filter(o => o.payment !== 'refunded'), o => o.cid).map(([k, v]) => [cust(k)?.name || 'Guest', v.length, sumOf(v, o => o.total)]).sort((a, b) => b[2] - a[2]).map(x => [x[0], x[1], money(x[2])]) })],
+  'sales-discount': ['Sales by discount', 'Sales', r => ({ cols: ['Discount code', 'Orders', 'Discount amount', 'Total sales'], rows: groupRows(stats(r).os.filter(o => o.code && o.payment !== 'refunded'), o => o.code).map(([k, v]) => [k, v.length, money(sumOf(v, o => o.disc)), money(sumOf(v, o => o.total))]) })],
+  'orders-time': ['Orders over time', 'Orders', r => { const s = stats(r); return { cols: ['Day', 'Orders', 'Items ordered', 'Average order value'], rows: s.byDay.map(d => { const os = s.os.filter(o => o.date >= d.ds && o.date < d.ds + DAY); return [sdate(d.ds), os.length, sumOf(os, itemsCount), money(os.length ? sumOf(os, o => o.total) / os.length : 0)]; }).reverse(), chart: [s.byDay.map(d => d.orders), stats(r, r).byDay.map(d => d.orders), s.byDay.map(d => sdate(d.ds)), v => Math.round(v) + ''] }; }],
+  'orders-status': ['Orders by fulfillment and payment status', 'Orders', r => ({ cols: ['Fulfillment', 'Payment', 'Orders', 'Total'], rows: groupRows(stats(r).os, o => o.fulfill + '|' + o.payment).map(([k, v]) => { const [f, p] = k.split('|'); return [f[0].toUpperCase() + f.slice(1), p[0].toUpperCase() + p.slice(1), v.length, money(sumOf(v, o => o.total))]; }) })],
+  'cust-newret': ['New vs returning customers', 'Customers', r => { const s = stats(r), first = {}; [...S.orders].sort((a, b) => a.date - b.date).forEach(o => { if (!(o.cid in first)) first[o.cid] = o.no; }); const os = s.os.filter(o => o.payment !== 'refunded'), nw = os.filter(o => first[o.cid] === o.no), rt = os.filter(o => first[o.cid] !== o.no); return { cols: ['Customer type', 'Customers', 'Orders', 'Total sales'], rows: [['New', new Set(nw.map(o => o.cid)).size, nw.length, money(sumOf(nw, o => o.total))], ['Returning', new Set(rt.map(o => o.cid)).size, rt.length, money(sumOf(rt, o => o.total))]] }; }],
+  'cust-city': ['Customers by location', 'Customers', r => ({ cols: ['City', 'Customers', 'Orders', 'Total sales'], rows: groupRows(S.customers, c => c.city).map(([k, cs]) => { const os = stats(r).os.filter(o => cs.some(c => c.id === o.cid) && o.payment !== 'refunded'); return [k, cs.length, os.length, sumOf(os, o => o.total)]; }).sort((a, b) => b[3] - a[3]).map(x => [x[0], x[1], x[2], money(x[3])]) })],
+  'inv-remain': ['Inventory remaining', 'Inventory', () => ({ cols: ['Product', 'Variant', 'SKU', 'Available', 'Value at cost'], rows: S.products.flatMap(p => (p.variants.length ? p.variants : [null]).map(v => { const q = v ? +v.stock : +p.stock; return [p.title, v ? v.name : '—', p.sku || '—', q, money(q * (p.cost || 0))]; })) })],
+  'fin-tax': ['Taxes', 'Finance', r => { const s = stats(r); return { cols: ['Day', 'Taxable sales', 'GST'], rows: s.byDay.map(d => { const os = s.os.filter(o => o.date >= d.ds && o.date < d.ds + DAY && o.payment !== 'refunded'); return [sdate(d.ds), money(sumOf(os, o => o.sub - o.disc)), money(sumOf(os, o => o.tax))]; }).filter(x => x[1] !== money(0)).reverse() }; }],
+  'fin-pay': ['Payments by status', 'Finance', r => ({ cols: ['Status', 'Orders', 'Amount'], rows: groupRows(stats(r).os, o => o.payment, k => k[0].toUpperCase() + k.slice(1)).map(([k, v]) => [k, v.length, money(sumOf(v, o => o.total))]) })]
+};
+const rangeSel = () => `<select data-ch="range" aria-label="Date range" style="width:auto">${[7, 30, 90].map(d => `<option value="${d}" ${d === ui.range ? 'selected' : ''}>Last ${d} days</option>`).join('')}</select>`;
+function vReports() {
+  return [shell('admin-reports', subHead('bars', 'Reports') + `<div class="card np"><div class="scroll"><table><thead><tr><th>Name</th><th>Category</th><th>Created by</th></tr></thead><tbody>${Object.entries(REPORTS).map(([id, [t, c]]) => `<tr class="lk" data-act="go" data-id="report-${id}"><td><a href="#report-${id}" class="lnk">${t}</a></td><td>${c}</td><td class="mute">Haat</td></tr>`).join('')}</tbody></table></div></div>`)];
+}
+function vReport(id) {
+  const R = REPORTS[id]; if (!R) return vMissing('Report not found', 'admin-reports');
+  const d = R[2](ui.range); ui.rep = d;
+  return [shell('admin-reports', `<div class="ph"><a class="bk" href="#admin-reports" aria-label="Back to reports">${ic('back')}</a><h1>${R[0]}</h1><div class="sp"></div>${rangeSel()}<button class="btn" data-act="csv-report" data-id="${id}">Export</button></div>
+  ${d.chart ? `<div class="card">${figHTML('rchart', 260)}<div class="legend" style="padding:8px 0 0"><span><i></i>Last ${ui.range} days</span><span><i class="pv"></i>Previous ${ui.range} days</span></div></div>` : ''}
+  <div class="card np"><div class="scroll"><table><thead><tr>${d.cols.map((c, i) => `<th class="${i ? 'num' : ''}">${c}</th>`).join('')}</tr></thead><tbody>${d.rows.map(r => `<tr>${r.map((v, i) => `<td class="${i ? 'num' : ''}">${i ? esc(v) : `<b>${esc(v)}</b>`}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${d.cols.length}"><div class="empty">No data for this period.</div></td></tr>`}</tbody></table></div></div>`),
+  d.chart ? () => chart($('#rchart'), ...d.chart) : null];
+}
+
+/* ---------- live view ---------- */
+const CITY_LL = { Jaipur: [26.9, 75.8], Kochi: [9.9, 76.3], Pune: [18.5, 73.9], Bengaluru: [12.97, 77.6], Chandigarh: [30.7, 76.8], Indore: [22.7, 75.9], Hyderabad: [17.4, 78.5], Kolkata: [22.6, 88.4], Ahmedabad: [23.0, 72.6], Lucknow: [26.8, 80.9], Delhi: [28.6, 77.2], Guwahati: [26.1, 91.7], Mumbai: [19.1, 72.9], Chennai: [13.1, 80.3] };
+const INDIA = [[68.2, 23.7], [70, 20.9], [72.6, 21.1], [72.9, 19], [73.5, 16], [74.6, 12.9], [76.3, 9.9], [77.5, 8.1], [78.2, 8.9], [79.3, 10.3], [80.3, 13.1], [80.1, 15.9], [82.2, 16.7], [84.9, 19.3], [87, 21.5], [88.2, 21.7], [89, 22], [88.7, 24.3], [88.1, 26.4], [89.8, 26], [92, 26.9], [95.2, 27], [97, 27.7], [95.3, 28.3], [92.6, 27.8], [91.6, 27], [88.8, 27.2], [88.1, 27.9], [85.6, 27.6], [84, 27.4], [81.1, 28.8], [80.5, 29.9], [79, 31.2], [78.7, 32.5], [78, 35.3], [76, 35.6], [74.6, 34.7], [73.8, 33.5], [74.6, 32], [74.4, 30.9], [73.4, 29.9], [72, 28.2], [70.4, 27.6], [69.4, 26], [71, 24.6], [68.8, 24.3]];
+const inPoly = (x, y, P) => { let o = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) o = !o; } return o; };
+const proj = (lat, lon) => [(lon - 67) * 13, (37 - lat) * 13];
+let indiaDots = null;
+function vLive() {
+  const t0 = sod(Date.now()), today = S.orders.filter(o => o.date >= t0), paid = today.filter(o => o.payment !== 'refunded');
+  const minute = Math.floor(Date.now() / 6e4), h = k => { const x = Math.sin((minute + k) * 12.9898) * 43758.5453; return x - Math.floor(x); };
+  const vis = 3 + Math.floor(h(1) * 9), sessions = sess(t0) + today.length * 22, carts = Math.max(S.cart.length ? 1 : 0, Math.floor(vis * .35)), checking = S.checkouts.filter(c => !c.recovered && c.date >= t0).length + (h(2) > .6 ? 1 : 0);
+  const cities = Object.keys(CITY_LL), now = cities.map((c, i) => [c, h(i + 3)]).sort((a, b) => b[1] - a[1]).slice(0, Math.min(cities.length, vis)).map(x => x[0]);
+  if (!indiaDots) { indiaDots = []; for (let lat = 7; lat <= 36; lat += .75) for (let lon = 68; lon <= 97.5; lon += .75) if (inPoly(lon, lat, INDIA)) indiaDots.push(proj(lat, lon)); }
+  const map = `<svg viewBox="0 0 400 400" class="livemap" role="img" aria-label="Map of India showing ${vis} visitors right now">${indiaDots.map(([x, y]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6" fill="#c9c9c9"/>`).join('')}${now.map((c, i) => { const [x, y] = proj(...CITY_LL[c]); return `<g><circle cx="${x}" cy="${y}" r="7" class="pulse" style="animation-delay:${(i * .37) % 2}s"/><circle cx="${x}" cy="${y}" r="5" fill="#2c9cf0" stroke="#fff" stroke-width="2"/></g>`; }).join('')}${paid.slice(-4).map(o => { const ll = CITY_LL[cust(o.cid)?.city]; if (!ll) return ''; const [x, y] = proj(...ll); return `<circle cx="${x}" cy="${y}" r="6" fill="#29845a" stroke="#fff" stroke-width="2"/>`; }).join('')}</svg>`;
+  const top = topProducts(today).slice(0, 5);
+  const M = [['Visitors right now', vis], ['Total sales', money(sumOf(paid, o => o.total))], ['Sessions', sessions.toLocaleString('en-IN')], ['Orders', today.length], ['Page views', Math.round(sessions * 3.4).toLocaleString('en-IN')]];
+  return [shell('admin-live', `<div class="ph"><h1 class="ti">${ic('bars', 20)}Live View</h1><span class="pill ok full">Live</span><div class="sp"></div><span class="sm mute">Updates every 15 seconds · sample traffic</span></div>
+  <div class="livegrid"><div class="card livecard">${map}<div class="legend" style="padding:8px 0 0;justify-content:center"><span><i style="background:#2c9cf0;height:8px;width:8px;border-radius:50%"></i>Visitor right now</span><span><i style="background:#29845a;height:8px;width:8px;border-radius:50%"></i>Order today</span></div></div>
+  <div style="display:grid;gap:16px;align-content:start"><div class="card np"><div class="kpis lk2">${M.map(([l, v], i) => `<div class="kpi" style="cursor:default;${i === 0 ? 'grid-column:1/-1' : ''}"><span class="l">${l}</span><span class="v" ${i === 0 ? 'style="font-size:32px;line-height:40px"' : ''}>${v}</span></div>`).join('')}</div></div>
+  <div class="card"><h2>Customer behavior</h2><div class="funnel">${[['Active carts', carts], ['Checking out', checking], ['Purchased', today.length]].map(([l, v]) => `<div><span class="mute sm">${l}</span><b>${v}</b></div>`).join('')}</div></div>
+  <div class="card"><h2>Top locations right now</h2>${now.slice(0, 5).map(c => `<div class="sumrow"><span>${c}, India</span><span class="mute">1 visitor</span></div>`).join('')}</div>
+  <div class="card"><h2>Top products today</h2>${top.length ? top.map(t => `<div class="sumrow"><span>${esc(t.title)}</span><b>${money(t.sales)}</b></div>`).join('') : '<p class="mute sm" style="margin:0">No sales yet today.</p>'}</div></div></div>`),
+  () => { const id = setInterval(() => { if (location.hash === '#admin-live' && ov.hidden) render(); }, 15000); obs.push({ disconnect: () => clearInterval(id) }); }];
+}
+
+Object.assign(ACT, {
+  delseg: id => confirmBox('Delete this segment?', 'Customers are not deleted; only the saved filter is removed.', 'Delete', () => { S.segments = S.segments.filter(x => x.id !== id); save(); go('admin-segments'); }),
+  'csv-report': id => copyText(csv([ui.rep.cols, ...ui.rep.rows]), REPORTS[id][0] + ' CSV')
+});
+Object.assign(SUB, {
+  segment: (fd, f) => { const name = String(fd.get('name')).trim(), q = String(fd.get('q')).trim(); if (!name) { toast('Give the segment a name'); $('#sgn').focus(); return; } const r = parseSeg(q); if (r.err) { toast(r.err); $('#sq').focus(); return; } let id = f.dataset.id; if (id) Object.assign(S.segments.find(x => x.id === id), { name, q, updated: Date.now() }); else { id = 'sg' + Date.now().toString(36); S.segments.push({ id, name, q, created: Date.now() }); } save(); toast('Segment saved'); go('segment-' + id); }
+});
+
 /* ---------- events ---------- */
 document.addEventListener('click', e => {
   if (e.target.closest('input,select,textarea,label.tg')) return;
@@ -1105,6 +1216,7 @@ document.addEventListener('input', e => {
   if (t.dataset.q === 'ord') { ui.ordQ = t.value; ui.sel.clear(); $('#otbl').innerHTML = ordTable(); return; }
   if (t.dataset.q === 'prod') { ui.prodQ = t.value; ui.sel.clear(); $('#ptbl').innerHTML = prodTable(); return; }
   if (t.dataset.q === 'cust') { ui.custQ = t.value; $('#ctbl').innerHTML = custTable(); return; }
+  if (t.id === 'sq') { const r = $('#segres'); if (r) r.innerHTML = segResult(t.value); return; }
   if (t.id === 'palq') { ui.palI = 0; palList(); return; }
   if (t.id === 'pw') { const v = t.value, sc = (v.length >= 8) + (v.length >= 12) + /\d/.test(v) + /[^\w]/.test(v) + /[A-Z]/.test(v); const m = $('#meter'); m.style.width = sc * 20 + '%'; m.style.background = sc < 3 ? 'var(--badt)' : sc < 4 ? 'var(--warnt)' : 'var(--okt)'; $('#mtxt').textContent = sc < 3 ? 'Add characters, a number or a symbol to make it stronger.' : sc < 4 ? 'Good. A little longer is even better.' : 'Strong password.'; return; }
   if (t.dataset.tf && t.type !== 'color' && t.tagName !== 'SELECT') { ui.draft[t.dataset.tf] = t.value; ui.tdirty = true; teRefresh(); return; }

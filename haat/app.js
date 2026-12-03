@@ -372,10 +372,10 @@ function ordFiltered() {
     && (!q || ('#' + o.no).includes(q) || String(o.no).includes(q) || (cust(o.cid)?.name || '').toLowerCase().includes(q) || o.channel.toLowerCase().includes(q)));
 }
 function ordTable() {
-  const rows = ordFiltered(), all = rows.length && rows.every(o => ui.sel.has(o.no));
-  return `${ui.sel.size ? `<div class="bulk"><span>${ui.sel.size} selected</span><button class="btn sm" data-act="bulk-ful">Mark as fulfilled</button><button class="btn sm" data-act="bulk-paid">Mark as paid</button><button class="btn sm ghost" data-act="bulk-clear">Clear</button></div>` : ''}
+  const R = idxRows('ord', ordFiltered()), rows = R.page, all = rows.length && rows.every(o => ui.sel.has(o.no));
+  return `${idxBar('ord')}${ui.sel.size ? `<div class="bulk"><span>${ui.sel.size} selected</span><button class="btn sm" data-act="bulk-ful">Mark as fulfilled</button><button class="btn sm" data-act="bulk-paid">Mark as paid</button><button class="btn sm ghost" data-act="bulk-clear">Clear</button></div>` : ''}
   <div class="scroll"><table><thead><tr><th style="width:36px"><input type="checkbox" data-chk="all" ${all ? 'checked' : ''} aria-label="Select all"></th><th>Order</th><th>Date</th><th>Customer</th><th>Channel</th><th class="num">Total</th><th>Payment</th><th>Fulfillment</th><th class="num">Items</th></tr></thead>
-  <tbody>${rows.length ? rows.map(o => `<tr class="lk ${o.payment === 'refunded' ? 'void' : ''}" data-act="go" data-id="order-${o.no}"><td><input type="checkbox" data-chk="${o.no}" ${ui.sel.has(o.no) ? 'checked' : ''} aria-label="Select #${o.no}"></td><td><b>#${o.no}</b></td><td style="white-space:nowrap">${fdate(o.date)}</td><td>${esc(cust(o.cid)?.name || 'Guest')}</td><td>${esc(o.channel)}</td><td class="num">${money(o.total)}</td><td>${payPill(o)}</td><td>${fulPill(o)}</td><td class="num">${itemsCount(o)}</td></tr>`).join('') : `<tr><td colspan="9"><div class="empty">No orders match. Try another tab or search.</div></td></tr>`}</tbody></table></div>`;
+  <tbody>${rows.length ? rows.map(o => `<tr class="lk ${o.payment === 'refunded' ? 'void' : ''}" data-act="go" data-id="order-${o.no}"><td><input type="checkbox" data-chk="${o.no}" ${ui.sel.has(o.no) ? 'checked' : ''} aria-label="Select #${o.no}"></td><td><b>#${o.no}</b></td><td style="white-space:nowrap">${fdate(o.date)}</td><td>${esc(cust(o.cid)?.name || 'Guest')}</td><td>${esc(o.channel)}</td><td class="num">${money(o.total)}</td><td>${payPill(o)}</td><td>${fulPill(o)}</td><td class="num">${itemsCount(o)}</td></tr>`).join('') : `<tr><td colspan="9"><div class="empty">No orders match. Try another tab or search.</div></td></tr>`}</tbody></table></div>${R.pager}`;
 }
 function vOrders() {
   const s = stats(7), p = stats(7, 7);
@@ -418,11 +418,11 @@ function prodFiltered() {
     && (!q || [p.title, p.type, p.vendor, p.sku, ...p.tags].join(' ').toLowerCase().includes(q)));
 }
 function prodTable() {
-  const rows = prodFiltered(), all = rows.length && rows.every(p => ui.sel.has(p.id));
-  return `${ui.sel.size ? `<div class="bulk"><span>${ui.sel.size} selected</span><button class="btn sm" data-act="bulk-status" data-id="active">Set active</button><button class="btn sm" data-act="bulk-status" data-id="draft">Set draft</button><button class="btn sm" data-act="bulk-status" data-id="archived">Archive</button><button class="btn sm red" data-act="bulk-del">Delete</button><button class="btn sm ghost" data-act="bulk-clear">Clear</button></div>` : ''}
+  const R = idxRows('prod', prodFiltered()), rows = R.page, all = rows.length && rows.every(p => ui.sel.has(p.id));
+  return `${idxBar('prod')}${ui.sel.size ? `<div class="bulk"><span>${ui.sel.size} selected</span><button class="btn sm" data-act="bulk-status" data-id="active">Set active</button><button class="btn sm" data-act="bulk-status" data-id="draft">Set draft</button><button class="btn sm" data-act="bulk-status" data-id="archived">Archive</button><button class="btn sm red" data-act="bulk-del">Delete</button><button class="btn sm ghost" data-act="bulk-clear">Clear</button></div>` : ''}
   <div class="scroll"><table><thead><tr><th style="width:36px"><input type="checkbox" data-chk="all" ${all ? 'checked' : ''} aria-label="Select all"></th><th>Product</th><th>Status</th><th>Inventory</th><th class="num">Sales channels</th><th class="num">Markets</th><th>Category</th><th>Vendor</th></tr></thead><tbody>
   ${rows.length ? rows.map(p => { const st = stockOf(p); return `<tr class="lk" data-act="go" data-id="edit-${p.id}"><td><input type="checkbox" data-chk="${p.id}" ${ui.sel.has(p.id) ? 'checked' : ''} aria-label="Select ${esc(p.title)}"></td><td><div class="pc">${art(p, 'th')}${esc(p.title)}</div></td><td>${prodPill(p)}</td><td style="white-space:nowrap" class="${st === 0 ? 'dn' : st < 15 ? '' : ''}">${st === 0 ? '<b class="dn">Out of stock</b>' : st + ' in stock' + (p.variants.length ? ` for ${p.variants.length} variants` : '')}${st > 0 && st < 15 ? ' <span class="pill warn">Low</span>' : ''}</td><td class="num">${p.status === 'archived' ? 0 : CHANNELS.length}</td><td class="num">${p.status === 'archived' ? 0 : S.markets.filter(m => m.active).length}</td><td>${esc(p.type || '—')}</td><td>${esc(p.vendor)}</td></tr>`; }).join('')
-  : `<tr><td colspan="8"><div class="empty">No products here yet. <a href="#product-new">Add a product</a></div></td></tr>`}</tbody></table></div>`;
+  : `<tr><td colspan="8"><div class="empty">No products here yet. <a href="#product-new">Add a product</a></div></td></tr>`}</tbody></table></div>${R.pager}`;
 }
 function vProducts() {
   return [shell('admin-products', `<div class="ph"><h1 class="ti">${ic('tag', 20)}Products</h1><div class="sp"></div><button class="btn" data-act="csv-products">Export</button><a class="btn dk" href="#product-new">Add product</a></div>
@@ -472,8 +472,9 @@ const rad = r => ({ sharp: '0px', soft: '10px', round: '22px' }[r] || '10px');
 function custStats(c) { const os = S.orders.filter(o => o.cid === c.id); return { n: os.length, spent: os.filter(o => o.payment !== 'refunded').reduce((a, o) => a + o.total, 0), last: os.length ? Math.max(...os.map(o => o.date)) : 0 }; }
 function custTable() {
   const q = ui.custQ.trim().toLowerCase();
-  const rows = S.customers.filter(c => !q || [c.name, c.email, c.city].join(' ').toLowerCase().includes(q)).map(c => ({ c, ...custStats(c) })).sort((a, b) => b.spent - a.spent);
-  return `<div class="scroll"><table><thead><tr><th>Customer</th><th>Email</th><th>Location</th><th class="num">Orders</th><th class="num">Amount spent</th></tr></thead><tbody>${rows.length ? rows.map(({ c, n, spent }) => `<tr class="lk" data-act="go" data-id="customer-${c.id}"><td><b>${esc(c.name)}</b></td><td>${esc(c.email)}</td><td>${esc(c.city)}</td><td class="num">${n}</td><td class="num">${money(spent)}</td></tr>`).join('') : '<tr><td colspan="5"><div class="empty">No customers match.</div></td></tr>'}</tbody></table></div>`;
+  const rows0 = S.customers.filter(c => !q || [c.name, c.email, c.city].join(' ').toLowerCase().includes(q)).map(c => ({ c, ...custStats(c) }));
+  const R = idxRows('cust', rows0), rows = R.page;
+  return `${idxBar('cust')}<div class="scroll"><table><thead><tr><th>Customer</th><th>Email</th><th>Location</th><th class="num">Orders</th><th class="num">Amount spent</th></tr></thead><tbody>${rows.length ? rows.map(({ c, n, spent }) => `<tr class="lk" data-act="go" data-id="customer-${c.id}"><td><b>${esc(c.name)}</b></td><td>${esc(c.email)}</td><td>${esc(c.city)}</td><td class="num">${n}</td><td class="num">${money(spent)}</td></tr>`).join('') : '<tr><td colspan="5"><div class="empty">No customers match.</div></td></tr>'}</tbody></table></div>${R.pager}`;
 }
 function vCustomers() {
   return [shell('admin-customers', `<div class="ph"><h1 class="ti">${ic('user', 20)}Customers</h1><div class="sp"></div><button class="btn" data-act="csv-customers">Export</button><button class="btn dk" data-act="new-cust">Add customer</button></div>
@@ -779,16 +780,16 @@ const ACT = {
   metric: k => { ui.metric = k; render(); },
   step: k => { ui.step = ui.step === k ? '' : k; render(); },
   hideguide: () => { S.flags.guideHidden = true; save(); render(); },
-  otab: k => { ui.ordTab = k; ui.sel.clear(); if (location.hash.slice(1) !== 'admin-orders') location.hash = 'admin-orders'; else render(); },
-  ptab: k => { ui.prodTab = k; ui.sel.clear(); render(); },
+  otab: k => { ui.ordTab = k; IX.ord.page = 0; ui.sel.clear(); if (location.hash.slice(1) !== 'admin-orders') location.hash = 'admin-orders'; else render(); },
+  ptab: k => { ui.prodTab = k; IX.prod.page = 0; ui.sel.clear(); render(); },
   'bulk-clear': () => { ui.sel.clear(); render(); },
   'bulk-ful': () => { let n = 0; S.orders.forEach(o => { if (ui.sel.has(o.no) && o.fulfill === 'unfulfilled' && o.payment !== 'refunded') { o.fulfill = 'fulfilled'; o.events.push({ t: Date.now(), m: 'Marked as fulfilled' }); n++; } }); ui.sel.clear(); save(); render(); toast(n ? `${n} order${n > 1 ? 's' : ''} marked as fulfilled` : 'Nothing to fulfil in the selection'); },
   'bulk-paid': () => { let n = 0; S.orders.forEach(o => { if (ui.sel.has(o.no) && o.payment === 'pending') { o.payment = 'paid'; o.events.push({ t: Date.now(), m: 'Payment of ' + money(o.total) + ' marked as received' }); n++; } }); ui.sel.clear(); save(); render(); toast(n ? `${n} payment${n > 1 ? 's' : ''} captured` : 'No pending payments in the selection'); },
   'bulk-status': st => { S.products.forEach(p => { if (ui.sel.has(p.id)) p.status = st; }); const n = ui.sel.size; ui.sel.clear(); save(); render(); toast(`${n} product${n > 1 ? 's' : ''} set to ${st}`); },
   'bulk-del': () => confirmBox(`Delete ${ui.sel.size} product${ui.sel.size > 1 ? 's' : ''}?`, 'Past orders keep their line items. This cannot be undone.', 'Delete', () => { S.products = S.products.filter(p => !ui.sel.has(p.id)); S.cart = S.cart.filter(l => prod(l.pid)); S.collections.forEach(c => c.pids = c.pids.filter(prod)); ui.sel.clear(); save(); render(); toast('Products deleted'); }),
   'confirm-ok': () => { const f = ui.confirm; closeOv(); if (f) f(); },
-  'csv-orders': () => copyText(csv([['Order', 'Date', 'Customer', 'Channel', 'Subtotal', 'Discount', 'Shipping', 'Tax', 'Total', 'Payment', 'Fulfillment'], ...ordFiltered().map(o => ['#' + o.no, new Date(o.date).toLocaleString('en-IN'), cust(o.cid)?.name || '', o.channel, o.sub, o.disc, o.shipping, o.tax, o.total, o.payment, o.fulfill])]), 'Orders CSV'),
-  'csv-products': () => copyText(csv([['Title', 'SKU', 'Status', 'Price', 'Compare at', 'Cost', 'Stock', 'Type', 'Vendor', 'Tags'], ...prodFiltered().map(p => [p.title, p.sku, p.status, p.price, p.compare, p.cost, stockOf(p), p.type, p.vendor, p.tags.join('; ')])]), 'Products CSV'),
+  'csv-orders': () => copyText(csv([['Order', 'Date', 'Customer', 'Channel', 'Subtotal', 'Discount', 'Shipping', 'Tax', 'Total', 'Payment', 'Fulfillment'], ...idxApply('ord', ordFiltered()).map(o => ['#' + o.no, new Date(o.date).toLocaleString('en-IN'), cust(o.cid)?.name || '', o.channel, o.sub, o.disc, o.shipping, o.tax, o.total, o.payment, o.fulfill])]), 'Orders CSV'),
+  'csv-products': () => copyText(csv([['Title', 'SKU', 'Status', 'Price', 'Compare at', 'Cost', 'Stock', 'Type', 'Vendor', 'Tags'], ...idxApply('prod', prodFiltered()).map(p => [p.title, p.sku, p.status, p.price, p.compare, p.cost, stockOf(p), p.type, p.vendor, p.tags.join('; ')])]), 'Products CSV'),
   markpaid: no => { const o = S.orders.find(x => x.no === +no); o.payment = 'paid'; o.events.push({ t: Date.now(), m: 'Payment of ' + money(o.total) + ' marked as received' }); save(); render(); toast('Order marked as paid'); },
   refund: no => confirmBox(`Refund order #${no}?`, 'The full amount is marked as refunded and the order drops out of sales totals.', 'Refund', () => { const o = S.orders.find(x => x.no === +no); o.payment = 'refunded'; const g = o.gift && S.giftcards.find(x => x.code === o.gift); if (g) g.balance += o.giftAmt; o.events.push({ t: Date.now(), m: 'Refunded ' + money(o.total) + (g ? ' (' + money(o.giftAmt) + ' back to gift card)' : '') }); save(); render(); toast('Order refunded'); }),
   rmimg: () => { ui.pimg = ''; pformLive(); showSave(); },
@@ -1493,6 +1494,69 @@ Object.assign(SUB, {
     S.locs.push({ id: 'l' + Date.now().toString(36), name: g('name'), address: g('address'), city: g('city'), pin: g('pin'), def: !S.locs.length }); ui.locForm = false; xsave('Location added'); }
 });
 
+/* ---------- index tables: filters, sort, pages ---------- */
+Object.assign(I, { fwd: 'M5 12h14M13 6l6 6-6 6', sort: 'M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4', filter: 'M3 5h18M6 12h12M10 19h4' });
+const PER = 20, uniq = a => [...new Set(a.filter(Boolean))].sort((x, y) => String(x).localeCompare(String(y)));
+const IX = { ord: { f: {}, s: 'date', d: 'desc', page: 0 }, prod: { f: {}, s: 'title', d: 'asc', page: 0 }, cust: { f: {}, s: 'spent', d: 'desc', page: 0 } };
+const IDXF = {
+  ord: { pay: ['Payment status', () => [['paid', 'Paid'], ['pending', 'Payment pending'], ['refunded', 'Refunded']], o => o.payment],
+    ful: ['Fulfillment status', () => [['unfulfilled', 'Unfulfilled'], ['fulfilled', 'Fulfilled']], o => o.fulfill],
+    ch: ['Sales channel', () => uniq(S.orders.map(o => o.channel)).map(x => [x, x]), o => o.channel],
+    tag: ['Tagged with', () => uniq(S.orders.flatMap(o => o.tags || [])).map(x => [x, x]), o => o.tags || []] },
+  prod: { cat: ['Category', () => uniq(S.products.map(p => p.type)).map(x => [x, x]), p => p.type],
+    ven: ['Vendor', () => uniq(S.products.map(p => p.vendor)).map(x => [x, x]), p => p.vendor],
+    tag: ['Tagged with', () => uniq(S.products.flatMap(p => p.tags || [])).map(x => [x, x]), p => p.tags || []] },
+  cust: { city: ['Location', () => uniq(S.customers.map(c => c.city)).map(x => [x, x]), r => r.c.city],
+    sub: ['Email subscription', () => [['yes', 'Subscribed'], ['no', 'Not subscribed']], r => r.c.unsub ? 'no' : 'yes'],
+    tag: ['Tagged with', () => uniq(S.customers.flatMap(c => c.tags || [])).map(x => [x, x]), r => r.c.tags || []] }
+};
+const IDXS = {
+  ord: { date: ['Date', o => o.date], no: ['Order number', o => o.no], cust: ['Customer name', o => (cust(o.cid)?.name || '').toLowerCase()], total: ['Total', o => o.total] },
+  prod: { title: ['Product title', p => p.title.toLowerCase()], created: ['Created', p => p.created || 0], inv: ['Inventory', p => stockOf(p)], cat: ['Category', p => (p.type || '').toLowerCase()], ven: ['Vendor', p => (p.vendor || '').toLowerCase()] },
+  cust: { name: ['Name', r => r.c.name.toLowerCase()], spent: ['Amount spent', r => r.spent], n: ['Number of orders', r => r.n], created: ['Customer since', r => r.c.created] }
+};
+const IXBOX = { ord: '#otbl', prod: '#ptbl', cust: '#ctbl' };
+function idxApply(k, rows) {
+  const st = IX[k], F = IDXF[k], [, key] = IDXS[k][st.s] || Object.values(IDXS[k])[0], dir = st.d === 'asc' ? 1 : -1;
+  return rows.filter(r => Object.entries(st.f).every(([fk, sel]) => { if (!sel.length || !F[fk]) return true; const v = F[fk][2](r); return Array.isArray(v) ? v.some(x => sel.includes(x)) : sel.includes(v); }))
+    .sort((a, b) => { const x = key(a), y = key(b); return (x < y ? -1 : x > y ? 1 : 0) * dir; });
+}
+function idxRows(k, rows) {
+  const all = idxApply(k, rows), st = IX[k], pages = Math.max(1, Math.ceil(all.length / PER));
+  st.page = Math.min(st.page, pages - 1);
+  const a = st.page * PER, page = all.slice(a, a + PER);
+  const pager = all.length > 0 ? `<div class="pager"><button class="btn sm" data-act="pg" data-id="${k}|-1" ${st.page === 0 ? 'disabled' : ''} aria-label="Previous page">${ic('back', 16)}</button><button class="btn sm" data-act="pg" data-id="${k}|1" ${st.page >= pages - 1 ? 'disabled' : ''} aria-label="Next page">${ic('fwd', 16)}</button><span class="sm mute">${a + 1}–${a + page.length} of ${all.length}</span></div>` : '';
+  return { all, page, pager };
+}
+function idxBar(k) {
+  const st = IX[k], any = Object.values(st.f).some(v => v.length);
+  const flt = Object.entries(IDXF[k]).map(([fk, [label, opts]]) => {
+    const o = opts(), sel = st.f[fk] || []; if (!o.length) return '';
+    const names = sel.map(v => (o.find(x => x[0] === v) || [v, v])[1]);
+    return `<div class="popw"><button class="fpill ${sel.length ? 'on' : ''}" data-act="pop" aria-haspopup="true">${label}${sel.length ? ': ' + esc(names.join(', ')) : ''}${ic('down', 12)}</button><div class="pop" data-k="${k}|${fk}" hidden>${o.map(([v, l]) => `<label class="tg"><input type="checkbox" data-fchk="${k}|${fk}|${esc(v)}" ${sel.includes(v) ? 'checked' : ''}>${esc(l)}</label>`).join('')}${sel.length ? `<button data-act="fclr" data-id="${k}|${fk}">Clear</button>` : ''}</div></div>`;
+  }).join('');
+  const S2 = IDXS[k];
+  return `<div class="ftbar">${ic('filter', 16)}${flt}${any ? `<button class="btn sm ghost" data-act="fclr" data-id="${k}">Clear all</button>` : ''}<div class="sp"></div>
+  <div class="popw"><button class="btn sm" data-act="pop" aria-haspopup="true" aria-label="Sort by ${S2[st.s][0]}">${ic('sort', 16)}${S2[st.s][0]}</button><div class="pop right" data-k="${k}|sort" hidden><div class="sm mute" style="padding:4px 8px">Sort by</div>
+  ${Object.entries(S2).map(([sk, [l]]) => `<label class="tg"><input type="radio" name="srt-${k}" data-srt="${k}|${sk}" ${sk === st.s ? 'checked' : ''}>${l}</label>`).join('')}<hr>
+  ${[['asc', 'Ascending'], ['desc', 'Descending']].map(([d, l]) => `<label class="tg"><input type="radio" name="sdir-${k}" data-sdir="${k}|${d}" ${d === st.d ? 'checked' : ''}>${l}</label>`).join('')}</div></div></div>`;
+}
+function idxRefresh(k, reopen) {
+  const box = $(IXBOX[k]); if (!box) return;
+  box.innerHTML = k === 'ord' ? ordTable() : k === 'prod' ? prodTable() : custTable();
+  if (reopen) { const p = $(`.pop[data-k="${reopen}"]`); if (p) p.hidden = false; }
+}
+Object.assign(ACT, {
+  pg: v => { const [k, d] = v.split('|'); IX[k].page = Math.max(0, IX[k].page + +d); ui.sel.clear(); idxRefresh(k); $(IXBOX[k])?.closest('.card')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); },
+  fclr: v => { const [k, fk] = v.split('|'); if (fk) IX[k].f[fk] = []; else IX[k].f = {}; IX[k].page = 0; ui.sel.clear(); idxRefresh(k); }
+});
+function idxChange(t) {
+  if (t.dataset.fchk) { const [k, fk, ...rest] = t.dataset.fchk.split('|'), v = rest.join('|'), a = IX[k].f[fk] = IX[k].f[fk] || []; t.checked ? a.includes(v) || a.push(v) : a.splice(a.indexOf(v), 1); IX[k].page = 0; ui.sel.clear(); idxRefresh(k, k + '|' + fk); return true; }
+  if (t.dataset.srt) { const [k, s] = t.dataset.srt.split('|'); IX[k].s = s; IX[k].page = 0; idxRefresh(k, k + '|sort'); return true; }
+  if (t.dataset.sdir) { const [k, d] = t.dataset.sdir.split('|'); IX[k].d = d; IX[k].page = 0; idxRefresh(k, k + '|sort'); return true; }
+  return false;
+}
+
 /* ---------- events ---------- */
 document.addEventListener('click', e => {
   if (e.target.closest('input,select,textarea,label.tg')) return;
@@ -1513,8 +1577,9 @@ document.addEventListener('change', e => {
   if ('ddcust' in t.dataset) { ui.dd.cid = t.value; render(); return; }
   if (t.dataset.ch === 'tepage') { ui.tePage = t.value; ui.teSel = ''; render(); return; }
   if ((t.name === 'email' || t.name === 'name') && t.closest('[data-form=checkout]')) trackCheckout();
+  if (idxChange(t)) return;
   if (t.dataset.chk) {
-    const isP = !!$('#ptbl'), rows = isP ? prodFiltered().map(p => p.id) : ordFiltered().map(o => o.no);
+    const isP = !!$('#ptbl'), rows = isP ? idxRows('prod', prodFiltered()).page.map(p => p.id) : idxRows('ord', ordFiltered()).page.map(o => o.no);
     if (t.dataset.chk === 'all') { t.checked ? rows.forEach(r => ui.sel.add(r)) : ui.sel.clear(); }
     else { const k = isP ? t.dataset.chk : +t.dataset.chk; t.checked ? ui.sel.add(k) : ui.sel.delete(k); }
     if (isP) $('#ptbl').innerHTML = prodTable(); else $('#otbl').innerHTML = ordTable();
@@ -1533,9 +1598,9 @@ document.addEventListener('change', e => {
 document.addEventListener('input', e => {
   const t = e.target;
   if ('ddnote' in t.dataset) { if (ui.dd) ui.dd.note = t.value; return; }
-  if (t.dataset.q === 'ord') { ui.ordQ = t.value; ui.sel.clear(); $('#otbl').innerHTML = ordTable(); return; }
-  if (t.dataset.q === 'prod') { ui.prodQ = t.value; ui.sel.clear(); $('#ptbl').innerHTML = prodTable(); return; }
-  if (t.dataset.q === 'cust') { ui.custQ = t.value; $('#ctbl').innerHTML = custTable(); return; }
+  if (t.dataset.q === 'ord') { ui.ordQ = t.value; IX.ord.page = 0; ui.sel.clear(); $('#otbl').innerHTML = ordTable(); return; }
+  if (t.dataset.q === 'prod') { ui.prodQ = t.value; IX.prod.page = 0; ui.sel.clear(); $('#ptbl').innerHTML = prodTable(); return; }
+  if (t.dataset.q === 'cust') { ui.custQ = t.value; IX.cust.page = 0; $('#ctbl').innerHTML = custTable(); return; }
   if (t.closest('#mform')) { campLive(); return; }
   if (t.closest('#kform')) { mkLive(); return; }
   if (t.id === 'sq') { const r = $('#segres'); if (r) r.innerHTML = segResult(t.value); return; }

@@ -597,3 +597,7 @@ label.line.pick:hover{background:#f7f7f7}
 .pos-search input{border:0;background:transparent;min-height:42px;padding:0;font-size:15px}.pos-search input:focus{outline:none}.pos-search:focus-within{outline:2px solid #005bd3;outline-offset:1px}
 .pos-mbar{display:none;position:fixed;left:12px;right:12px;bottom:12px;z-index:20;align-items:center;gap:8px;border:0;border-radius:12px;background:#1a1a1a;color:#fff;font:inherit;font-weight:600;padding:14px 16px;box-shadow:0 8px 24px #0000004d;cursor:pointer}.pos-mbar span{margin-left:auto}
 @media (max-width:900px){.pos-mbar{display:flex}.pos-r{padding-bottom:72px}}
+/* round 7: narrow-screen polish */
+@media (max-width:1000px){.two,form.two{grid-template-columns:1fr!important}}
+@media (max-width:700px){#app:has(.backpill){padding-bottom:64px}.backpill{padding:8px 14px}}
+@media (max-width:900px){.setx-body{grid-template-rows:auto minmax(0,1fr);align-content:start}.setx-main{padding:16px 12px 48px}}

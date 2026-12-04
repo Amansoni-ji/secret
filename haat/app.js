@@ -770,7 +770,7 @@ function addToCart(pid, variant, qty) {
 const ACT = {
   close: closeOv, 'close-go': () => closeOv(),
   nav: () => $('.adm2')?.classList.toggle('open'),
-  acct: () => modal(`<div class="acmenu"><div class="row"><span class="av">${esc(initials(S.store.name))}</span><div><b>${esc(S.store.name)}</b><div class="sm mute">${esc(slug())}.haat.store</div></div></div><a href="#shop" data-act="close-go">${ic('store', 16)}View your store</a><a href="#admin-settings" data-act="close-go">${ic('gear', 16)}Settings</a><a href="#onboarding" data-act="close-go">${ic('ext', 16)}Store setup</a><a href="#home" data-act="close-go">${ic('out', 16)}Log out</a><p class="sm mute" style="margin:6px 8px 4px">Demo store · sample data kept in this browser</p></div>`, 'menu'),
+  acct: () => modal(`<div class="acmenu"><div class="row"><span class="av">${esc(initials(S.store.name))}</span><div><b>${esc(S.store.name)}</b><div class="sm mute">${esc(slug())}.haat.store</div></div></div><a href="#shop" data-act="close-go">${ic('store', 16)}View your store</a><a href="app.html">${ic('phone', 16)}Haat app for phones</a><a href="#admin-settings" data-act="close-go">${ic('gear', 16)}Settings</a><a href="#onboarding" data-act="close-go">${ic('ext', 16)}Store setup</a><a href="#home" data-act="close-go">${ic('out', 16)}Log out</a><p class="sm mute" style="margin:6px 8px 4px">Demo store · sample data kept in this browser</p></div>`, 'menu'),
   bill: k => { ui.bill = k; render(); },
   'apply-preset': n => { const [p, b, i] = PRESETS[n]; Object.assign(S.theme, { primary: p, bg: b, ink: i, saved: Date.now() }); S.flags.theme = true; save(); render(); toast(n + ' style applied to your store'); },
   rmcode: () => { ui.code = ''; refreshSum(); },
@@ -1650,6 +1650,7 @@ function posInput(t) {
 }
 
 /* ---------- events ---------- */
+if (!window.HAAT_DATA_ONLY) {
 document.addEventListener('click', e => {
   if (e.target.closest('input,select,textarea,label.tg')) return;
   const a = e.target.closest('[data-act]'); if (!a) return;
@@ -1727,6 +1728,10 @@ document.addEventListener('keydown', e => {
 });
 window.addEventListener('hashchange', () => { if (!ov.hidden) closeOv(); render(); });
 
+}
+
 S = load();
-render();
+/* the phone app (app.html) loads this file in data-only mode and shares the same store */
+if (window.HAAT_DATA_ONLY) window.HAAT = { get S() { return S; }, reset() { S = fill(seed()); save(); }, reload() { S = load(); }, save, totals, money, fdate, sdate, tm, sod, DAY, stats, custStats, cust, prod, stockOf, takeStock, restock, nextNo, art, esc, ic, I, initials, itemsCount, alertsList, KEY };
+else render();
 }

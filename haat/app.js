@@ -325,7 +325,7 @@ function shell(cur, inner) {
   <div id="savebar" class="savebar"><span>Unsaved changes</span><button class="btn sm ghost" data-act="discard">Discard</button><button class="btn sm" data-act="savebar">Save</button></div></div>
   <div class="r"><button class="tbic" data-act="alerts" aria-label="Alerts${al ? ', ' + al + ' new' : ''}">${ic('bell', 20)}${al ? '<i class="dot"></i>' : ''}</button><button class="tbacc" data-act="acct" aria-label="Account menu"><span class="av">${esc(initials(S.store.name))}</span><span class="nm">${esc(S.store.name)}</span></button></div></header>
   <div class="frame"><aside class="side2" aria-label="Main"><nav>${NAV.map(item).join('')}
-  <div class="nh">Sales channels</div><div class="chan">${item(CHAN)}<a class="eye" href="#shop" aria-label="View your online store" title="View your online store">${ic('eye', 16)}</a></div></nav>
+  <div class="nh">Sales channels</div><div class="chan">${item(CHAN)}<a class="eye" href="#shop" aria-label="View your online store" title="View your online store">${ic('eye', 16)}</a></div><div class="chan">${item(POSCH)}</div></nav>
   <div class="sp"></div><a href="#admin-settings" class="${cur === 'admin-settings' ? 'on' : ''}">${ic('gear', 18)}Settings</a></aside>
   <main class="pg">${inner}</main></div><div class="navscrim" data-act="nav"></div></div>`;
 }
@@ -391,7 +391,7 @@ function vOrder(no) {
   ${o.payment === 'paid' ? `<button class="btn" data-act="refund" data-id="${o.no}">Refund</button>` : ''}<button class="btn" data-act="slip" data-id="${o.no}">Print</button>
   <div class="popw"><button class="btn" data-act="pop" aria-haspopup="menu">More actions ${ic('down', 14)}</button><div class="pop" role="menu" hidden><button role="menuitem" data-act="odup" data-id="${o.no}">${ic('layers', 16)}Duplicate</button><button role="menuitem" data-act="slip" data-id="${o.no}">${ic('doc', 16)}Print packing slip</button>${o.cancelled || o.fulfill === 'fulfilled' ? '' : `<button role="menuitem" class="red" data-act="ocancel" data-id="${o.no}">${ic('x', 16)}Cancel order</button>`}</div></div></div>
   <div class="two"><div>
-  <div class="card"><div class="row" style="margin-bottom:6px">${fulPill(o)}<span class="mute sm">${itemsCount(o)} item${itemsCount(o) > 1 ? 's' : ''} · ${({ express: 'Express', free: 'Free' })[o.ship] || 'Standard'} shipping</span></div>
+  <div class="card"><div class="row" style="margin-bottom:6px">${fulPill(o)}<span class="mute sm">${itemsCount(o)} item${itemsCount(o) > 1 ? 's' : ''} · ${o.ship === 'pickup' ? 'Sold in person' : (({ express: 'Express', free: 'Free' })[o.ship] || 'Standard') + ' shipping'}</span></div>
   ${o.items.map(i => `<div class="line">${art(i, 'th')}<div><b>${esc(i.title)}</b>${i.variant ? `<div class="sm mute">${esc(i.variant)}</div>` : ''}</div><div class="sp"></div><span class="mute" style="white-space:nowrap">${money(i.price)} × ${i.qty}</span><b style="min-width:80px;text-align:right">${money(i.price * i.qty)}</b></div>`).join('')}
   ${o.fulfill === 'unfulfilled' && o.payment !== 'refunded' ? `<form class="row" data-form="fulfil" data-id="${o.no}" style="margin-top:12px"><input name="awb" placeholder="Tracking number (optional)" style="flex:1;min-width:180px"><button class="btn dk">${ic('truck', 16)}Mark as fulfilled</button></form>` : o.tracking ? `<p class="sm mute" style="margin:10px 0 0">Tracking: <b>${esc(o.tracking)}</b></p>` : ''}</div>
   <div class="card"><div class="row" style="margin-bottom:6px">${payPill(o)}</div>
@@ -707,7 +707,7 @@ function vThanks(no) {
 /* ---------- command palette ---------- */
 function palItems(q) {
   q = q.trim().toLowerCase();
-  const pages = [['Home', 'admin'], ['Orders', 'admin-orders'], ['Create order', 'draft-new'], ['Drafts', 'admin-drafts'], ['Abandoned checkouts', 'admin-checkouts'], ['Products', 'admin-products'], ['Add product', 'product-new'], ['Collections', 'admin-collections'], ['Inventory', 'admin-inventory'], ['Gift cards', 'admin-giftcards'], ['Customers', 'admin-customers'], ['Finance', 'admin-finance'], ['Analytics', 'admin-analytics'], ['Discounts', 'admin-discounts'], ['Themes', 'admin-online'], ['Theme editor', 'admin-theme'], ['Blog posts', 'admin-blog'], ['Pages', 'admin-pages'], ['Settings', 'admin-settings'], ['Segments', 'admin-segments'], ['Reports', 'admin-reports'], ['Live View', 'admin-live'], ['Marketing', 'admin-marketing'], ['Campaigns', 'admin-campaigns'], ['Automations', 'admin-automations'], ['Markets', 'admin-markets'], ['Plan', 'settings-plan'], ['Users and permissions', 'settings-users'], ['Payments settings', 'settings-payments'], ['Checkout settings', 'settings-checkout'], ['Shipping and delivery', 'settings-shipping'], ['Taxes and duties', 'settings-taxes'], ['Locations', 'settings-locations'], ['Domains', 'settings-domains'], ['Notifications', 'settings-notifications'], ['Policies', 'settings-policies'], ['View store', 'shop']].map(([t, h]) => ({ t, h, k: 'Page' }));
+  const pages = [['Home', 'admin'], ['Orders', 'admin-orders'], ['Create order', 'draft-new'], ['Drafts', 'admin-drafts'], ['Abandoned checkouts', 'admin-checkouts'], ['Products', 'admin-products'], ['Add product', 'product-new'], ['Collections', 'admin-collections'], ['Inventory', 'admin-inventory'], ['Gift cards', 'admin-giftcards'], ['Customers', 'admin-customers'], ['Finance', 'admin-finance'], ['Analytics', 'admin-analytics'], ['Discounts', 'admin-discounts'], ['Themes', 'admin-online'], ['Theme editor', 'admin-theme'], ['Blog posts', 'admin-blog'], ['Pages', 'admin-pages'], ['Settings', 'admin-settings'], ['Segments', 'admin-segments'], ['Reports', 'admin-reports'], ['Live View', 'admin-live'], ['Point of Sale', 'admin-pos'], ['Open register', 'pos'], ['Marketing', 'admin-marketing'], ['Campaigns', 'admin-campaigns'], ['Automations', 'admin-automations'], ['Markets', 'admin-markets'], ['Plan', 'settings-plan'], ['Users and permissions', 'settings-users'], ['Payments settings', 'settings-payments'], ['Checkout settings', 'settings-checkout'], ['Shipping and delivery', 'settings-shipping'], ['Taxes and duties', 'settings-taxes'], ['Locations', 'settings-locations'], ['Domains', 'settings-domains'], ['Notifications', 'settings-notifications'], ['Policies', 'settings-policies'], ['View store', 'shop']].map(([t, h]) => ({ t, h, k: 'Page' }));
   const it = [...pages, ...S.products.map(p => ({ t: p.title, h: 'edit-' + p.id, k: 'Product' })), ...[...S.orders].reverse().map(o => ({ t: '#' + o.no + ' · ' + (cust(o.cid)?.name || ''), h: 'order-' + o.no, k: 'Order' })), ...S.customers.map(c => ({ t: c.name, h: 'customer-' + c.id, k: 'Customer' })), ...S.collections.map(c => ({ t: c.title, h: 'collection-' + c.id, k: 'Collection' }))];
   return (q ? it.filter(x => x.t.toLowerCase().includes(q)) : pages).slice(0, 12);
 }
@@ -721,7 +721,7 @@ function openPal() { ui.palI = 0; modal(`<div class="pi">${ic('search')}<input i
 const ROUTES = { home: vLanding, signup: vSignup, onboarding: vOnboard, admin: vDash, 'admin-orders': vOrders, 'admin-drafts': vDrafts, 'admin-checkouts': vCheckouts,
   'admin-products': vProducts, 'product-new': () => vEdit(null), 'admin-collections': vCollections, 'admin-inventory': vInventory, 'admin-giftcards': vGiftcards,
   'admin-customers': vCustomers, 'admin-discounts': vDiscounts, 'admin-analytics': vAnalytics, 'admin-finance': vFinance, 'admin-settings': () => vSet('general'),
-  'admin-online': vOnline, 'admin-theme': vTheme, 'admin-blog': () => vContentList('post'), 'admin-pages': () => vContentList('page'), 'admin-segments': vSegments, 'segment-new': () => vSegment(null), 'admin-reports': vReports, 'admin-live': vLive, 'admin-marketing': vMarketing, 'admin-campaigns': vCampaigns, 'admin-automations': vAutomations, 'campaign-new': () => vCampaign(null), 'admin-markets': vMarkets, 'market-new': () => vMarket(null),
+  'admin-online': vOnline, 'admin-theme': vTheme, 'admin-blog': () => vContentList('post'), 'admin-pages': () => vContentList('page'), 'admin-segments': vSegments, 'segment-new': () => vSegment(null), 'admin-reports': vReports, 'admin-live': vLive, 'admin-pos': vPosAdmin, pos: vPos, 'admin-marketing': vMarketing, 'admin-campaigns': vCampaigns, 'admin-automations': vAutomations, 'campaign-new': () => vCampaign(null), 'admin-markets': vMarkets, 'market-new': () => vMarket(null),
   shop: vShop, catalog: vCatalog, checkout: vCheckout, blog: vBlogStore };
 const orNew = (m, f) => f(m[1] === 'new' ? null : m[1]);
 const PAT = [[/^settings-([\w-]+)$/, m => vSet(m[1])], [/^campaign-([\w-]+)$/, m => vCampaign(m[1])], [/^automation-([\w-]+)$/, m => vAutomation(m[1])], [/^market-([\w-]+)$/, m => vMarket(m[1])], [/^segment-([\w-]+)$/, m => vSegment(m[1])], [/^report-([\w-]+)$/, m => vReport(m[1])], [/^order-(\d+)$/, m => vOrder(+m[1])], [/^draft-([\w-]+)$/, m => orNew(m, vDraft)], [/^edit-([\w-]+)$/, m => vEdit(m[1])],
@@ -733,7 +733,7 @@ function view(h) {
   for (const [re, f] of PAT) { const m = h.match(re); if (m) return f(m); }
   return vLanding();
 }
-const ADMIN_RE = /^(admin|settings-|campaign-|automation-|market-|segment-|report-|order-|edit-|customer-|product-|draft-|collection-|post-|webpage-)/, STORE_RE = /^(shop|catalog|item-|checkout|thanks-|blog|article-|info-)/;
+const ADMIN_RE = /^(admin|pos$|settings-|campaign-|automation-|market-|segment-|report-|order-|edit-|customer-|product-|draft-|collection-|post-|webpage-)/, STORE_RE = /^(shop|catalog|item-|checkout|thanks-|blog|article-|info-)/;
 let curHash = null;
 function render() {
   obs.forEach(o => o.disconnect()); obs = [];
@@ -1461,7 +1461,7 @@ function notifPreview(k) {
 Object.assign(ACT, {
   chplan: () => { ui.pcyc = S.cfg.cycle; planModal(); },
   pcyc: k => { ui.pcyc = k; planModal(); },
-  pickplan: id => { S.cfg.plan = id; S.cfg.cycle = ui.pcyc; if (S.staff.length > planOf()[4]) toast(`Your plan allows ${planOf()[4]} staff accounts. Remove some staff to stay within it.`); else toast(`Switched to the ${planOf()[1]} plan`); save(); ov.innerHTML = ''; render(); },
+  pickplan: id => { S.cfg.plan = id; S.cfg.cycle = ui.pcyc; if (S.staff.length > planOf()[4]) toast(`Your plan allows ${planOf()[4]} staff accounts. Remove some staff to stay within it.`); else toast(`Switched to the ${planOf()[1]} plan`); save(); closeOv(); render(); },
   setcycle: k => { S.cfg.cycle = k; save(); render(); toast(k === 'year' ? 'Billing set to yearly' : 'Billing set to monthly'); },
   staffform: () => { ui.staffForm = !ui.staffForm; render(); if (ui.staffForm) $('#sfn')?.focus(); },
   rmstaff: id => confirmBox('Remove this staff account?', 'They will lose access to your admin straight away.', 'Delete account', () => { S.staff = S.staff.filter(u => u.id !== id); save(); render(); toast('Staff account removed'); }),
@@ -1557,6 +1557,96 @@ function idxChange(t) {
   return false;
 }
 
+/* ---------- point of sale ---------- */
+Object.assign(I, { pos: 'M4 4h16v10H4zM8 20h8M12 14v6M7 8h4', minus: 'M5 12h14', cash: 'M3 7h18v10H3zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM6 12h.01M18 12h.01', qr: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2', card: 'M3 6h18v12H3zM3 10h18M7 15h3' });
+const POSCH = ['admin-pos', 'pos', 'Point of Sale'];
+const POSM = { cash: 'Cash', upi: 'UPI', card: 'Card' };
+const posNew = () => ({ items: [], cid: '', code: '', cat: 'all', q: '', step: 'cart', method: 'cash', tendered: '', last: null });
+const posO = () => ui.pos || (ui.pos = posNew());
+const posLoc = () => (S.locs?.find(l => l.def) || S.locs?.[0] || { name: 'Store' }).name;
+const posOrders = () => S.orders.filter(o => o.channel === 'Point of Sale').sort((a, b) => b.date - a.date);
+function vPosAdmin() {
+  const os = posOrders(), t0 = sod(Date.now()), today = os.filter(o => o.date >= t0 && o.payment !== 'refunded'), m30 = os.filter(o => o.date >= Date.now() - 30 * DAY && o.payment !== 'refunded');
+  const K = [['In-person sales today', money(sumOf(today, o => o.total))], ['Orders today', today.length], ['Average sale', money(today.length ? sumOf(today, o => o.total) / today.length : 0)], ['Last 30 days', money(sumOf(m30, o => o.total))]];
+  return [shell('admin-pos', subHead('pos', 'Point of Sale', '<a class="btn acc" href="#pos">Open register</a>') + `<div class="card np"><div class="kpis">${K.map(([l, v]) => `<div class="kpi" style="cursor:default"><span class="l">${l}</span><span class="v">${v}</span></div>`).join('')}</div></div>
+  <div class="two"><div><div class="card np"><h2 style="padding:16px 16px 4px">Recent in-person orders</h2><div class="scroll"><table><thead><tr><th>Order</th><th>Date</th><th>Customer</th><th>Paid by</th><th class="num">Total</th></tr></thead><tbody>${os.slice(0, 10).map(o => `<tr class="lk" data-act="go" data-id="order-${o.no}"><td><b>#${o.no}</b></td><td style="white-space:nowrap">${fdate(o.date)}</td><td>${esc(cust(o.cid)?.name || 'Walk-in customer')}</td><td>${POSM[o.pos?.method] || '—'}</td><td class="num">${money(o.total)}</td></tr>`).join('') || '<tr><td colspan="5"><div class="empty">No in-person sales yet. <a href="#pos">Open the register</a> to ring up your first sale.</div></td></tr>'}</tbody></table></div></div></div>
+  <div><div class="card"><h2>Location</h2><p style="margin:0"><b>${esc(posLoc())}</b></p><p class="sm mute" style="margin:4px 0 0">Register 1 · stock is taken from your store inventory. <a class="lnk" href="#settings-locations">Manage locations</a></p></div>
+  <div class="card"><h2>Staff with register access</h2><div class="sumrow"><span>Store owner</span><span class="pill info">Owner</span></div>${(S.staff || []).map(u => `<div class="sumrow"><span>${esc(u.name)}</span><span class="sm mute">${u.perms.includes('Orders') ? 'Can sell' : 'No access'}</span></div>`).join('')}</div>
+  <div class="card"><h2>Payment methods</h2><p class="sm mute" style="margin:0">Cash, UPI and card. Card and UPI are simulated in this demo.</p></div></div></div>`)];
+}
+function posGrid() {
+  const P = posO(), q = P.q.trim().toLowerCase();
+  const ps = S.products.filter(p => p.status === 'active' && (P.cat === 'all' || p.type === P.cat) && (!q || (p.title + ' ' + p.sku + ' ' + p.type).toLowerCase().includes(q)));
+  return ps.map(p => { const st = stockOf(p); return `<button class="pos-tile" data-act="posadd" data-id="${p.id}" ${st ? '' : 'disabled'}>${art(p, 'pt')}<b>${esc(p.title)}</b><span class="sm"><span>${money(p.price)}</span><span class="mute">${st ? st + ' in stock' : 'Sold out'}</span></span></button>`; }).join('') || '<p class="mute" style="grid-column:1/-1;text-align:center;padding:32px">No products match.</p>';
+}
+function posTotals() { const P = posO(); return totals(P.items, P.code, 'free'); }
+function posCart() {
+  const P = posO(), T = posTotals(), n = P.items.reduce((a, i) => a + i.qty, 0);
+  if (P.step === 'done' && P.last) { const o = S.orders.find(x => x.no === P.last); return `<div class="pos-done"><div class="tyic">${ic('check', 28)}</div><h2>Payment complete</h2><p class="mute" style="margin:0">Order #${o.no} · ${POSM[o.pos.method]}</p>
+    <div class="pos-rc">${o.items.map(i => `<div class="sumrow"><span>${esc(i.title)}${i.variant ? ' · ' + esc(i.variant) : ''} × ${i.qty}</span><span>${money(i.price * i.qty)}</span></div>`).join('')}<div class="sumrow t"><span>Total</span><b>${money(o.total)}</b></div>${o.pos.method === 'cash' ? `<div class="sumrow"><span>Cash received</span><span>${money(o.pos.tendered)}</span></div><div class="sumrow"><span>Change</span><b>${money(o.pos.change)}</b></div>` : ''}</div>
+    <div class="row" style="justify-content:center"><button class="btn" data-act="slip" data-id="${o.no}">Print receipt</button><a class="btn" href="#order-${o.no}">View order</a></div><button class="btn dk pos-big" data-act="posnew">New sale</button></div>`; }
+  if (P.step === 'pay') {
+    const due = T.total, ten = +P.tendered || 0, chg = Math.max(0, ten - due), quick = [...new Set([due, Math.ceil(due / 100) * 100, Math.ceil(due / 500) * 500, Math.ceil(due / 2000) * 2000])];
+    const body = P.method === 'cash' ? `<div class="pos-quick">${quick.map(v => `<button class="btn" data-act="postender" data-id="${v}">${v === due ? 'Exact' : money(v)}</button>`).join('')}</div><label for="posten">Cash received</label><input id="posten" data-posten type="number" min="0" step="1" inputmode="decimal" value="${esc(P.tendered)}"><div class="sumrow t"><span>Change due</span><b id="poschg">${money(chg)}</b></div>`
+      : P.method === 'upi' ? `<div class="pos-qr" aria-label="Sample UPI code">${posQR(P.items.length + Math.round(due))}</div><p class="sm mute" style="text-align:center;margin:0">Ask the customer to scan with any UPI app. This code is a sample.</p>`
+      : `<div class="pos-card">${ic('card', 40)}<p style="margin:8px 0 0">Tap, insert or swipe a card on the reader</p><p class="sm mute" style="margin:4px 0 0">Card reader is simulated in this demo.</p></div>`;
+    const ok = P.method !== 'cash' || ten >= due;
+    return `<div class="pos-pay"><button class="btn sm ghost" data-act="posback">${ic('back', 14)}Back to cart</button><div class="pos-due"><span class="sm mute">Amount due</span><b>${money(due)}</b></div>
+    <div class="pos-meth" role="tablist">${Object.entries(POSM).map(([k, l]) => `<button role="tab" aria-selected="${P.method === k}" class="${P.method === k ? 'on' : ''}" data-act="posmeth" data-id="${k}">${ic(k === 'cash' ? 'cash' : k === 'upi' ? 'qr' : 'card', 18)}${l}</button>`).join('')}</div>
+    <div class="pos-pbody">${body}</div><button class="btn dk pos-big" data-act="poscomplete" ${ok ? '' : 'disabled'} id="posdone">${P.method === 'cash' ? 'Complete sale' : P.method === 'upi' ? 'Payment received' : 'Card approved'}</button></div>`;
+  }
+  return `${P.items.length ? `<button class="pos-mbar" data-act="posview">${ic('cart', 18)}View cart · ${n} item${n === 1 ? '' : 's'}<span>${money(T.total)}</span></button>` : ''}<div class="pos-cust"><select data-poscust aria-label="Customer"><option value="">Walk-in customer</option>${S.customers.map(c => `<option value="${c.id}" ${c.id === P.cid ? 'selected' : ''}>${esc(c.name)} · ${esc(c.phone)}</option>`).join('')}</select></div>
+  <div class="pos-lines">${P.items.map((i, k) => `<div class="pos-line">${art(i, 'th')}<div style="flex:1;min-width:0"><b>${esc(i.title)}</b>${i.variant ? `<div class="sm mute">${esc(i.variant)}</div>` : ''}<div class="sm mute">${money(i.price)}</div></div><div class="pos-qty"><button data-act="posqty" data-id="${k}|-1" aria-label="Decrease ${esc(i.title)}">${ic('minus', 14)}</button><span>${i.qty}</span><button data-act="posqty" data-id="${k}|1" aria-label="Increase ${esc(i.title)}">${ic('plus', 14)}</button></div><b class="pos-lt">${money(i.price * i.qty)}</b><button class="pos-x" data-act="posrm" data-id="${k}" aria-label="Remove ${esc(i.title)}">${ic('x', 14)}</button></div>`).join('') || `<div class="pos-empty">${ic('cart', 28)}<p>Tap products to add them to the cart.</p></div>`}</div>
+  <div class="pos-tot"><div class="row" style="flex-wrap:nowrap"><input id="poscode" placeholder="Discount code" value="${esc(P.code)}" aria-label="Discount code" style="text-transform:uppercase"><button class="btn" data-act="posdisc">${P.code ? 'Remove' : 'Apply'}</button></div>
+  <div class="sumrow"><span>Subtotal · ${n} item${n === 1 ? '' : 's'}</span><span>${money(T.sub)}</span></div>${T.disc ? `<div class="sumrow"><span>Discount · ${esc(T.code)}</span><span>−${money(T.disc)}</span></div>` : ''}<div class="sumrow"><span>GST ${S.settings.tax}%</span><span>${money(T.tax)}</span></div><div class="sumrow t"><span>Total</span><b>${money(T.total)}</b></div>
+  <button class="btn dk pos-big" data-act="poscharge" ${P.items.length ? '' : 'disabled'}>Charge ${money(T.total)}</button>${P.items.length ? '<button class="btn ghost sm" data-act="posclear" style="justify-self:center">Clear cart</button>' : ''}</div>`;
+}
+function posQR(seed) { let h = ''; for (let y = 0; y < 21; y++) for (let x = 0; x < 21; x++) { const f = (x < 7 && y < 7) || (x > 13 && y < 7) || (x < 7 && y > 13); const on = f ? ((x % 20 === 0 || x % 20 === 6 || x === 14 || y === 0 || y === 6 || y === 14 || y === 20) || ((x % 14 >= 2 && x % 14 <= 4) && (y % 14 >= 2 && y % 14 <= 4))) : hashN(seed * 997 + x * 31 + y * 7) > .52; if (on) h += `<rect x="${x}" y="${y}" width="1" height="1"/>`; } return `<svg viewBox="-1 -1 23 23" width="180" height="180" shape-rendering="crispEdges">${h}</svg>`; }
+function vPos() {
+  const P = posO(), cats = uniq(S.products.filter(p => p.status === 'active').map(p => p.type));
+  return [`<div class="pos"><header class="pos-tb"><a class="btn sm" href="#admin-pos">${ic('back', 14)}Exit</a><b>${esc(S.store.name)}</b><span class="sm" style="opacity:.7">${esc(posLoc())} · Register 1</span><div class="sp"></div><span class="sm" style="opacity:.7">${new Date().toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })}</span></header>
+  <div class="pos-body"><section class="pos-l"><label class="q pos-search">${ic('search', 16)}<input data-posq value="${esc(P.q)}" placeholder="Search products or SKU" aria-label="Search products"></label>
+  <div class="pos-chips">${[['all', 'All products'], ...cats.map(c => [c, c])].map(([k, l]) => `<button class="${P.cat === k ? 'on' : ''}" data-act="poscat" data-id="${esc(k)}">${esc(l)}</button>`).join('')}</div>
+  <div class="pos-grid" id="posgrid">${posGrid()}</div></section><aside class="pos-r" id="poscart" aria-label="Cart">${posCart()}</aside></div></div>`];
+}
+const posPaint = () => { const c = $('#poscart'); if (c) c.innerHTML = posCart(); else render(); };
+function posAdd(p, v) {
+  const P = posO(), st = v ? +v.stock : stockOf(p), name = v ? v.name : '', line = P.items.find(i => i.pid === p.id && i.variant === name), have = line ? line.qty : 0;
+  if (have + 1 > st) { toast(`Only ${st} in stock`); return; }
+  if (line) line.qty++; else P.items.push({ pid: p.id, title: p.title, kind: p.kind, color: p.color, img: p.img || '', variant: name, price: +(v && v.price) || p.price, qty: 1 });
+  P.step = 'cart'; posPaint();
+}
+Object.assign(ACT, {
+  poscat: k => { posO().cat = k; $('#posgrid').innerHTML = posGrid(); $$('.pos-chips button').forEach(b => b.classList.toggle('on', b.dataset.id === k)); },
+  posadd: id => { const p = prod(id); if (!p) return; if (p.variants.length) modal(`<h2>${esc(p.title)}</h2><p class="mute sm" style="margin:0">Choose ${esc((p.option || 'option').toLowerCase())}</p><div class="pos-vars">${p.variants.map(v => `<button class="btn" data-act="posvar" data-id="${p.id}|${esc(v.name)}" ${+v.stock ? '' : 'disabled'}><b>${esc(v.name)}</b><span class="sm mute">${+v.stock ? v.stock + ' left' : 'Sold out'}</span></button>`).join('')}</div>`); else posAdd(p); },
+  posvar: k => { const [id, n] = k.split('|'), p = prod(id); closeOv(); posAdd(p, p.variants.find(v => v.name === n)); },
+  posqty: k => { const [i, d] = k.split('|').map(Number), P = posO(), l = P.items[i]; if (!l) return; const p = prod(l.pid), v = p?.variants.find(x => x.name === l.variant), st = v ? +v.stock : stockOf(p);
+    if (d > 0 && l.qty + 1 > st) return toast(`Only ${st} in stock`); l.qty += d; if (l.qty < 1) P.items.splice(i, 1); posPaint(); },
+  posrm: i => { posO().items.splice(+i, 1); posPaint(); },
+  posclear: () => { const P = posO(); P.items = []; P.code = ''; posPaint(); },
+  posdisc: () => { const P = posO(); if (P.code) { P.code = ''; return posPaint(); } const c = ($('#poscode').value || '').trim().toUpperCase(); if (!c) return; const T = totals(P.items, c, 'free'); if (!T.code) { toast('That code isn’t valid for this cart'); return; } P.code = T.code; posPaint(); toast(`${T.code} applied`); },
+  poscharge: () => { const P = posO(); if (!P.items.length) return; P.step = 'pay'; P.tendered = ''; posPaint(); },
+  posback: () => { posO().step = 'cart'; posPaint(); },
+  posmeth: k => { posO().method = k; posPaint(); },
+  postender: v => { posO().tendered = String(v); posPaint(); },
+  poscomplete: () => {
+    const P = posO(), T = posTotals(), ten = P.method === 'cash' ? (+P.tendered || 0) : T.total; if (ten < T.total) return toast('Cash received is less than the total');
+    const no = nextNo(), now = Date.now(), items = P.items.map(i => ({ ...i }));
+    takeStock(items);
+    S.orders.push({ date: now, cid: P.cid, items, ...T, channel: 'Point of Sale', no, payment: 'paid', fulfill: 'fulfilled', ship: 'pickup', tracking: '', note: '', tags: [],
+      events: [{ t: now, m: `Order placed on Point of Sale at ${posLoc()}` }, { t: now + 1, m: `Payment of ${money(T.total)} received by ${POSM[P.method]}${P.method === 'cash' ? ` (change ${money(ten - T.total)})` : ''}` }],
+      pos: { method: P.method, tendered: ten, change: Math.round((ten - T.total) * 100) / 100 } });
+    save(); Object.assign(P, { items: [], code: '', cid: '', step: 'done', last: no, tendered: '' }); posPaint(); $('#posgrid').innerHTML = posGrid(); toast(`Sale #${no} complete`);
+  },
+  posview: () => $('#poscart')?.scrollIntoView({ behavior: 'smooth' }),
+  posnew: () => { const P = posO(); Object.assign(P, { step: 'cart', last: null, method: 'cash' }); posPaint(); }
+});
+function posInput(t) {
+  if ('posq' in t.dataset) { posO().q = t.value; $('#posgrid').innerHTML = posGrid(); return true; }
+  if ('posten' in t.dataset) { const P = posO(), due = posTotals().total; P.tendered = t.value; $('#poschg').textContent = money(Math.max(0, (+t.value || 0) - due)); $('#posdone').disabled = (+t.value || 0) < due; return true; }
+  return false;
+}
+
 /* ---------- events ---------- */
 document.addEventListener('click', e => {
   if (e.target.closest('input,select,textarea,label.tg')) return;
@@ -1574,6 +1664,7 @@ document.addEventListener('change', e => {
   if ('ddq' in t.dataset) { const it = ui.dd && ui.dd.items[+t.dataset.ddq]; if (it) it.qty = Math.max(1, Math.floor(+t.value || 1)); render(); return; }
   if ('ddship' in t.dataset) { ui.dd.ship = t.value; render(); return; }
   if ('dddue' in t.dataset) { ui.dd.due = t.checked; render(); return; }
+  if ('poscust' in t.dataset) { posO().cid = t.value; return; }
   if ('ddcust' in t.dataset) { ui.dd.cid = t.value; render(); return; }
   if (t.dataset.ch === 'tepage') { ui.tePage = t.value; ui.teSel = ''; render(); return; }
   if ((t.name === 'email' || t.name === 'name') && t.closest('[data-form=checkout]')) trackCheckout();
@@ -1600,6 +1691,7 @@ document.addEventListener('input', e => {
   if ('ddnote' in t.dataset) { if (ui.dd) ui.dd.note = t.value; return; }
   if (t.dataset.q === 'ord') { ui.ordQ = t.value; IX.ord.page = 0; ui.sel.clear(); $('#otbl').innerHTML = ordTable(); return; }
   if (t.dataset.q === 'prod') { ui.prodQ = t.value; IX.prod.page = 0; ui.sel.clear(); $('#ptbl').innerHTML = prodTable(); return; }
+  if (posInput(t)) return;
   if (t.dataset.q === 'cust') { ui.custQ = t.value; IX.cust.page = 0; $('#ctbl').innerHTML = custTable(); return; }
   if (t.closest('#mform')) { campLive(); return; }
   if (t.closest('#kform')) { mkLive(); return; }

@@ -270,7 +270,7 @@ function vLanding() {
     ['Grow', 1499, 'For a shop that ships every day', ['Everything in Starter', 'Unlimited products', 'Analytics and finance reports', 'Staff accounts (3)'], true],
     ['Scale', 4999, 'For brands on several channels', ['Everything in Grow', 'Wholesale catalogs', 'Priority support', 'Staff accounts (15)'], false]];
   return [`<div class="lp">
-  <header class="lphd band"><a class="logo" href="#home">${logo()}</a><nav><button data-act="jump" data-id="features">Features</button><button data-act="jump" data-id="pricing">Pricing</button><a href="#shop">Demo store</a></nav><div class="sp"></div><a class="login" href="#admin">Log in</a><a class="wpill sm" href="#signup">Start for free</a></header>
+  <header class="lphd band"><a class="logo" href="#home">${logo()}</a><nav aria-label="Site"><button data-act="jump" data-id="features">Features</button><button data-act="jump" data-id="pricing">Pricing</button><a href="#shop">Demo store</a></nav><div class="sp"></div><a class="login" href="#admin">Log in</a><a class="wpill sm" href="#signup">Start for free</a></header><main>
   <section class="band" style="padding-top:0"><div class="lhero">
     <div><h1>Open your shop tonight. Sell everywhere tomorrow.</h1>
     <p>Haat gives makers and small brands a storefront, checkout, orders, inventory and analytics in one place.</p>
@@ -287,7 +287,7 @@ function vLanding() {
   <div class="billtog" role="group" aria-label="Billing period"><button data-act="bill" data-id="month" class="${yr ? '' : 'on'}" aria-pressed="${!yr}">Pay monthly</button><button data-act="bill" data-id="year" class="${yr ? 'on' : ''}" aria-pressed="${yr}">Pay yearly <small>save 25%</small></button></div>
   <div class="pgrid">${plans.map(([n, a, d, f, hot]) => `<div class="plan ${hot ? 'hot' : ''}">${hot ? '<span class="tagl">Most popular</span>' : ''}<b class="pn">${n}</b><span class="pd">${d}</span><div class="amt">${inr(yr ? a * .75 : a)}<small> /month</small></div><span class="pd">${yr ? 'Billed yearly as ' + inr(a * .75 * 12) : 'Billed every month'}</span><ul>${f.map(x => `<li>${ic('check', 16)}${x}</li>`).join('')}</ul><a class="wpill ${hot ? '' : 'k'}" href="#signup" style="margin-top:auto">Start free trial</a></div>`).join('')}</div>
   <p class="pd" style="margin-top:16px">Plans and prices are part of this demo product.</p></div></section>
-  <footer class="band lpft"><a class="logo" href="#home">${logo()}</a><span>A demo commerce platform. No real payments are taken.</span><div class="sp"></div><a href="#admin">Admin</a><a href="#shop">Store</a><a href="#signup">Start for free</a></footer></div>`,
+  </main><footer class="band lpft"><a class="logo" href="#home">${logo()}</a><span>A demo commerce platform. No real payments are taken.</span><div class="sp"></div><a href="#admin">Admin</a><a href="#shop">Store</a><a href="#signup">Start for free</a></footer></div>`,
   () => scaleMock($('#mock'), $('#scaler'))];
 }
 
@@ -619,11 +619,11 @@ function sf(t, o = {}) {
   };
   const on = id => t.sections.find(s => s.id === id && s.on);
   const body = o.body ?? t.sections.filter(s => s.on && s.id !== 'announce').map(s => SEC[s.id]()).join('');
-  return `<div class="sf ${o.preview ? 'pv' : ''}" style="${st}">${on('announce') ? `<div class="ann">${esc(t.announcement)}</div>` : ''}
+  return `<div class="sf ${o.preview ? 'pv' : ''}" style="${st}">${on('announce') ? `<div class="ann" role="region" aria-label="Announcement">${esc(t.announcement)}</div>` : ''}
   <header class="sfh"><a class="sfname" href="#shop">${esc(S.store.name)}</a><nav><a href="#shop">Home</a><a href="#catalog" data-act="col" data-id="">Catalog</a>${pubPosts().length ? '<a href="#blog">Journal</a>' : ''}</nav><div class="sp"></div><button class="cartb" data-act="cart" aria-label="Cart, ${cartCount()} items">${ic('bag', 22)}${cartCount() ? `<b class="cc">${cartCount()}</b>` : ''}</button></header>
-  ${body}<footer class="sff"><div class="fcol"><b>${esc(S.store.name)}</b><span>${esc(S.settings.email)}</span></div><nav class="flinks" aria-label="Footer">${pubPages().map(p => `<a href="#info-${p.id}">${esc(p.title)}</a>`).join('')}${pubPosts().length ? '<a href="#blog">Journal</a>' : ''}</nav><div class="sp"></div><span class="cp">© ${new Date().getFullYear()} ${esc(S.store.name)} · Powered by Haat</span></footer></div>`;
+  ${o.preview ? '<div>' : '<main id="sfmain">'}${body}${o.preview ? '</div>' : '</main>'}<footer class="sff"><div class="fcol"><b>${esc(S.store.name)}</b><span>${esc(S.settings.email)}</span></div><nav class="flinks" aria-label="Footer">${pubPages().map(p => `<a href="#info-${p.id}">${esc(p.title)}</a>`).join('')}${pubPosts().length ? '<a href="#blog">Journal</a>' : ''}</nav><div class="sp"></div><span class="cp">© ${new Date().getFullYear()} ${esc(S.store.name)} · Powered by Haat</span></footer></div>`;
 }
-const back = () => `<a class="backpill" href="#admin">${ic('back', 16)}Admin</a>`;
+const back = () => `<nav aria-label="Admin"><a class="backpill" href="#admin">${ic('back', 16)}Admin</a></nav>`;
 function vShop() { return [sf(S.theme) + back()]; }
 function catalogBody() {
   const c = ui.col && S.collections.find(x => x.id === ui.col);
@@ -672,13 +672,13 @@ function sumHTML(ship) {
 }
 function ckShell(inner, aside) {
   return `<div class="cko" style="--f:'${esc(S.theme.font)}'"><header class="ckhd"><div class="in"><a class="nm" href="#shop">${esc(S.store.name)}</a><a href="#catalog" aria-label="Back to the store">${ic('bag', 22)}</a></div></header>
-  <div class="ckb"><div class="ckl">${inner}</div><div class="ckr"><details class="ckd" open><summary><span>${ic('cart', 16)}Order summary</span>${ic('down', 16)}</summary><div id="csum">${aside}</div></details></div></div></div>`;
+  <main class="ckb"><div class="ckl">${inner}</div><div class="ckr"><details class="ckd" open><summary><span>${ic('cart', 16)}Order summary</span>${ic('down', 16)}</summary><div id="csum">${aside}</div></details></div></main></div>`;
 }
 const fl = (n, l, ty = 'text', ac = '', extra = '') => `<div class="fl"><input id="co-${n}" name="${n}" type="${ty}" autocomplete="${ac}" placeholder=" " ${extra} value="${esc((ui.co || {})[n] || '')}"><label for="co-${n}">${l}</label></div>`;
 function vCheckout() {
-  if (!cartLines().length) return [sf(S.theme, { body: `<section class="sec"><h2>Your cart is empty</h2><a class="sbtn" href="#catalog">Continue shopping</a></section>` }) + back()];
+  if (!cartLines().length) return [sf(S.theme, { body: `<section class="sec"><h1 style="font-size:1.5em">Your cart is empty</h1><a class="sbtn" href="#catalog">Continue shopping</a></section>` }) + back()];
   const st = S.settings, ship = ui.ship || 'standard', T = totals(cartLines(), ui.code, 'standard'), card = st.payments, cod = st.cod;
-  return [ckShell(`<form data-form="checkout" novalidate><h2>Contact</h2>${fl('email', 'Email', 'email', 'email')}
+  return [ckShell(`<form data-form="checkout" novalidate><h1 class="sro">Checkout</h1><h2>Contact</h2>${fl('email', 'Email', 'email', 'email')}
   <label class="tg"><input type="checkbox" name="news" checked>Email me with news and offers</label>
   <h2>Delivery</h2><div class="fl"><select id="co-country" name="country"><option>India</option></select><label for="co-country">Country/Region</label></div>
   ${fl('name', 'Full name', 'text', 'name')}${fl('address', 'Address', 'text', 'street-address')}<div class="grid2">${fl('city', 'City', 'text', 'address-level2')}${fl('pin', 'PIN code', 'text', 'postal-code', 'inputmode="numeric" maxlength="6"')}</div>${fl('phone', 'Phone', 'tel', 'tel', 'inputmode="numeric"')}
@@ -1333,7 +1333,7 @@ function tagsCard(form, id, tags = []) {
 function riskCard(o) {
   const med = (o.payment === 'pending' && o.total > 2500) || hashN(o.no) < .08, lvl = med ? 2 : 1;
   const checks = [[o.payment !== 'pending', o.payment === 'pending' ? 'Payment has not been captured yet' : 'Payment was captured successfully'], [true, 'Shipping address matches the customer’s city'], [!med || o.payment !== 'pending', med ? 'Order value is higher than this customer usually spends' : 'Order placed from an Indian network']];
-  return `<div class="card"><h2>Order risk</h2><div class="risk" aria-label="${med ? 'Medium' : 'Low'} risk">${[1, 2, 3].map(i => `<i class="${i <= lvl ? (med ? 'm' : 'l') : ''}"></i>`).join('')}</div><div class="row" style="justify-content:space-between;margin:6px 0 10px"><span class="sm mute">Low</span><span class="sm mute">Medium</span><span class="sm mute">High</span></div>
+  return `<div class="card"><h2>Order risk</h2><div class="risk" role="img" aria-label="${med ? 'Medium' : 'Low'} risk">${[1, 2, 3].map(i => `<i class="${i <= lvl ? (med ? 'm' : 'l') : ''}"></i>`).join('')}</div><div class="row" style="justify-content:space-between;margin:6px 0 10px"><span class="sm mute">Low</span><span class="sm mute">Medium</span><span class="sm mute">High</span></div>
   <p class="sm" style="margin:0 0 8px"><b>${med ? 'Medium risk.' : 'Low risk of fraud.'}</b> ${med ? 'Check the address and contact the customer before fulfilling.' : 'Fulfill the order as normal.'}</p>${checks.map(([ok, t]) => `<div class="sm rchk ${ok ? 'ok' : 'no'}">${ic(ok ? 'check' : 'x', 14)}${t}</div>`).join('')}</div>`;
 }
 function convCard(o) {
@@ -1408,7 +1408,7 @@ function vSet(sec) {
   if (!SETS.some(s => s[0] === sec) || sec === 'markets') return vSet('general');
   const P = {
     general: () => ['General', `<form id="xf" data-form="xgeneral" class="setcards" novalidate><section class="card"><h2>Store details</h2><div class="grid2"><div><label for="s1">Store name</label><input id="s1" name="name" value="${esc(S.store.name)}" maxlength="40" required></div><div><label for="s2">Store email</label><input id="s2" name="email" type="email" value="${esc(st.email)}"></div></div></section>
-      <section class="card"><h2>Store defaults</h2><div class="grid2"><div><label for="s3">Store currency</label><select id="s3" name="cur">${[['₹', 'Indian rupee (INR ₹)'], ['$', 'US dollar (USD $)'], ['€', 'Euro (EUR €)'], ['£', 'British pound (GBP £)']].map(([c, l]) => `<option value="${c}" ${c === st.cur ? 'selected' : ''}>${l}</option>`).join('')}</select></div><div><label>Time zone</label><input value="(GMT+05:30) India Standard Time" disabled></div><div><label>Unit system</label><input value="Metric system (kg, cm)" disabled></div><div><label>Order ID format</label><input value="#1001, #1002, #1003 …" disabled></div></div></section>
+      <section class="card"><h2>Store defaults</h2><div class="grid2"><div><label for="s3">Store currency</label><select id="s3" name="cur">${[['₹', 'Indian rupee (INR ₹)'], ['$', 'US dollar (USD $)'], ['€', 'Euro (EUR €)'], ['£', 'British pound (GBP £)']].map(([c, l]) => `<option value="${c}" ${c === st.cur ? 'selected' : ''}>${l}</option>`).join('')}</select></div><div><label for="s-tz">Time zone</label><input id="s-tz" value="(GMT+05:30) India Standard Time" disabled></div><div><label for="s-unit">Unit system</label><input id="s-unit" value="Metric system (kg, cm)" disabled></div><div><label for="s-ordid">Order ID format</label><input id="s-ordid" value="#1001, #1002, #1003 …" disabled></div></div></section>
       <section class="card"><h2>Store address</h2>${(() => { const l = S.locs.find(x => x.def) || S.locs[0]; return l ? `<p style="margin:0">${esc(l.name)}<br>${esc(l.address)}<br>${esc(l.city)} ${esc(l.pin)}, India</p><p class="sm mute" style="margin:8px 0 0">This is your default location. <a class="lnk" href="#settings-locations">Manage locations</a></p>` : '<p class="mute">No address yet.</p>'; })()}</section></form>`, saveBtn('xf')],
     plan: () => { const p = planOf(), next = C.planStart + Math.ceil((Date.now() - C.planStart) / (C.cycle === 'year' ? 365 : 30) / DAY) * (C.cycle === 'year' ? 365 : 30) * DAY;
       return ['Plan', `<div class="card"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><div class="sm mute">Plan details</div><h2 style="font-size:20px;margin:4px 0">${p[1]}</h2><p class="mute" style="margin:0">${money(planPrice(p, C.cycle))}/month, billed ${C.cycle === 'year' ? 'yearly' : 'monthly'}</p></div><button class="btn dk" data-act="chplan">Change plan</button></div>
@@ -1609,8 +1609,8 @@ function posCart() {
 function posQR(seed) { let h = ''; for (let y = 0; y < 21; y++) for (let x = 0; x < 21; x++) { const f = (x < 7 && y < 7) || (x > 13 && y < 7) || (x < 7 && y > 13); const on = f ? ((x % 20 === 0 || x % 20 === 6 || x === 14 || y === 0 || y === 6 || y === 14 || y === 20) || ((x % 14 >= 2 && x % 14 <= 4) && (y % 14 >= 2 && y % 14 <= 4))) : hashN(seed * 997 + x * 31 + y * 7) > .52; if (on) h += `<rect x="${x}" y="${y}" width="1" height="1"/>`; } return `<svg viewBox="-1 -1 23 23" width="180" height="180" shape-rendering="crispEdges">${h}</svg>`; }
 function vPos() {
   const P = posO(), cats = uniq(S.products.filter(p => p.status === 'active').map(p => p.type));
-  return [`<div class="pos"><header class="pos-tb"><a class="btn sm" href="#admin-pos">${ic('back', 14)}Exit</a><b>${esc(S.store.name)}</b><span class="sm" style="opacity:.7">${esc(posLoc())} · Register 1</span><div class="sp"></div><span class="sm" style="opacity:.7">${new Date().toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })}</span></header>
-  <div class="pos-body"><section class="pos-l"><label class="q pos-search">${ic('search', 16)}<input data-posq value="${esc(P.q)}" placeholder="Search products or SKU" aria-label="Search products"></label>
+  return [`<div class="pos"><header class="pos-tb"><h1 class="sro">Point of Sale</h1><a class="btn sm" href="#admin-pos">${ic('back', 14)}Exit</a><b>${esc(S.store.name)}</b><span class="sm" style="opacity:.7">${esc(posLoc())} · Register 1</span><div class="sp"></div><span class="sm" style="opacity:.7">${new Date().toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })}</span></header>
+  <div class="pos-body" role="main"><section class="pos-l"><label class="q pos-search">${ic('search', 16)}<input data-posq value="${esc(P.q)}" placeholder="Search products or SKU" aria-label="Search products"></label>
   <div class="pos-chips">${[['all', 'All products'], ...cats.map(c => [c, c])].map(([k, l]) => `<button class="${P.cat === k ? 'on' : ''}" data-act="poscat" data-id="${esc(k)}">${esc(l)}</button>`).join('')}</div>
   <div class="pos-grid" id="posgrid">${posGrid()}</div></section><aside class="pos-r" id="poscart" aria-label="Cart">${posCart()}</aside></div></div>`];
 }

@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Runs every Haat check. Needs the site served on :8765 (cd haat && python3 -m http.server 8765).
+# Usage: bash haat-tests/run-all.sh [output-dir]   (screenshots and logs go to the output dir)
+set -u
+cd "$(dirname "$0")"
+OUT="${1:-/tmp/haat-test-out}"; mkdir -p "$OUT"/{shots,mob,ui}
+curl -s -o /dev/null http://localhost:8765/app.html || { (cd ../haat && python3 -m http.server 8765 >/dev/null 2>&1 &); sleep 1; }
+run() { echo "== $1"; shift; timeout 590 "$@" > "$OUT/$(basename "$2" .js).log" 2>&1; echo "exit $?"; grep -E '"errs"|XSS HITS|PAGE ERRORS|hits|cspViolations' "$OUT/$(basename "$2" .js).log" | head -6; }
+run "web suite"         node test.js "$OUT"
+run "app flows (old)"   node mob.js "$OUT"
+run "web/app sync"      node mob2.js "$OUT"
+run "app flows (new)"   node flows.js
+run "xss fuzz control"  node fuzzctl.js
+run "xss fuzz"          node fuzz.js
+run "url fuzz"          node urlfuzz.js
+[ -d ../haat-android/app/assets ] && run "apk csp" node csp.js
+echo "== button crawler (lists dead or erroring buttons; links that open the web admin are expected)"
+timeout 590 node crawl.js "$OUT" home,orders,order/1086,order/1050,fulfil/1086,refund/1050,neworder,drafts,draft/D1,checkouts,products,product/p2,product/new,inventory,menu,customers,customer/c1,analytics,live,discounts > "$OUT/crawl.log" 2>&1
+grep -E "ERROR" "$OUT/crawl.log" || echo "no button errors"
+echo "logs in $OUT"

@@ -21,7 +21,7 @@ const RK = 'haat-app-alerts-read';
 const readSet = () => { try { return new Set(JSON.parse(localStorage.getItem(RK) || '[]')); } catch (e) { return new Set(); } };
 const markRead = ms => { const r = readSet(); ms.forEach(m => r.add(m)); try { localStorage.setItem(RK, JSON.stringify([...r].slice(-200))); } catch (e) {} };
 const unread = () => { const r = readSet(); return H.alertsList().filter(a => !r.has(a[1])); };
-function toast(m) { mtoast.innerHTML = `<span class="ok">${ic('check', 13, 2.6)}</span>${esc(m)}`; mtoast.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => mtoast.classList.remove('on'), 2200); }
+function toast(m) { if (window.Android && window.Android.tick) window.Android.tick(); mtoast.innerHTML = `<span class="ok">${ic('check', 13, 2.6)}</span>${esc(m)}`; mtoast.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => mtoast.classList.remove('on'), 2200); }
 function save(m) { H.save(); if (m) toast(m); }
 const thumb = (p, cls = '') => `<span class="th ${cls}">${H.art(p)}</span>`;
 const payBd = o => o.cancelled ? '<span class="bd">Cancelled</span>' : o.voided ? '<span class="bd">Voided</span>' : o.payment === 'paid' ? (o.refundedAmt ? '<span class="bd">Partially refunded</span>' : '<span class="bd">Paid</span>') : o.payment === 'refunded' ? '<span class="bd">Refunded</span>' : '<span class="bd or">Payment pending</span>';
@@ -101,11 +101,12 @@ function ordRows() {
     .filter(o => !q || ('#' + o.no + ' ' + custName(o.cid) + ' ' + o.channel).toLowerCase().includes(q)).sort((a, b) => dir * OSORT[u.ordSort][1](a, b));
 }
 function ordList() {
-  const rows = ordRows().slice(0, 60); let last = '';
+  const all = ordRows(), rows = all.slice(0, u.ordLim || 50); let last = '';
   if (!rows.length) return `<div class="empty">${ic('inbox', 28)}<b>No orders found</b>Try another tab, search or filter.</div>`;
   const byDate = u.ordSort === 'date';
   return rows.map(o => { const g = dayLabel(o.date), hd = byDate && g !== last ? `<div class="grp">${g}</div>` : ''; last = g;
-    return `${hd}<a class="li" href="#/order/${o.no}"><div class="t"><b>#${o.no}</b><span>${money(o.total)}</span></div><div class="m">${esc(custName(o.cid))} • ${plural(H.itemsCount(o), 'item')} • ${byDate ? tm(o.date) : dayLabel(o.date)}</div><div class="bs">${fulBd(o)}${payBd(o)}</div><div class="s">${shipLbl(o)}</div></a>`; }).join('');
+    return `${hd}<a class="li" href="#/order/${o.no}"><div class="t"><b>#${o.no}</b><span>${money(o.total)}</span></div><div class="m">${esc(custName(o.cid))} • ${plural(H.itemsCount(o), 'item')} • ${byDate ? tm(o.date) : dayLabel(o.date)}</div><div class="bs">${fulBd(o)}${payBd(o)}</div><div class="s">${shipLbl(o)}</div></a>`; }).join('')
+    + (all.length > rows.length ? `<div class="more"><button class="big wh" data-a="ordmoreload">Show more orders <span style="color:var(--mute);font-weight:500">· ${all.length - rows.length} more</span></button></div>` : `<p class="hint" style="text-align:center">${plural(all.length, 'order')}</p>`);
 }
 function vOrders() {
   return tabPage('orders', 'Orders', plusBtn('neworder', 'Create order') + moreBtn('ordmore'), `<div class="tools"><label class="srch">${ic('search', 18)}<input data-in="ordQ" value="${esc(u.ordQ)}" placeholder="Search" aria-label="Search orders"></label>${toolBtns('ordsort', u.ordSort !== 'date' || !u.ordDesc, 'ordfilt', u.ordF)}</div>
@@ -165,7 +166,7 @@ function vOrder(no) {
     ${o.refundedAmt && o.payment === 'paid' ? `<div class="kv"><span>Paid</span><span>${money(o.total)}</span></div><div class="kv"><span>Refunded</span><span>−${money(o.refundedAmt)}</span></div><div class="kv tot"><span>Net payment</span><span>${money(o.total - o.refundedAmt)}</span></div>` : `<div class="kv"><span>${o.payment === 'pending' ? 'Balance due' : o.payment === 'refunded' ? 'Refunded' : 'Paid'}</span><span>${money(o.total)}</span></div>`}
     ${o.payment === 'pending' && !o.cancelled ? `<button class="big" data-a="markpaid" data-id="${o.no}" style="margin-top:10px">Mark as paid</button>` : ''}${o.payment === 'paid' && !o.cancelled ? `<a class="big wh" href="#/refund/${o.no}" style="margin-top:10px">Refund</a>` : ''}</div>
   <div class="sec">${(o.tags || []).length ? `<h2>Tags<span class="sp"></span><button class="lnk" data-a="tags" data-id="${o.no}">Edit</button></h2><div class="tags">${o.tags.map(t => `<span class="bd">${esc(t)}</span>`).join('')}</div>` : `<button class="row" data-a="tags" data-id="${o.no}" style="padding:2px 0 12px">${ic('hash', 20)}<span class="x">Add tags</span>${ic('chev', 18)}</button>`}
-    <div class="lbl" style="margin-top:14px">Order risk</div><div class="risk"><i class="on"></i><i class="${risk ? 'on' : ''}"></i><i></i></div><div class="kv" style="font-size:12px;color:var(--mute)"><span>Low</span><span>${risk ? 'Medium' : 'Low'} risk</span><span>High</span></div></div>
+    <div class="lbl" style="margin-top:14px;display:flex;justify-content:space-between;align-items:center">Order risk<button class="lnkb" data-a="risk" data-id="${o.no}" style="font-size:13px">View details</button></div><div class="risk ${risk ? 'med' : ''}" role="img" aria-label="${risk ? 'Medium' : 'Low'} risk"><i class="on"></i><i class="${risk ? 'on' : ''}"></i><i></i></div><div class="kv" style="font-size:12px;color:var(--mute)"><span>Low</span><span>${risk ? 'Medium' : 'Low'} risk</span><span>High</span></div></div>
   <div class="sec"><h2>Timeline</h2><form class="cmt" data-f="comment" data-id="${o.no}"><input name="m" placeholder="Leave a comment" aria-label="Comment" autocomplete="off"><button class="pb dk">Post</button></form>
     <p style="font-size:12px;color:var(--mute);margin:6px 0 10px">Only you and other staff can see comments</p>
     <div class="tl">${[...o.events].sort((a, b) => b.t - a.t).map(e => `<div>${esc(e.m)}<small>${H.fdate(e.t)}</small></div>`).join('')}</div></div>`);
@@ -380,7 +381,8 @@ const A = {
   close: () => closeSheet(),
   cfok: () => { const f = u.cfn; closeSheet(); f && f(); },
   drop: () => { u.drop = !u.drop; draw(); },
-  tab: id => { u.ordTab = id; if (cur().r === 'orders') draw(); },
+  tab: id => { u.ordTab = id; u.ordLim = 50; if (cur().r === 'orders') draw(); },
+  ordmoreload: () => { u.ordLim = (u.ordLim || 50) + 50; $('#olist').innerHTML = ordList(); },
   ptab: id => { u.prodTab = id; draw(); },
   dtab: id => { u.dTab = id; draw(); },
   metric: id => { u.metric = id; draw(); },
@@ -389,7 +391,7 @@ const A = {
   ordsort: () => sortSheet(OSORT, u.ordSort, u.ordDesc, 'setsort'),
   setsort: k => { if (u.ordSort === k) u.ordDesc = !u.ordDesc; else { u.ordSort = k; u.ordDesc = k !== 'cust'; } draw(); A.ordsort(); },
   ordfilt: () => filterSheet(OFILT, u.ordF, 'setof', () => plural(ordRows().length, 'order')),
-  setof: id => { setF(u.ordF, id); draw(); A.ordfilt(); },
+  setof: id => { setF(u.ordF, id); u.ordLim = 50; draw(); A.ordfilt(); },
   unof: k => { u.ordF[k] = ''; draw(); },
   prodsort: () => sortSheet(PSORT, u.prodSort, u.prodDesc, 'setpsort'),
   setpsort: k => { if (u.prodSort === k) u.prodDesc = !u.prodDesc; else { u.prodSort = k; u.prodDesc = k === 'created' || k === 'stock'; } draw(); A.prodsort(); },
@@ -419,6 +421,9 @@ const A = {
     S().discounts.push({ code, type: fd.type, value, min: +fd.min || 0, active: true }); save('Discount created'); go('discounts'); }, 'Create'),
   disc: code => { const d = S().discounts.find(x => x.code === code); openSheet(sheetHead(esc(d.code)) + `<div class="pb2"><p style="margin:4px 0 12px;color:var(--mute)">${discTxt(d)}</p><div class="tgrow"><span>Active</span><label class="tog"><input type="checkbox" data-dact="${esc(d.code)}" ${d.active ? 'checked' : ''} aria-label="Active"><i></i></label></div><button class="big wh" data-a="copy" data-id="${esc(d.code)}">${ic('copy', 18)}Copy code</button></div>`); },
   copy: t => copy(t, 'Copied'),
+  risk: no => { const o = S().orders.find(x => x.no === +no), c = H.cust(o.cid), st = c ? H.custStats(c) : { n: 0 }, avg = S().orders.reduce((a, x) => a + x.total, 0) / Math.max(1, S().orders.length);
+    const ck = [[true, 'Payment was processed by Haat', o.payment === 'pending' ? 'Payment has not been captured yet' : 'Card or UPI details matched the bank records'], [!!c && !!c.address, 'Billing and shipping address match', c ? esc(c.city) + ', India' : 'No address on the order'], [o.total <= 3000, o.total > 3000 ? 'Order value is higher than usual' : 'Order value is typical', money(o.total) + ' against an average of ' + money(Math.round(avg))], [st.n > 1, st.n > 1 ? 'Returning customer' : 'First order from this customer', plural(st.n, 'order') + ' so far']];
+    openSheet(sheetHead('Order risk') + `<div class="pb2"><div class="risk ${o.total > 3000 ? 'med' : ''}" style="margin:4px 0 6px"><i class="on"></i><i class="${o.total > 3000 ? 'on' : ''}"></i><i></i></div><p style="margin:0 0 10px;font-weight:600">${o.total > 3000 ? 'Medium' : 'Low'} risk of fraud</p>${ck.map(([ok, t, d]) => `<div class="rk"><span class="rki ${ok ? 'ok' : 'warn'}">${ok ? ic('check', 14, 2.6) : '!'}</span><span><b>${t}</b><small>${d}</small></span></div>`).join('')}<p class="hint" style="padding:12px 0 0">${o.total > 3000 ? 'Check the order details before you ship it.' : 'You can fulfil this order as usual.'}</p></div>`); },
   print: () => { const r = cur(); window.open('index.html#order-' + r.id, '_blank', 'noopener'); },
   ocust: no => { const o = S().orders.find(x => x.no === +no), c = H.cust(o.cid); openSheet(`<div class="pb2"><div class="acts"><h3>${esc(c.name)}</h3><a href="#/customer/${c.id}" data-a="close">${ic('user', 20)}View customer</a><button data-a="copy" data-id="${esc(c.email)}">${ic('mail', 20)}Copy email</button><button data-a="copy" data-id="${esc(c.phone)}">${ic('call', 20)}Copy phone number</button><button data-a="copy" data-id="${esc(c.name + ', ' + (c.address || '') + ', ' + c.city)}">${ic('clip', 20)}Copy shipping address</button></div></div>`); },
   fulmore: no => { const o = S().orders.find(x => x.no === +no); openSheet(`<div class="pb2"><div class="acts"><h3>Fulfillment</h3>
@@ -556,7 +561,7 @@ phone.addEventListener('submit', e => {
 });
 phone.addEventListener('input', e => {
   const t = e.target, k = t.dataset.in;
-  if (k === 'ordQ') { u.ordQ = t.value; $('#olist').innerHTML = ordList(); }
+  if (k === 'ordQ') { u.ordQ = t.value; u.ordLim = 50; $('#olist').innerHTML = ordList(); }
   else if (k === 'prodQ' || k === 'custQ' || k === 'invQ') { u[k] = t.value; const pos = t.selectionStart; draw(); const n = $(`[data-in="${k}"]`); n.focus(); n.setSelectionRange(pos, pos); }
   else if (k === 'sq') { u.sq = t.value; $('#sres').innerHTML = searchSheet(); }
   else if (k === 'pq') { u.pq = t.value; $('#pkl').innerHTML = pickList(); }

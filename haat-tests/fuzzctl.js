@@ -1,0 +1,10 @@
+const { chromium } = require('playwright');
+const PAY = `"'></textarea></title></style><img src=x onerror=__xss(this)><svg onload=__xss(this)>`;
+(async () => { const b = await chromium.launch(); const ctx = await b.newContext(); await ctx.addInitScript(() => { window.__xss = () => (window.__hits = (window.__hits || 0) + 1); });
+  const p = await ctx.newPage(); await p.goto('http://localhost:8765/app.html#/home'); await p.waitForTimeout(400); await p.goto('http://localhost:8765/index.html#admin-customers'); await p.waitForTimeout(400);
+  await p.evaluate(P => { const s = JSON.parse(localStorage.getItem('haat-demo-v2')); s.customers[0].name += P; s.customers[0].note = 'n' + P; localStorage.setItem('haat-demo-v2', JSON.stringify(s)); }, PAY);
+  await p.reload(); await p.waitForTimeout(500);
+  const shown = await p.evaluate(() => document.body.innerText.includes('<img src=x onerror'));
+  const before = await p.evaluate(() => window.__hits || 0);
+  await p.evaluate(P => document.body.insertAdjacentHTML('beforeend', P), PAY); await p.waitForTimeout(300);
+  console.log({ payloadShownAsText: shown, hitsFromApp: before, hitsFromPlantedSink: await p.evaluate(() => window.__hits || 0) }); await b.close(); })();

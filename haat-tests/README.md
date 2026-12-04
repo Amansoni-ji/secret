@@ -1,0 +1,20 @@
+# Haat checks
+
+Browser tests for the website (`haat/index.html`), the phone app (`haat/app.html`) and the Android build.
+They use Playwright with the preinstalled Chromium and expect the site on `http://localhost:8765`.
+
+    cd haat && python3 -m http.server 8765 &
+    bash haat-tests/run-all.sh /tmp/haat-out
+
+| Script | What it checks |
+|---|---|
+| test.js | Website end to end: admin, storefront, checkout, point of sale, settings (`"errs": []` = pass) |
+| mob.js | Phone app main flows: fulfil, new order, product edit, search |
+| mob2.js | Web and app share one store in the same browser |
+| flows.js | App filters, sort, refunds, drafts, checkouts, alerts, live view, swipe to close |
+| crawl.js | Taps every button on every app screen and lists dead or erroring ones |
+| fuzz.js / fuzzctl.js | Puts script payloads in every stored text field and opens every page; must report 0 hits. fuzzctl proves the detector works |
+| urlfuzz.js | Payloads in URL ids on web and app |
+| csp.js | Runs the APK's bundled files under the APK's security policy, offline (build the APK first) |
+
+Android: `bash haat-android/build.sh` needs `apt-get install apksigner zipalign android-sdk-platform-23 dalvik-exchange`.

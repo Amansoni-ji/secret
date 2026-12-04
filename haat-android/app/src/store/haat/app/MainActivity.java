@@ -117,6 +117,12 @@ public class MainActivity extends Activity {
   }
 
   class Bridge {
+    /* A short system haptic when an action completes; it follows the phone's touch-feedback setting and needs no permission. */
+    @JavascriptInterface public void tick() {
+      runOnUiThread(new Runnable() { @Override public void run() {
+        web.performHapticFeedback(android.os.Build.VERSION.SDK_INT >= 30 ? 16 /* CONFIRM */ : android.view.HapticFeedbackConstants.VIRTUAL_KEY);
+      } });
+    }
     @JavascriptInterface public void copy(String text) {
       if (text == null || text.length() > 100000) return;
       ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);

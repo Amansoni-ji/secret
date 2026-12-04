@@ -217,7 +217,7 @@ function confirmBox(title, text, ok, fn) {
   ui.confirm = fn;
   modal(`<h2>${esc(title)}</h2><p class="mute" style="margin:0">${esc(text)}</p><div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Cancel</button><button class="btn ${/^(Delete|Refund|Reset)/.test(ok) ? 'crit' : 'acc'}" data-act="confirm-ok">${esc(ok)}</button></div>`);
 }
-const payPill = o => o.voided ? '<span class="pill full">Voided</span>' : o.payment === 'paid' ? '<span class="pill full">Paid</span>' : o.payment === 'pending' ? '<span class="pill ora half">Payment pending</span>' : '<span class="pill full">Refunded</span>';
+const payPill = o => o.voided ? '<span class="pill full">Voided</span>' : o.payment === 'paid' ? (o.refundedAmt ? '<span class="pill full">Partially refunded</span>' : '<span class="pill full">Paid</span>') : o.payment === 'pending' ? '<span class="pill ora half">Payment pending</span>' : '<span class="pill full">Refunded</span>';
 const fulPill = o => o.fulfill === 'fulfilled' ? '<span class="pill full">Fulfilled</span>' : '<span class="pill warn ring">Unfulfilled</span>';
 const stockOf = p => p.variants.length ? p.variants.reduce((a, v) => a + (+v.stock || 0), 0) : +p.stock || 0;
 

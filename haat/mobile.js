@@ -10,17 +10,21 @@ const MI = { chev: 'M9 6l6 6-6 6', chevd: 'M6 9l6 6 6-6', chevu: 'M6 15l6-6 6 6'
   hash: 'M5 9h14M5 15h14M10 4L8 20M16 4l-2 16', live: 'M12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM8.5 15.5a5 5 0 0 1 0-7M15.5 8.5a5 5 0 0 1 0 7M5.6 18.4a9 9 0 0 1 0-12.8M18.4 5.6a9 9 0 0 1 0 12.8',
   inv: 'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10', disc: 'M6.5 4a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM17.5 15a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM19 5L5 19', chart: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
   inbox: 'M3 13l3-8h12l3 8v6H3zM3 13h5l1 3h6l1-3h5', web: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18', reset: 'M4 4v6h6M20 20v-6h-6M5 15a8 8 0 0 0 14 3M19 9A8 8 0 0 0 5 6',
-  scan: 'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M7 12h10', regi: 'M3 4h18v12H3zM8 20h8M12 16v4M7 8h4M7 11h7', sort: 'M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4', sum: 'M4 6h16M4 12h10M4 18h6' };
+  scan: 'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M7 12h10', regi: 'M3 4h18v12H3zM8 20h8M12 16v4M7 8h4M7 11h7', sort: 'M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4', sum: 'M4 6h16M4 12h10M4 18h6', arr: 'M12 5v14M6 13l6 6 6-6', arru: 'M12 19V5M6 11l6-6 6 6', trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13', undo: 'M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3', link: 'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1', pin: 'M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z' };
 const ic = (n, s = 20, w) => MI[n] ? `<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w || (n === 'dots' ? 3.2 : 1.8)}" stroke-linecap="round" stroke-linejoin="round"><path d="${MI[n]}"/></svg>` : H.ic(n, s);
-const u = { ordTab: 'all', ordQ: '', ordSort: 'new', prodTab: 'all', prodQ: '', custQ: '', range: 30, metric: 'sales', drop: false, pd: null, no: null, pick: null, sq: '' };
+const u = { ordTab: 'all', ordQ: '', ordSort: 'date', ordDesc: true, ordF: { pay: '', ful: '', ch: '' }, prodSort: 'created', prodDesc: true, prodF: { type: '', stock: '', vendor: '' }, custSort: 'spent', custDesc: true, prodTab: 'all', prodQ: '', custQ: '', range: 30, metric: 'sales', drop: false, pd: null, no: null, pick: null, sq: '' };
 const tm = H.tm, plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
-const sub = { orders: ['orders', 'drafts', 'checkouts'], products: ['products', 'inventory'], menu: ['menu', 'customers', 'analytics', 'discounts'] };
+const sub = { orders: ['orders', 'drafts', 'checkouts'], products: ['products', 'inventory'], analytics: ['analytics', 'live'], menu: ['menu', 'customers', 'analytics', 'discounts'] };
 
 /* ---------- small pieces ---------- */
+const RK = 'haat-app-alerts-read';
+const readSet = () => { try { return new Set(JSON.parse(localStorage.getItem(RK) || '[]')); } catch (e) { return new Set(); } };
+const markRead = ms => { const r = readSet(); ms.forEach(m => r.add(m)); try { localStorage.setItem(RK, JSON.stringify([...r].slice(-200))); } catch (e) {} };
+const unread = () => { const r = readSet(); return H.alertsList().filter(a => !r.has(a[1])); };
 function toast(m) { mtoast.innerHTML = `<span class="ok">${ic('check', 13, 2.6)}</span>${esc(m)}`; mtoast.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => mtoast.classList.remove('on'), 2200); }
 function save(m) { H.save(); if (m) toast(m); }
 const thumb = (p, cls = '') => `<span class="th ${cls}">${H.art(p)}</span>`;
-const payBd = o => o.cancelled ? '<span class="bd">Cancelled</span>' : o.voided ? '<span class="bd">Voided</span>' : o.payment === 'paid' ? '<span class="bd">Paid</span>' : o.payment === 'refunded' ? '<span class="bd">Refunded</span>' : '<span class="bd or">Payment pending</span>';
+const payBd = o => o.cancelled ? '<span class="bd">Cancelled</span>' : o.voided ? '<span class="bd">Voided</span>' : o.payment === 'paid' ? (o.refundedAmt ? '<span class="bd">Partially refunded</span>' : '<span class="bd">Paid</span>') : o.payment === 'refunded' ? '<span class="bd">Refunded</span>' : '<span class="bd or">Payment pending</span>';
 const fulBd = o => o.cancelled ? '' : o.fulfill === 'fulfilled' ? '<span class="bd">Fulfilled</span>' : '<span class="bd y">Unfulfilled</span>';
 const shipLbl = o => o.ship === 'pickup' ? 'Picked up in store' : o.ship === 'express' ? 'Express shipping' : 'Shipping';
 const custName = id => H.cust(id)?.name || 'Guest';
@@ -49,15 +53,15 @@ function chartBlock(cur, prev, key, fmt) {
 /* ---------- shells ---------- */
 function tabPage(key, title, right, body, opts = {}) {
   const subs = Object.entries(sub).find(([, a]) => a.includes(key)), list = subs && subs[0] !== 'menu' ? subs[1] : null;
-  const back = sub.menu.includes(key) && key !== 'menu' ? `<a class="hic" href="#/menu" aria-label="Back to menu" style="margin-left:-8px">${ic('back', 22)}</a>` : '';
+  const back = (sub.menu.includes(key) || key === 'live') && key !== 'menu' ? `<a class="hic" href="#/menu" aria-label="Back to menu" style="margin-left:-8px">${ic('back', 22)}</a>` : '';
   return `${u.drop && list ? '<div class="scrim dd" data-a="drop"></div>' : ''}<div class="hd">${back}${opts.left || `<button class="ttl" ${list ? 'data-a="drop"' : ''}>${esc(title)}${list ? ic(u.drop ? 'chevu' : 'chevd', 20, 2.2) : ''}</button>`}<span class="sp"></span>${right}
   ${u.drop && list ? `<div class="drop">${list.map(k => `<a href="#/${k}" class="${k === key ? 'on' : ''}">${ic(DROPI[k])}${DROPN[k]}</a>`).join('')}</div>` : ''}</div>
   <div class="sh ${opts.gray ? 'gray' : ''}">${body}</div>`;
 }
-const DROPN = { orders: 'Orders', drafts: 'Draft orders', checkouts: 'Abandoned checkouts', products: 'Products', inventory: 'Inventory' };
-const DROPI = { orders: 'inbox', drafts: 'draft', checkouts: 'cart', products: 'tag', inventory: 'inv' };
+const DROPN = { analytics: 'Analytics', live: 'Live View', orders: 'Orders', drafts: 'Draft orders', checkouts: 'Abandoned checkouts', products: 'Products', inventory: 'Inventory' };
+const DROPI = { analytics: 'chart', live: 'live', orders: 'inbox', drafts: 'draft', checkouts: 'cart', products: 'tag', inventory: 'inv' };
 function push(title, left, right, body, sm = '') {
-  return `<div class="tb"><div class="l">${left}</div><div class="c">${title}${sm ? `<small>${sm}</small>` : ''}</div><div class="r">${right}</div></div>${body}`;
+  return `<div class="tb"><div class="l">${left}</div><div class="c">${title}${sm ? `<small>${sm}</small>` : ''}</div><div class="r">${right}</div></div>${body}<div class="endsp"></div>`;
 }
 const backBtn = to => `<a class="cb" href="#/${to}" aria-label="Back">${ic('back', 20)}</a>`;
 const cancelBtn = to => `<a class="pb" href="#/${to}">Cancel</a>`;
@@ -74,7 +78,7 @@ function vHome() {
   const live = 2 + (Math.floor(Date.now() / 6e4) % 5);
   const tiles = [[unf, plural(unf, 'order') .replace(/^\d+ /, '') + ' to fulfill', 'orders', 'inbox'], [pend, 'payment' + (pend === 1 ? '' : 's') + ' to capture', 'orders', 'card'], [low, 'low stock product' + (low === 1 ? '' : 's'), 'inventory', 'inv']].filter(t => t[0]);
   return `<div class="hd"><button class="store" data-a="acct"><span class="av">${esc(H.initials(st.name))}</span>${esc(st.name)}</button><span class="sp"></span>
-    <button class="hic" data-a="alerts" aria-label="Alerts">${ic('bell', 22)}${al ? '<i class="dot"></i>' : ''}</button><button class="hic" data-a="acct" aria-label="Account"><span class="av me">${esc(H.initials(S().settings.email.split('@')[0].replace(/\W/g, ' ')))}</span></button></div>
+    <button class="hic" data-a="alerts" aria-label="Alerts">${ic('bell', 22)}${unread().length ? '<i class="dot"></i>' : ''}</button><button class="hic" data-a="acct" aria-label="Account"><span class="av me">${esc(H.initials(S().settings.email.split('@')[0].replace(/\W/g, ' ')))}</span></button></div>
   <div class="sh"><div class="hrow"><button class="pill" data-a="range">Last ${u.range === 1 ? 'day' : u.range + ' days'}${ic('chevd', 16)}</button><a class="pill" href="#/analytics"><span class="lv"></span>${live} visitors right now</a></div>
   <div class="mets">${Object.entries(M).map(([k, [l, v, pv, f]]) => `<button class="met ${k === u.metric ? 'on' : ''}" data-a="metric" data-id="${k}"><span>${l}</span><b>${f(v)}</b>${pctTxt(v, pv)}</button>`).join('')}</div>
   ${u.metric === 'conv' ? chartBlock({ byDay: s.byDay.map(d => ({ ...d, c: d.sessions ? d.orders / d.sessions * 100 : 0 })) }, { byDay: p.byDay.map(d => ({ ...d, c: d.sessions ? d.orders / d.sessions * 100 : 0 })) }, 'c', v => v.toFixed(1) + '%') : chartBlock(s, p, key, key === 'sales' ? v => money(Math.round(v)) : v => Math.round(v))}
@@ -84,32 +88,58 @@ function vHome() {
 
 /* ---------- orders ---------- */
 const OTABS = [['all', 'All'], ['unfulfilled', 'Unfulfilled'], ['unpaid', 'Unpaid'], ['fulfilled', 'Fulfilled'], ['refunded', 'Refunded']];
-const OSORT = { new: ['Date', 'Newest first', (a, b) => b.date - a.date], old: ['Date', 'Oldest first', (a, b) => a.date - b.date], hi: ['Total', 'Highest first', (a, b) => b.total - a.total], lo: ['Total', 'Lowest first', (a, b) => a.total - b.total], cust: ['Customer', 'A to Z', (a, b) => custName(a.cid).localeCompare(custName(b.cid))] };
+const OSORT = { date: ['Date', (a, b) => a.date - b.date], no: ['Order number', (a, b) => a.no - b.no], total: ['Total', (a, b) => a.total - b.total], cust: ['Customer name', (a, b) => custName(a.cid).localeCompare(custName(b.cid))] };
+const OFILT = { pay: ['Payment status', [['paid', 'Paid'], ['pending', 'Payment pending'], ['partial', 'Partially refunded'], ['refunded', 'Refunded']]], ful: ['Fulfillment status', [['unfulfilled', 'Unfulfilled'], ['fulfilled', 'Fulfilled']]], ch: ['Sales channel', () => [...new Set(S().orders.map(o => o.channel))].sort().map(c => [c, c])] };
+const fCount = F => Object.values(F).filter(Boolean).length;
+const optsOf = (defs, k) => typeof defs[k][1] === 'function' ? defs[k][1]() : defs[k][1];
+const fChips = (defs, F, act) => fCount(F) ? `<div class="fchips">${Object.entries(F).filter(([, v]) => v).map(([k, v]) => `<button data-a="${act}" data-id="${k}" aria-label="Remove filter">${esc((optsOf(defs, k).find(x => x[0] === v) || [v, v])[1])}${H.ic('x', 14)}</button>`).join('')}</div>` : '';
+const toolBtns = (sa, sOn, fa, F) => `<button class="cbtn" data-a="${sa}" aria-label="Sort">${ic('sort', 18)}${sOn ? '<span class="n">1</span>' : ''}</button>${fa ? `<button class="cbtn" data-a="${fa}" aria-label="Filter">${H.ic('filter', 18)}${fCount(F) ? `<span class="n">${fCount(F)}</span>` : ''}</button>` : ''}`;
 function ordRows() {
-  const q = u.ordQ.trim().toLowerCase();
+  const q = u.ordQ.trim().toLowerCase(), F = u.ordF, dir = u.ordDesc ? -1 : 1;
   return S().orders.filter(o => u.ordTab === 'all' || (u.ordTab === 'unfulfilled' ? o.fulfill === 'unfulfilled' && o.payment !== 'refunded' && !o.cancelled : u.ordTab === 'unpaid' ? o.payment === 'pending' && !o.cancelled : u.ordTab === 'fulfilled' ? o.fulfill === 'fulfilled' : o.payment === 'refunded'))
-    .filter(o => !q || ('#' + o.no + ' ' + custName(o.cid) + ' ' + o.channel).toLowerCase().includes(q)).sort(OSORT[u.ordSort][2]);
+    .filter(o => (!F.pay || (F.pay === 'partial' ? o.payment === 'paid' && o.refundedAmt > 0 : o.payment === F.pay)) && (!F.ful || o.fulfill === F.ful) && (!F.ch || o.channel === F.ch))
+    .filter(o => !q || ('#' + o.no + ' ' + custName(o.cid) + ' ' + o.channel).toLowerCase().includes(q)).sort((a, b) => dir * OSORT[u.ordSort][1](a, b));
 }
 function ordList() {
   const rows = ordRows().slice(0, 60); let last = '';
-  if (!rows.length) return `<div class="empty">${ic('inbox', 28)}<b>No orders found</b>Try another tab or search.</div>`;
-  const byDate = u.ordSort === 'new' || u.ordSort === 'old';
+  if (!rows.length) return `<div class="empty">${ic('inbox', 28)}<b>No orders found</b>Try another tab, search or filter.</div>`;
+  const byDate = u.ordSort === 'date';
   return rows.map(o => { const g = dayLabel(o.date), hd = byDate && g !== last ? `<div class="grp">${g}</div>` : ''; last = g;
     return `${hd}<a class="li" href="#/order/${o.no}"><div class="t"><b>#${o.no}</b><span>${money(o.total)}</span></div><div class="m">${esc(custName(o.cid))} • ${plural(H.itemsCount(o), 'item')} • ${byDate ? tm(o.date) : dayLabel(o.date)}</div><div class="bs">${fulBd(o)}${payBd(o)}</div><div class="s">${shipLbl(o)}</div></a>`; }).join('');
 }
 function vOrders() {
-  return tabPage('orders', 'Orders', plusBtn('neworder', 'Create order') + moreBtn('ordmore'), `<div class="tools"><label class="srch">${ic('search', 18)}<input data-in="ordQ" value="${esc(u.ordQ)}" placeholder="Search" aria-label="Search orders"></label><button class="cbtn" data-a="ordsort" aria-label="Sort">${ic('sort', 18)}${u.ordSort !== 'new' ? '<span class="n">1</span>' : ''}</button></div>
-  <div class="chips">${OTABS.map(([k, l]) => `<button class="${k === u.ordTab ? 'on' : ''}" data-a="tab" data-id="${k}">${l}</button>`).join('')}</div><div id="olist">${ordList()}</div>`);
+  return tabPage('orders', 'Orders', plusBtn('neworder', 'Create order') + moreBtn('ordmore'), `<div class="tools"><label class="srch">${ic('search', 18)}<input data-in="ordQ" value="${esc(u.ordQ)}" placeholder="Search" aria-label="Search orders"></label>${toolBtns('ordsort', u.ordSort !== 'date' || !u.ordDesc, 'ordfilt', u.ordF)}</div>
+  <div class="chips">${OTABS.map(([k, l]) => `<button class="${k === u.ordTab ? 'on' : ''}" data-a="tab" data-id="${k}">${l}</button>`).join('')}</div>${fChips(OFILT, u.ordF, 'unof')}<div id="olist">${ordList()}</div>`);
 }
 function vDrafts() {
   const ds = [...S().drafts].sort((a, b) => b.created - a.created);
-  return tabPage('drafts', 'Draft orders', plusBtn('neworder', 'Create order'), ds.length ? `<div class="grp" style="margin-top:12px">${ds.length} open</div>` + ds.map(d => { const T = H.totals(d.items, d.code, d.ship); const n = d.items.reduce((a, i) => a + i.qty, 0);
-    return `<a class="li" href="index.html#draft-${esc(d.id)}" target="_blank" rel="noopener"><div class="t"><b>#${esc(d.id)} <span class="bd ${d.status === 'open' ? 'or' : ''}">${d.status === 'open' ? 'Open' : 'Completed'}</span></b><span>${money(T.total)}</span></div><div class="m">${esc(custName(d.cid))} • ${plural(n, 'item')} • ${dayLabel(d.created)}</div></a>`; }).join('') : `<div class="empty">${ic('draft', 28)}<b>No draft orders</b>Drafts you start on the web show up here.</div>`);
+  return tabPage('drafts', 'Draft orders', plusBtn('neworder', 'Create order'), ds.length ? `<div class="grp" style="margin-top:12px">${plural(ds.filter(d => d.status === 'open').length, 'open draft')}</div>` + ds.map(d => { const T = H.totals(d.items, d.code, d.ship); const n = d.items.reduce((a, i) => a + i.qty, 0);
+    return `<a class="li" href="#/${d.status === 'completed' && d.orderNo ? 'order/' + d.orderNo : 'draft/' + esc(d.id)}"><div class="t"><b>#${esc(d.id)} <span class="bd ${d.status === 'open' ? 'or' : ''}">${d.status === 'open' ? 'Open' : 'Completed'}</span></b><span>${money(T.total)}</span></div><div class="m">${esc(custName(d.cid))} • ${plural(n, 'item')} • ${dayLabel(d.created)}</div></a>`; }).join('') : `<div class="empty">${ic('draft', 28)}<b>No draft orders</b>Drafts you start on the web show up here.</div>`);
 }
 function vCheckouts() {
   const cs = [...S().checkouts].sort((a, b) => b.date - a.date);
   return tabPage('checkouts', 'Abandoned checkouts', '', `<div style="height:12px"></div>` + cs.map(c => { const T = H.totals(c.items, '', 'standard');
-    return `<div class="li" style="cursor:default"><div class="t"><b>#${esc(c.id)}</b><span>${money(T.total)}</span></div><div class="m">${esc(c.name)} • ${dayLabel(c.date)}</div><div class="bs">${c.recovered ? '<span class="bd ok">Recovered</span>' : '<span class="bd">Not recovered</span>'}</div></div>`; }).join(''));
+    return `<button class="li" data-a="chk" data-id="${esc(c.id)}"><div class="t"><b>#${esc(c.id)}</b><span>${money(T.total)}</span></div><div class="m">${esc(c.name)} • ${dayLabel(c.date)}</div><div class="bs">${c.recovered ? '<span class="bd ok">Recovered</span>' : '<span class="bd">Not recovered</span>'}${c.emailed ? '<span class="bd in">Recovery email sent</span>' : ''}</div></button>`; }).join('') + `<p class="hint">Customers who left without paying. Tap one to send a reminder.</p>`);
+}
+function vDraft(id) {
+  const d = S().drafts.find(x => x.id === id); if (!d) return push('Draft', backBtn('drafts'), '', '<div class="empty"><b>Draft not found</b></div>');
+  if (d.status === 'completed' && d.orderNo) return vOrder(d.orderNo);
+  const c = H.cust(d.cid), T = H.totals(d.items, d.code, d.ship), n = d.items.reduce((a, i) => a + i.qty, 0);
+  return push('', backBtn('drafts'), `<button class="cb" data-a="dmore" data-id="${esc(d.id)}" aria-label="More actions">${ic('dots', 20)}</button>`,
+  `<div class="dh"><h1>#${esc(d.id)} <span class="bd or">Open</span></h1><p>Created ${longDate(d.created)}</p></div>
+  <div class="sec"><h2>Products<span class="sp"></span><span style="font-size:14px;font-weight:500;color:var(--mute)">${plural(n, 'item')}</span></h2>${d.items.map(i => `<div class="it">${thumb(i, 'lg')}<span><b>${esc(i.title)}</b>${i.variant ? `<span class="bd">${esc(i.variant)}</span>` : ''}<span class="m" style="display:block">${money(i.price)}</span></span><span class="q">× ${i.qty}</span></div>`).join('')}</div>
+  <div class="sec"><h2>Customer</h2>${c ? `<a class="row" href="#/customer/${c.id}" style="padding-top:0"><span class="x"><span>${esc(c.name)}</span><small>${esc(c.email)} • ${esc(c.city)}</small></span>${ic('chev', 18)}</a>` : '<span style="color:var(--mute)">No customer</span>'}
+    ${d.note ? `<div class="note"><small>Notes</small>${esc(d.note)}</div>` : ''}</div>
+  <div class="sec"><h2>Payment</h2><div class="kv"><span>Subtotal <span style="color:var(--mute)">· ${plural(n, 'item')}</span></span><span>${money(T.sub)}</span></div>${T.disc ? `<div class="kv"><span>Discount · ${esc(T.code)}</span><span>−${money(T.disc)}</span></div>` : ''}<div class="kv"><span>Shipping</span><span>${money(T.shipping)}</span></div><div class="kv"><span>GST ${S().settings.tax}%</span><span>${money(T.tax)}</span></div><div class="kv tot"><span>Total</span><span>${money(T.total)}</span></div>
+    <button class="big" data-a="dcollect" data-id="${esc(d.id)}" style="margin-top:12px">Collect payment · ${money(T.total)}</button>
+    <button class="big wh" data-a="dlater" data-id="${esc(d.id)}" style="margin-top:8px">Create order, payment due later</button>
+    <a class="big wh" style="margin-top:8px" href="mailto:${esc(c?.email || '')}?subject=${encodeURIComponent('Invoice for your order ' + d.id)}&body=${encodeURIComponent('Hello ' + (c?.name || '') + ',\n\nYour order comes to ' + money(T.total) + '. Reply to this email to confirm and we will send a payment link.')}">${ic('mail', 18)}Send invoice</a></div>`);
+}
+function draftToOrder(id, due) {
+  const d = S().drafts.find(x => x.id === id); if (!d.cid) return toast('Add a customer on the web admin first');
+  const T = H.totals(d.items, d.code, d.ship), no = H.nextNo(), now = Date.now(); H.takeStock(d.items);
+  S().orders.push({ no, date: now, cid: d.cid, items: d.items.map(i => ({ ...i })), ...T, channel: 'Draft order', ship: d.ship, payment: due ? 'pending' : 'paid', fulfill: 'unfulfilled', tracking: '', note: d.note || '', tags: [], events: [{ t: now, m: 'Order created from draft #' + d.id }, ...(due ? [] : [{ t: now + 1, m: 'Payment of ' + money(T.total) + ' collected in the Haat app' }])] });
+  Object.assign(d, { status: 'completed', orderNo: no }); save(due ? 'Order #' + no + ' created' : 'Payment collected'); go('order/' + no, true);
 }
 
 function vOrder(no) {
@@ -118,37 +148,62 @@ function vOrder(no) {
   const risk = o.total > 3000 ? 1 : 0;
   return push('', backBtn('orders'), `<button class="cb" data-a="print" aria-label="Print">${ic('print', 20)}</button><button class="cb" data-a="omore" data-id="${o.no}" aria-label="More actions">${ic('dots', 20)}</button>`,
   `<div class="dh"><h1>#${o.no} ${fulBd(o)}${payBd(o)}</h1><p>${longDate(o.date)} • ${esc(o.channel)}</p></div>
-  <div class="sec"><h2>Customer</h2>${c ? `<a class="row" href="#/customer/${c.id}" style="padding-top:0"><span class="x"><span>${esc(c.name)}</span><small>${plural(H.custStats(c).n, 'order')}</small></span>${ic('chev', 18)}</a>
+  <div class="sec"><h2>Customer<span class="sp"></span>${c ? `<button class="cb sm" data-a="ocust" data-id="${o.no}" aria-label="Customer actions">${ic('dots', 18)}</button>` : ''}</h2>${c ? `<a class="row" href="#/customer/${c.id}" style="padding-top:0"><span class="x"><span>${esc(c.name)}</span><small>${plural(H.custStats(c).n, 'order')}</small></span>${ic('chev', 18)}</a>
     <div class="btns"><a class="ob" href="mailto:${esc(c.email)}">${ic('mail', 18)}Email</a><a class="ob" href="tel:${esc(c.phone)}">${ic('call', 18)}Phone</a></div>
     ${o.ship === 'pickup' ? '<div class="lbl">Delivery</div>Picked up in store' : `<div class="lbl">Shipping address</div><div class="addr"><span>${esc(c.name)}<br>${esc(c.address || '')}<br>${esc(c.city)}, India</span><button class="cb" data-a="copy" data-id="${esc(c.name + ', ' + (c.address || '') + ', ' + c.city)}" aria-label="Copy address">${ic('clip', 18)}</button></div>`}` : '<p class="m">No customer</p>'}
     ${o.note ? `<div class="note"><small>Note from customer</small>${esc(o.note)}</div>` : ''}</div>
-  <div class="sec"><h2>${o.fulfill === 'fulfilled' ? `<span class="bd xl">${ic('inbox', 16)}Fulfilled (${n})</span>` : o.cancelled ? `<span class="bd xl">Cancelled</span>` : `<span class="bd xl y">${ic('inbox', 16)}Unfulfilled (${n})</span>`}<span class="sp"></span></h2>
+  <div class="sec"><h2>${o.fulfill === 'fulfilled' ? `<span class="bd xl">${ic('inbox', 16)}Fulfilled (${n})</span>` : o.cancelled ? `<span class="bd xl">Cancelled</span>` : `<span class="bd xl y">${ic('inbox', 16)}Unfulfilled (${n})</span>`}<span class="sp"></span><button class="cb sm" data-a="fulmore" data-id="${o.no}" aria-label="Fulfillment actions">${ic('dots', 18)}</button></h2>
     <p class="m" style="margin:-4px 0 8px;font-size:13px;color:var(--mute)">${shipLbl(o)} • Pune studio</p>
-    ${o.tracking ? `<div class="trk"><small>Tracking number</small><a href="#/order/${o.no}" data-a="copy" data-id="${esc(o.tracking)}">${esc(o.carrier || 'Delhivery')} • ${esc(o.tracking)}</a></div>` : ''}
+    ${o.tracking ? `<div class="trk"><span><small>Tracking number</small><a href="${esc(o.trackUrl || trackUrl(o.carrier || 'Delhivery', o.tracking))}" target="_blank" rel="noopener">${esc(o.carrier || 'Delhivery')} • ${esc(o.tracking)}</a></span><button class="cb sm" data-a="copy" data-id="${esc(o.tracking)}" aria-label="Copy tracking number">${ic('clip', 16)}</button></div>` : ''}
     ${o.items.map(i => `<div class="it">${thumb(i, 'lg')}<span><b>${esc(i.title)}</b>${i.variant ? `<span class="bd">${esc(i.variant)}</span>` : ''}<span class="m" style="display:block">${money(i.price)}</span></span><span class="q">× ${i.qty}</span></div>`).join('')}
     ${canFul ? `<a class="big" href="#/fulfil/${o.no}" style="margin-top:8px">Mark as fulfilled</a>` : ''}</div>
-  <div class="sec"><h2><span class="bd xl">${o.payment === 'paid' ? 'Paid' : o.payment === 'refunded' ? 'Refunded' : 'Payment pending'}</span></h2>
+  <div class="sec"><h2><span class="bd xl ${o.payment === 'pending' && !o.cancelled ? 'or' : ''}">${o.payment === 'paid' ? (o.refundedAmt ? 'Partially refunded' : 'Paid') : o.payment === 'refunded' ? (o.voided ? 'Voided' : 'Refunded') : 'Payment pending'}</span><span class="sp"></span><button class="cb sm" data-a="paymore" data-id="${o.no}" aria-label="Payment actions">${ic('dots', 18)}</button></h2>
     <div class="kv"><span>Subtotal <span class="m" style="color:var(--mute)">· ${plural(n, 'item')}</span></span><span>${money(o.sub)}</span></div>
     ${o.disc ? `<div class="kv"><span>Discount${o.code ? ' · ' + esc(o.code) : ''}</span><span>−${money(o.disc)}</span></div>` : ''}
     <div class="kv"><span>Shipping</span><span>${money(o.shipping)}</span></div><div class="kv"><span>GST ${S().settings.tax}%</span><span>${money(o.tax)}</span></div>
     <div class="kv tot"><span>Total</span><span>${money(o.total)}</span></div>
-    <div class="kv"><span>${o.payment === 'pending' ? 'Balance due' : o.payment === 'refunded' ? 'Refunded' : 'Paid'}</span><span>${money(o.total)}</span></div>
-    ${o.payment === 'pending' && !o.cancelled ? `<button class="big" data-a="markpaid" data-id="${o.no}" style="margin-top:10px">Mark as paid</button>` : ''}</div>
-  <div class="sec"><h2>Tags<span class="sp"></span><button class="lnk" data-a="tags" data-id="${o.no}">${(o.tags || []).length ? 'Edit' : 'Add'}</button></h2>${(o.tags || []).length ? `<div class="tags">${o.tags.map(t => `<span class="bd">${esc(t)}</span>`).join('')}</div>` : '<span style="color:var(--mute)">No tags</span>'}
+    ${o.refundedAmt && o.payment === 'paid' ? `<div class="kv"><span>Paid</span><span>${money(o.total)}</span></div><div class="kv"><span>Refunded</span><span>−${money(o.refundedAmt)}</span></div><div class="kv tot"><span>Net payment</span><span>${money(o.total - o.refundedAmt)}</span></div>` : `<div class="kv"><span>${o.payment === 'pending' ? 'Balance due' : o.payment === 'refunded' ? 'Refunded' : 'Paid'}</span><span>${money(o.total)}</span></div>`}
+    ${o.payment === 'pending' && !o.cancelled ? `<button class="big" data-a="markpaid" data-id="${o.no}" style="margin-top:10px">Mark as paid</button>` : ''}${o.payment === 'paid' && !o.cancelled ? `<a class="big wh" href="#/refund/${o.no}" style="margin-top:10px">Refund</a>` : ''}</div>
+  <div class="sec">${(o.tags || []).length ? `<h2>Tags<span class="sp"></span><button class="lnk" data-a="tags" data-id="${o.no}">Edit</button></h2><div class="tags">${o.tags.map(t => `<span class="bd">${esc(t)}</span>`).join('')}</div>` : `<button class="row" data-a="tags" data-id="${o.no}" style="padding:2px 0 12px">${ic('hash', 20)}<span class="x">Add tags</span>${ic('chev', 18)}</button>`}
     <div class="lbl" style="margin-top:14px">Order risk</div><div class="risk"><i class="on"></i><i class="${risk ? 'on' : ''}"></i><i></i></div><div class="kv" style="font-size:12px;color:var(--mute)"><span>Low</span><span>${risk ? 'Medium' : 'Low'} risk</span><span>High</span></div></div>
   <div class="sec"><h2>Timeline</h2><form class="cmt" data-f="comment" data-id="${o.no}"><input name="m" placeholder="Leave a comment" aria-label="Comment" autocomplete="off"><button class="pb dk">Post</button></form>
     <p style="font-size:12px;color:var(--mute);margin:6px 0 10px">Only you and other staff can see comments</p>
     <div class="tl">${[...o.events].sort((a, b) => b.t - a.t).map(e => `<div>${esc(e.m)}<small>${H.fdate(e.t)}</small></div>`).join('')}</div></div>`);
 }
+const CARRIERS = { 'Delhivery': 'https://www.delhivery.com/track/package/', 'Blue Dart': 'https://www.bluedart.com/tracking/', 'DTDC': 'https://www.dtdc.in/tracking/', 'Ekart': 'https://ekartlogistics.com/shipmenttrack/', 'India Post': 'https://www.indiapost.gov.in/track/', 'Shiprocket': 'https://shiprocket.co/tracking/' };
+const trackUrl = (c, awb) => awb ? (CARRIERS[c] || CARRIERS.Delhivery) + encodeURIComponent(awb) : '';
 function vFulfil(no) {
   const o = S().orders.find(x => x.no === +no), c = o && H.cust(o.cid); if (!o) return vOrder(no);
+  if (o.fulfill === 'fulfilled' || o.cancelled) return vOrder(no);
+  const n = H.itemsCount(o);
   return push('Mark as fulfilled', cancelBtn('order/' + o.no), '', `<form data-f="fulfil" data-id="${o.no}">
-  <div class="sec" style="border-top:0"><h2>Shipping address</h2>${c ? `${esc(c.name)}<br>${esc(c.address || '')}<br>${esc(c.city)}, India` : 'No address'}</div>
-  <div class="sec"><h2>Items</h2>${o.items.map(i => `<div class="it">${thumb(i)}<span><b>${esc(i.title)}</b><span class="m">${esc(i.variant || '')}</span></span><span class="q">× ${i.qty}</span></div>`).join('')}</div>
-  <div class="sec"><h2>Tracking information</h2><label class="fld"><span>Tracking number</span><input name="awb" autocomplete="off" inputmode="text" placeholder=" "></label>
-    <label class="fld sel"><span>Shipping carrier</span><select name="carrier">${['Delhivery', 'Blue Dart', 'DTDC', 'Ekart', 'India Post', 'Shiprocket'].map(x => `<option>${x}</option>`).join('')}</select></label>
-    <div class="tgrow"><span>Send notification to customer</span><label class="tog"><input type="checkbox" name="notify" checked aria-label="Send notification"><i></i></label></div></div>
-  <div class="sec"><button class="big">Mark as fulfilled</button><a class="big wh" style="margin-top:8px" href="index.html#order-${o.no}" target="_blank" rel="noopener">Print packing slip</a></div></form>`, '#' + o.no);
+  <div class="sec" style="border-top:0"><h2><span class="bd xl y">${ic('inbox', 16)}Unfulfilled (${n})</span></h2>${o.items.map(i => `<div class="it">${thumb(i)}<span><b>${esc(i.title)}</b><span class="m">${esc(i.variant || '')}</span></span><span class="q">${i.qty} of ${i.qty}</span></div>`).join('')}</div>
+  <div class="sec"><h2>Shipping address</h2>${c ? `${esc(c.name)}<br>${esc(c.address || '')}<br>${esc(c.city)}, India` : 'No address'}<div style="margin-top:6px;color:var(--mute);font-size:13px">${shipLbl(o)} • ${money(o.shipping)}</div></div>
+  <div class="sec"><h2>Tracking information</h2><label class="fld"><span>Tracking number</span><input name="awb" data-in="awb" autocomplete="off" autocapitalize="characters"></label>
+    <input type="hidden" name="carrier" value="Delhivery"><button type="button" class="row fldrow" data-a="carrier"><span class="x"><small>Shipping carrier</small><span id="carl">Delhivery</span></span>${ic('chev', 18)}</button>
+    <label class="fld ro"><span>Tracking URL</span><input id="turl" readonly placeholder="Filled in from the tracking number" tabindex="-1"></label>
+    <div class="tgrow"><span>Send shipment details to your customer now</span><label class="tog"><input type="checkbox" name="notify" checked aria-label="Send notification"><i></i></label></div></div>
+  <div class="sec"><button class="big">Fulfill ${plural(n, 'item')}</button><a class="big wh" style="margin-top:8px" href="index.html#order-${o.no}" target="_blank" rel="noopener">${ic('print', 18)}Print packing slip</a></div></form>`, '#' + o.no);
+}
+
+/* ---------- refund ---------- */
+function vRefund(no) {
+  const o = S().orders.find(x => x.no === +no); if (!o || o.payment !== 'paid') return vOrder(no);
+  if (!u.rf || u.rf.key !== no) u.rf = { key: no, q: o.items.map(() => 0), restock: true, ship: false, reason: '' };
+  const R = u.rf, F = rfCalc(o);
+  return push('Refund', cancelBtn('order/' + o.no), '', `<div class="sec" style="border-top:0"><h2>Items<span class="sp"></span><button class="lnk" data-a="rfall">Select all</button></h2>
+    ${o.items.map((i, k) => { const left = i.qty - (i.refQty || 0); return `<div class="line">${thumb(i)}<div><b style="font-weight:600">${esc(i.title)}</b>${i.variant ? ` <span class="bd">${esc(i.variant)}</span>` : ''}<div class="sub"><span style="color:var(--mute)">${money(i.price)} × ${i.qty}${i.refQty ? ` · ${i.refQty} refunded` : ''}</span><span class="step"><button type="button" data-a="rfq" data-id="${k}|-1" aria-label="Less" ${R.q[k] > 0 ? '' : 'disabled'}>${H.ic('minus', 16)}</button><input value="${R.q[k]}" readonly aria-label="Quantity to refund" style="width:52px"><button type="button" data-a="rfq" data-id="${k}|1" aria-label="More" ${R.q[k] < left ? '' : 'disabled'}>${H.ic('plus', 16)}</button></span></div></div><span></span></div>`; }).join('')}
+    <div class="tgrow"><span>Restock items<small style="display:block;color:var(--mute);font-size:12px">Put refunded items back into stock at Pune studio</small></span><label class="tog"><input type="checkbox" data-chg="rfrestock" ${R.restock ? 'checked' : ''} aria-label="Restock items"><i></i></label></div></div>
+  <div class="sec"><h2>Shipping</h2><div class="tgrow" style="padding:0"><span>Refund shipping<small style="display:block;color:var(--mute);font-size:12px">${money(o.shipping)} charged</small></span><label class="tog"><input type="checkbox" data-chg="rfship" ${R.ship ? 'checked' : ''} ${o.shipping && !o.shipRefunded ? '' : 'disabled'} aria-label="Refund shipping"><i></i></label></div></div>
+  <div class="sec"><h2>Reason for refund</h2><label class="fld"><span>Only you and other staff can see this</span><input data-rfr value="${esc(R.reason)}" autocomplete="off"></label></div>
+  <div class="sec"><h2>Summary</h2><div class="kv"><span>Items subtotal <span style="color:var(--mute)">· ${plural(F.n, 'item')}</span></span><span>${money(F.items)}</span></div>${F.disc ? `<div class="kv"><span>Discount</span><span>−${money(F.disc)}</span></div>` : ''}<div class="kv"><span>Tax</span><span>${money(F.tax)}</span></div><div class="kv"><span>Shipping</span><span>${money(F.ship)}</span></div><div class="kv tot"><span>Refund total</span><span>${money(F.amt)}</span></div>
+    <p class="hint" style="padding:6px 0 0">${money(o.total - (o.refundedAmt || 0))} available for refund</p>
+    <button class="big" data-a="rfdo" ${F.amt > 0 ? '' : 'disabled'} style="margin-top:10px">Refund ${money(F.amt)}</button></div>`, '#' + o.no);
+}
+function rfCalc(o) {
+  const R = u.rf, r2 = v => Math.round(v * 100) / 100, items = o.items.reduce((a, i, k) => a + i.price * R.q[k], 0), n = R.q.reduce((a, b) => a + b, 0);
+  const disc = o.sub ? r2(items * (o.disc || 0) / o.sub) : 0, base = (o.sub || 0) - (o.disc || 0), tax = base > 0 ? r2((items - disc) * o.tax / base) : 0, ship = R.ship ? o.shipping : 0;
+  return { n, items, disc, tax, ship, amt: Math.min(r2(o.total - (o.refundedAmt || 0)), r2(items - disc + tax + ship)) };
 }
 
 /* ---------- new order ---------- */
@@ -185,17 +240,25 @@ function pickList() {
 }
 
 /* ---------- products ---------- */
+const PSORT = { title: ['Product title', (a, b) => a.title.localeCompare(b.title)], created: ['Created', (a, b) => a.created - b.created], stock: ['Inventory', (a, b) => H.stockOf(a) - H.stockOf(b)], type: ['Product type', (a, b) => (a.type || '').localeCompare(b.type || '')], vendor: ['Vendor', (a, b) => (a.vendor || '').localeCompare(b.vendor || '')] };
+const PFILT = { stock: ['Inventory', [['in', 'In stock'], ['low', 'Low stock'], ['out', 'Out of stock']]], type: ['Product type', () => [...new Set(S().products.map(p => p.type).filter(Boolean))].sort().map(x => [x, x])], vendor: ['Vendor', () => [...new Set(S().products.map(p => p.vendor).filter(Boolean))].sort().map(x => [x, x])] };
+function prodRows() {
+  const q = u.prodQ.trim().toLowerCase(), F = u.prodF, dir = u.prodDesc ? -1 : 1;
+  return S().products.filter(p => (u.prodTab === 'all' || p.status === u.prodTab) && (!q || (p.title + ' ' + p.sku + ' ' + p.type).toLowerCase().includes(q)))
+    .filter(p => { const n = H.stockOf(p); return (!F.stock || (F.stock === 'out' ? n === 0 : F.stock === 'low' ? n > 0 && n < 10 : n > 0)) && (!F.type || p.type === F.type) && (!F.vendor || p.vendor === F.vendor); })
+    .sort((a, b) => dir * PSORT[u.prodSort][1](a, b));
+}
 function vProducts() {
-  const q = u.prodQ.trim().toLowerCase(), rows = S().products.filter(p => (u.prodTab === 'all' || p.status === u.prodTab) && (!q || (p.title + ' ' + p.sku + ' ' + p.type).toLowerCase().includes(q))).sort((a, b) => b.created - a.created);
-  return tabPage('products', 'Products', plusBtn('newprod', 'Add product') + moreBtn('prodmore'), `<div class="tools"><label class="srch">${ic('search', 18)}<input data-in="prodQ" value="${esc(u.prodQ)}" placeholder="Search" aria-label="Search products"></label><button class="cbtn" data-a="scan" aria-label="Scan barcode">${ic('scan', 18)}</button></div>
-  <div class="chips">${[['all', 'All'], ['active', 'Active'], ['draft', 'Draft'], ['archived', 'Archived']].map(([k, l]) => `<button class="${k === u.prodTab ? 'on' : ''}" data-a="ptab" data-id="${k}">${l}</button>`).join('')}</div>
+  const rows = prodRows();
+  return tabPage('products', 'Products', plusBtn('newprod', 'Add product') + moreBtn('prodmore'), `<div class="tools"><label class="srch">${ic('search', 18)}<input data-in="prodQ" value="${esc(u.prodQ)}" placeholder="Search" aria-label="Search products"></label>${toolBtns('prodsort', u.prodSort !== 'created' || !u.prodDesc, 'prodfilt', u.prodF)}</div>
+  <div class="chips">${[['all', 'All'], ['active', 'Active'], ['draft', 'Draft'], ['archived', 'Archived']].map(([k, l]) => `<button class="${k === u.prodTab ? 'on' : ''}" data-a="ptab" data-id="${k}">${l}</button>`).join('')}</div>${fChips(PFILT, u.prodF, 'unpf')}
   <div id="plist">${rows.map(p => `<a class="pr" href="#/product/${p.id}">${thumb(p)}<span><b>${esc(p.title)}</b>${stockTxt(p)}</span>${prodBd(p)}</a>`).join('') || `<div class="empty">${ic('tag', 28)}<b>No products found</b>Try another tab or search.</div>`}</div>`);
 }
 function blankProduct() { return { id: '', title: '', kind: 'jar', color: '#c98b5a', price: 0, compare: 0, cost: 0, stock: 0, sku: '', status: 'draft', type: '', vendor: S().store.name, tags: [], desc: '', img: '', option: '', variants: [], created: Date.now() }; }
 function vProduct(id) {
-  if (!u.pd || u.pd.key !== id) { const p = id === 'new' ? blankProduct() : H.prod(id); if (!p) return push('Product', backBtn('products'), '', '<div class="empty"><b>Product not found</b></div>'); u.pd = { key: id, p: JSON.parse(JSON.stringify(p)), cols: S().collections.filter(c => c.pids.includes(p.id)).map(c => c.id) }; }
+  if (!u.pd || u.pd.key !== id) { const p = id === 'new' ? blankProduct() : H.prod(id); if (!p) return push('Product', backBtn('products'), '', '<div class="empty"><b>Product not found</b></div>'); u.pd = { key: id, p: JSON.parse(JSON.stringify(p)), cols: S().collections.filter(c => c.pids.includes(p.id)).map(c => c.id) }; u.pd.orig = pSnap(); }
   const p = u.pd.p, KINDS = ['jar', 'tee', 'mug', 'bag', 'bottle', 'candle'], stock = H.stockOf(p);
-  return push(esc(p.title || 'Add product'), cancelBtn('products'), `<button class="pb dk" data-a="psave">Save</button>`, `<form id="pf" data-f="psave" onsubmit="return false">
+  return push(esc(p.title || 'Add product'), pTopL(), pTopR(), `<form id="pf" data-f="psave" onsubmit="return false">
   <div class="sec" style="border-top:0;padding-top:4px"><button type="button" class="row" data-a="pstatus" style="padding:4px 0 12px"><span class="x"><b style="font-weight:650">Product status</b></span>${prodBd(p)}${ic('chev', 18)}</button>
     <h2>Media<span class="sp"></span></h2><div class="media">${thumb(p)}${KINDS.filter(k => k !== p.kind).slice(0, 2).map(k => `<button type="button" class="th" data-a="pkind" data-id="${k}" aria-label="Use ${k} picture" style="opacity:.55;border:0;cursor:pointer;width:112px;height:112px;border-radius:14px">${H.art({ ...p, kind: k })}</button>`).join('')}<label class="addm">Colour<br><input type="color" data-pc value="${esc(p.color)}" style="width:44px;height:30px;border:0;background:none;margin-top:6px"></label></div>
     <input class="ttin" data-pf="title" value="${esc(p.title)}" placeholder="Product title" aria-label="Product title" style="margin-top:12px">
@@ -208,8 +271,13 @@ function vProduct(id) {
     ${p.variants.length ? p.variants.map((v, k) => `<div class="vr"><span><b style="font-weight:600">${esc(p.option || 'Option')}: ${esc(v.name)}</b><small>${money(v.price ?? p.price)}</small></span>${stepper('pv' + k, v.stock)}</div>`).join('') : `<div class="vr"><span>Available<small>Pune studio</small></span>${stepper('ps', p.stock)}</div>`}
     <label class="fld" style="margin-top:12px"><span>SKU</span><input data-pf="sku" value="${esc(p.sku)}" autocomplete="off"></label></div>
   <div class="sec" style="padding-top:4px">${[['tag', 'Type', p.type || 'Not set', 'ptype'], ['store', 'Vendor', p.vendor || 'Not set', 'pvendor'], ['layers', 'Collections', S().collections.filter(c => u.pd.cols.includes(c.id)).map(c => c.title).join(', ') || 'None', 'pcols'], ['hash', 'Tags', (p.tags || []).join(', ') || 'None', 'ptags']].map(([i, l, v, a]) => `<button type="button" class="row" data-a="${a}">${ic(i, 20)}<span class="x">${l}<small>${esc(v)}</small></span>${ic('chev', 18)}</button>`).join('')}</div>
-  ${id !== 'new' ? `<div class="sec"><a class="big wh" href="index.html#item-${esc(p.id)}" target="_blank" rel="noopener">${ic('eye', 18)}View in store</a></div>` : ''}</form>`);
+  ${id !== 'new' ? `<div class="sec"><button type="button" class="big wh red-t" data-a="pdel">${ic('trash', 18)}Delete product</button></div>` : ''}</form>`);
 }
+const pSnap = () => JSON.stringify([u.pd.p, [...u.pd.cols].sort()]);
+const pDirty = () => !!u.pd && (u.pd.key === 'new' || pSnap() !== u.pd.orig);
+const pTopL = () => pDirty() ? '<button class="pb" data-a="pcancel">Cancel</button>' : backBtn('products');
+const pTopR = () => pDirty() ? '<button class="pb dk" data-a="psave">Save</button>' : `<button class="cb" data-a="pmore" aria-label="More actions">${ic('dots', 20)}</button>`;
+function pTop() { const l = $('.tb .l'), r = $('.tb .r'); if (u.pd && l && r && cur().r === 'product') { l.innerHTML = pTopL(); r.innerHTML = pTopR(); } }
 const stepper = (k, v) => `<span class="step"><button type="button" data-a="stp" data-id="${k}|-1" aria-label="Less" ${+v > 0 ? '' : 'disabled'}>${H.ic('minus', 16)}</button><input value="${+v || 0}" data-stp="${k}" inputmode="numeric" aria-label="Quantity"><button type="button" data-a="stp" data-id="${k}|1" aria-label="More">${H.ic('plus', 16)}</button></span>`;
 function vInventory() {
   const rows = []; S().products.filter(p => p.status !== 'archived').forEach(p => p.variants.length ? p.variants.forEach((v, k) => rows.push([p, v, k])) : rows.push([p, null, -1]));
@@ -219,9 +287,10 @@ function vInventory() {
 }
 
 /* ---------- customers ---------- */
+const CSORT = { spent: ['Amount spent', (a, b) => a.spent - b.spent], n: ['Number of orders', (a, b) => a.n - b.n], name: ['Customer name', (a, b) => a.c.name.localeCompare(b.c.name)], last: ['Last order date', (a, b) => a.last - b.last], city: ['Location', (a, b) => a.c.city.localeCompare(b.c.city)] };
 function vCustomers() {
-  const q = u.custQ.trim().toLowerCase(), rows = S().customers.map(c => ({ c, ...H.custStats(c) })).filter(r => !q || (r.c.name + ' ' + r.c.email + ' ' + r.c.city).toLowerCase().includes(q)).sort((a, b) => b.spent - a.spent);
-  return tabPage('customers', 'Customers', plusBtn('newcust', 'Add customer'), `<div class="tools"><label class="srch">${ic('search', 18)}<input data-in="custQ" value="${esc(u.custQ)}" placeholder="Search" aria-label="Search customers"></label></div>
+  const q = u.custQ.trim().toLowerCase(), dir = u.custDesc ? -1 : 1, rows = S().customers.map(c => ({ c, ...H.custStats(c) })).filter(r => !q || (r.c.name + ' ' + r.c.email + ' ' + r.c.city).toLowerCase().includes(q)).sort((a, b) => dir * CSORT[u.custSort][1](a, b));
+  return tabPage('customers', 'Customers', plusBtn('newcust', 'Add customer'), `<div class="tools"><label class="srch">${ic('search', 18)}<input data-in="custQ" value="${esc(u.custQ)}" placeholder="Search" aria-label="Search customers"></label>${toolBtns('custsort', u.custSort !== 'spent' || !u.custDesc)}</div><div class="grp">${plural(rows.length, 'customer')}</div>
   <div id="clist">${rows.map(r => `<a class="li" href="#/customer/${r.c.id}"><div class="t"><b style="font-weight:600">${esc(r.c.name)}</b>${r.c.unsub ? '' : '<span class="bd ok">Subscribed</span>'}</div><div class="m">${esc(r.c.city)}</div><div class="m">${money(r.spent)} • ${plural(r.n, 'order')}</div>${r.c.note ? `<div class="m" style="color:var(--mute);display:flex;gap:6px;align-items:center">${ic('doc', 14)}${esc(r.c.note)}</div>` : ''}</a>`).join('') || `<div class="empty"><b>No customers found</b></div>`}</div>`);
 }
 function vCustomer(id) {
@@ -233,9 +302,13 @@ function vCustomer(id) {
   <div class="sec"><h2>Contact information</h2><div class="btns" style="margin-top:0"><a class="ob" href="mailto:${esc(c.email)}">${ic('mail', 18)}Email</a><a class="ob" href="tel:${esc(c.phone)}">${ic('call', 18)}Phone</a></div>
     <div class="lbl">${esc(c.email)} • ${esc(c.phone)}</div><div class="lbl" style="margin-top:10px">Default address</div><div class="addr"><span>${esc(c.name)}<br>${esc(c.address || '')}<br>${esc(c.city)}, India</span><button class="cb" data-a="copy" data-id="${esc(c.name + ', ' + (c.address || '') + ', ' + c.city)}" aria-label="Copy address">${ic('clip', 18)}</button></div></div>
   <div class="sec"><h2>Note<span class="sp"></span><button class="lnk" data-a="cnote" data-id="${c.id}">Edit</button></h2>${c.note ? esc(c.note) : '<span style="color:var(--mute)">No note yet</span>'}</div>
+  <div class="sec">${(c.tags || []).length ? `<h2>Tags<span class="sp"></span><button class="lnk" data-a="ctags" data-id="${c.id}">Edit</button></h2><div class="tags">${c.tags.map(t => `<span class="bd">${esc(t)}</span>`).join('')}</div>` : `<button class="row" data-a="ctags" data-id="${c.id}" style="padding:2px 0">${ic('hash', 20)}<span class="x">Add tags</span>${ic('chev', 18)}</button>`}</div>
   <div class="sec"><h2>Email marketing</h2><div class="tgrow" style="padding:0"><span>Subscribed to email</span><label class="tog"><input type="checkbox" data-csub="${c.id}" ${c.unsub ? '' : 'checked'} aria-label="Subscribed to email"><i></i></label></div></div>
   <div class="sec" style="padding-bottom:0"><h2>Order history<span class="sp"></span><button class="lnk" data-a="custorder" data-id="${c.id}">Create order</button></h2><p style="margin:-6px 0 4px;font-size:13px;color:var(--mute)">${plural(os.length, 'order')}</p></div>
-  ${os.slice(0, 20).map(o => `<a class="li" href="#/order/${o.no}"><div class="t"><b>#${o.no}</b><span>${money(o.total)}</span></div><div class="m">${plural(H.itemsCount(o), 'item')} • ${dayLabel(o.date)} at ${tm(o.date)}</div><div class="bs">${fulBd(o)}${payBd(o)}</div></a>`).join('')}`);
+  ${os.slice(0, 20).map(o => `<a class="li" href="#/order/${o.no}"><div class="t"><b>#${o.no}</b><span>${money(o.total)}</span></div><div class="m">${plural(H.itemsCount(o), 'item')} • ${dayLabel(o.date)} at ${tm(o.date)}</div><div class="bs">${fulBd(o)}${payBd(o)}</div></a>`).join('')}
+  <div class="sec"><h2>Timeline</h2><form class="cmt" data-f="ccomment" data-id="${c.id}"><input name="m" placeholder="Leave a comment" aria-label="Comment" autocomplete="off"><button class="pb dk">Post</button></form>
+    <p style="font-size:12px;color:var(--mute);margin:6px 0 10px">Only you and other staff can see comments</p>
+    <div class="tl">${[...(c.events || []), ...os.map(o => ({ t: o.date, m: 'Placed order #' + o.no + ' for ' + money(o.total) })), ...(c.created ? [{ t: c.created, m: 'Customer was created' }] : [])].sort((a, b) => b.t - a.t).slice(0, 25).map(e => `<div>${esc(e.m)}<small>${H.fdate(e.t)}</small></div>`).join('')}</div></div>`);
 }
 
 /* ---------- menu, analytics, discounts ---------- */
@@ -246,6 +319,17 @@ function vMenu() {
     + g('Sales channels', [['store', 'Online Store', 'index.html#shop', 'Open your store', 1], ['regi', 'Point of Sale', 'index.html#pos', 'Open the register', 1]])
     + g('Store', [['gear', 'Settings', 'index.html#settings-general', '', 1], ['desk', 'Web admin', 'index.html#admin', 'Everything else, on a bigger screen', 1]])
     + `<div class="mg" style="border:0"><button class="row" data-a="reset">${ic('reset', 20)}<span class="x">Reset demo data<small>Put back the sample store and orders</small></span></button></div>`);
+}
+const liveNow = () => 2 + (Math.floor(Date.now() / 6e4) % 5);
+function vLive() {
+  const t0 = H.sod(Date.now()), today = S().orders.filter(o => o.date >= t0 && o.payment !== 'refunded'), sales = today.reduce((a, o) => a + o.total, 0), s = H.stats(1), v = liveNow();
+  const sess = Math.max(s.sessions, v * 9), cities = {}; S().customers.forEach((c, i) => cities[c.city] = (cities[c.city] || 0) + ((i * 7 + Math.floor(Date.now() / 6e4)) % 3)); const cs = Object.entries(cities).filter(x => x[1]).sort((a, b) => b[1] - a[1]).slice(0, 5), mx = Math.max(1, ...cs.map(x => x[1]));
+  const carts = Math.max(1, Math.round(v * .6)), chk = Math.max(0, Math.round(v * .3));
+  return tabPage('live', 'Live View', `<span class="livedot">${v} now</span>`, `<div class="livehero"><span class="pulse"></span><b>${v}</b><span>Visitors right now</span><small>Updates every few seconds</small></div>
+  <div class="lgrid">${[['Total sales', money(sales)], ['Sessions', sess.toLocaleString('en-IN')], ['Orders', today.length], ['Conversion rate', (sess ? today.length / sess * 100 : 0).toFixed(1) + '%']].map(([l, x]) => `<div class="lcard"><small>${l}</small><b>${x}</b><span>Today</span></div>`).join('')}</div>
+  <div class="acard"><h3>Customer behaviour</h3><div class="funnel">${[['Active carts', carts], ['Checking out', chk], ['Purchased', today.length]].map(([l, x]) => `<div><b>${x}</b><span>${l}</span></div>`).join('')}</div></div>
+  <div class="acard"><h3>Sessions by location</h3><div class="bars">${cs.map(([k, x]) => `<div><span class="bt"><span>${ic('pin', 14)}${esc(k)}, India</span><span>${x}</span></span><i style="width:${x / mx * 100}%"></i></div>`).join('') || '<p>No visitors right now</p>'}</div></div>
+  <div class="acard" style="border:0"><h3>Recent orders</h3>${today.slice(-4).reverse().map(o => `<a class="row" href="#/order/${o.no}"><span class="x">#${o.no} · ${esc(custName(o.cid))}<small>${tm(o.date)} • ${esc(o.channel)}</small></span><b style="font-weight:600">${money(o.total)}</b></a>`).join('') || '<p style="color:var(--mute);margin:8px 0 0">No orders yet today</p>'}</div>`);
 }
 function vAnalytics() {
   const s = H.stats(u.range), p = H.stats(u.range, u.range);
@@ -280,11 +364,16 @@ function searchSheet() {
 }
 
 /* ---------- sheets ---------- */
-function openSheet(html, full) { sheet.innerHTML = `<div class="scrim" data-a="close"></div><div class="pan ${full ? 'full' : ''}" role="dialog" aria-modal="true"><div class="grab"></div>${html}</div>`; sheet.classList.add('on'); const f = sheet.querySelector('[autofocus]'); if (f) setTimeout(() => f.focus(), 60); }
+function openSheet(html, full) { const pan = sheet.classList.contains('on') && sheet.querySelector('.pan'), sc = pan && pan.querySelector('.pb2')?.scrollTop;
+  if (pan && pan.classList.contains('full') === !!full) { pan.innerHTML = `<div class="grab" aria-hidden="true"></div>${html}`; const b = pan.querySelector('.pb2'); if (b && sc) b.scrollTop = sc; return; }
+  sheet.innerHTML = `<div class="scrim" data-a="close"></div><div class="pan ${full ? 'full' : ''}" role="dialog" aria-modal="true"><div class="grab" aria-hidden="true"></div>${html}</div>`; sheet.classList.add('on'); const f = sheet.querySelector('[autofocus]'); if (f) setTimeout(() => f.focus(), 60); }
 function closeSheet() { sheet.classList.remove('on'); sheet.innerHTML = ''; }
 const sheetHead = (t, r = '') => `<div class="ph"><span><button class="cb" data-a="close" aria-label="Close">${H.ic('x', 18)}</button></span><span class="c">${t}</span><span class="r">${r}</span></div>`;
-function confirmSheet(title, text, ok, fn, red) { u.cfn = fn; openSheet(`<div class="pb2"><div class="confirm" style="padding-top:12px"><h3>${esc(title)}</h3><p>${esc(text)}</p><button class="big ${red ? 'red' : ''}" data-a="cfok">${esc(ok)}</button><button class="big wh" data-a="close">Cancel</button></div></div>`); }
+function confirmSheet(title, text, ok, fn, red) { u.cfn = fn; closeSheet(); openSheet(`<div class="pb2"><div class="confirm" style="padding-top:12px"><h3>${esc(title)}</h3><p>${esc(text)}</p><button class="big ${red ? 'red' : ''}" data-a="cfok">${esc(ok)}</button><button class="big wh" data-a="close">Cancel</button></div></div>`); }
 function formSheet(title, fields, fn, okLabel = 'Save') { u.ffn = fn; openSheet(sheetHead(title, `<button class="pb dk" form="sf">${okLabel}</button>`) + `<div class="pb2"><form id="sf" data-f="sheet">${fields}</form></div>`); }
+function sortSheet(map, k, desc, act) { openSheet(sheetHead('Sort by') + `<div class="pb2"><div class="acts">${Object.entries(map).map(([key, [l]]) => `<button data-a="${act}" data-id="${key}" class="${key === k ? 'sel' : ''}"><span style="flex:1">${l}</span>${key === k ? `<span class="sdir">${desc ? (key === 'date' || key === 'created' || key === 'last' ? 'Newest first' : /name|title|type|vendor|city/.test(key) ? 'Z to A' : 'Highest first') : (key === 'date' || key === 'created' || key === 'last' ? 'Oldest first' : /name|title|type|vendor|city/.test(key) ? 'A to Z' : 'Lowest first')}</span>${ic(desc ? 'arr' : 'arru', 18)}` : ''}</button>`).join('')}</div><p class="hint">Tap the selected option again to switch direction.</p></div>`); }
+function filterSheet(defs, F, act, count) { openSheet(sheetHead('Filters', fCount(F) ? `<button class="lnk2" data-a="${act}" data-id="reset">Reset</button>` : '') + `<div class="pb2">${Object.keys(defs).map(k => { const o = optsOf(defs, k); return o.length ? `<div class="fgrp"><h3>${defs[k][0]}</h3><div class="fopts">${o.map(([v, t]) => `<button class="${F[k] === v ? 'on' : ''}" data-a="${act}" data-id="${k}|${esc(v)}" aria-pressed="${F[k] === v}">${F[k] === v ? ic('check', 14, 2.6) : ''}${esc(t)}</button>`).join('')}</div></div>` : ''; }).join('')}</div><div class="pf"><span>${count()}</span><button class="pb dk" data-a="close">Show results</button></div>`); }
+function setF(F, id) { if (id === 'reset') Object.keys(F).forEach(k => F[k] = ''); else { const i = id.indexOf('|'), k = id.slice(0, i), v = id.slice(i + 1); F[k] = F[k] === v ? '' : v; } }
 const fld = (name, label, v = '', extra = '') => `<label class="fld"><span>${label}</span><input name="${name}" value="${esc(v)}" ${extra}></label>`;
 
 const A = {
@@ -297,13 +386,24 @@ const A = {
   metric: id => { u.metric = id; draw(); },
   range: () => openSheet(sheetHead('Date range') + `<div class="pb2"><div class="acts">${[[1, 'Today'], [7, 'Last 7 days'], [30, 'Last 30 days'], [90, 'Last 90 days']].map(([v, l]) => `<button data-a="setrange" data-id="${v}">${l}<span style="flex:1"></span>${v === u.range ? ic('check', 18) : ''}</button>`).join('')}</div></div>`),
   setrange: v => { u.range = +v; closeSheet(); draw(); },
-  ordsort: () => openSheet(sheetHead('Sort by') + `<div class="pb2"><div class="acts">${Object.entries(OSORT).map(([k, [a, b]]) => `<button data-a="setsort" data-id="${k}"><span style="flex:1">${a}</span><span style="color:var(--mute)">${b}</span>${k === u.ordSort ? ic('check', 18) : '<span style="width:18px"></span>'}</button>`).join('')}</div></div>`),
-  setsort: k => { u.ordSort = k; closeSheet(); draw(); },
+  ordsort: () => sortSheet(OSORT, u.ordSort, u.ordDesc, 'setsort'),
+  setsort: k => { if (u.ordSort === k) u.ordDesc = !u.ordDesc; else { u.ordSort = k; u.ordDesc = k !== 'cust'; } draw(); A.ordsort(); },
+  ordfilt: () => filterSheet(OFILT, u.ordF, 'setof', () => plural(ordRows().length, 'order')),
+  setof: id => { setF(u.ordF, id); draw(); A.ordfilt(); },
+  unof: k => { u.ordF[k] = ''; draw(); },
+  prodsort: () => sortSheet(PSORT, u.prodSort, u.prodDesc, 'setpsort'),
+  setpsort: k => { if (u.prodSort === k) u.prodDesc = !u.prodDesc; else { u.prodSort = k; u.prodDesc = k === 'created' || k === 'stock'; } draw(); A.prodsort(); },
+  prodfilt: () => filterSheet(PFILT, u.prodF, 'setpf', () => plural(prodRows().length, 'product')),
+  setpf: id => { setF(u.prodF, id); draw(); A.prodfilt(); },
+  unpf: k => { u.prodF[k] = ''; draw(); },
+  custsort: () => sortSheet(CSORT, u.custSort, u.custDesc, 'setcsort'),
+  setcsort: k => { if (u.custSort === k) u.custDesc = !u.custDesc; else { u.custSort = k; u.custDesc = k === 'spent' || k === 'n' || k === 'last'; } draw(); A.custsort(); },
   ordmore: () => openSheet(`<div class="pb2"><div class="acts"><h3>Orders</h3><a href="#/drafts" data-a="close">${ic('draft', 20)}Draft orders</a><a href="#/checkouts" data-a="close">${ic('cart', 20)}Abandoned checkouts</a><button data-a="ordcsv">${ic('down', 20)}Copy orders as CSV</button></div></div>`),
   ordcsv: () => { const rows = [['Order', 'Date', 'Customer', 'Total', 'Payment', 'Fulfillment'], ...ordRows().map(o => ['#' + o.no, new Date(o.date).toLocaleDateString('en-CA'), custName(o.cid), o.total, o.payment, o.fulfill])]; copy(rows.map(r => r.join(',')).join('\n'), 'Orders copied'); closeSheet(); },
   prodmore: () => openSheet(`<div class="pb2"><div class="acts"><h3>Products</h3><a href="#/inventory" data-a="close">${ic('inv', 20)}Inventory</a><a href="index.html#admin-collections" target="_blank" rel="noopener">${ic('layers', 20)}Collections</a><a href="index.html#admin-giftcards" target="_blank" rel="noopener">${ic('gift', 20)}Gift cards</a></div></div>`),
-  scan: () => toast('Barcode scanning needs the installed app'),
-  alerts: () => { const al = H.alertsList(); openSheet(sheetHead('Alerts') + `<div class="pb2">${al.length ? al.map(([k, m, h]) => `<a class="alrt" style="display:block" href="${h.startsWith('edit-') ? '#/product/' + h.slice(5) : h === 'admin-checkouts' ? '#/checkouts' : '#/orders'}" data-a="close"><small>${esc(k)} • Now</small><b>${esc(m)}</b></a>`).join('') : `<div class="empty"><b>No unread alerts</b>You're all caught up.</div>`}</div>`, true); },
+  alerts: () => { const al = H.alertsList(), r = readSet(), un = al.filter(a => !r.has(a[1])).length; openSheet(sheetHead('Alerts', un ? '<button class="lnk2" data-a="readall">Mark all as read</button>' : '') + `<div class="pb2">${al.length ? al.map(([k, m], i) => `<button class="alrt ${r.has(m) ? '' : 'un'}" data-a="aread" data-id="${i}"><small>${esc(k)} • Now</small><b>${esc(m)}</b>${ic('chev', 16)}</button>`).join('') : ''}${!un ? `<div class="empty" style="padding:28px">${ic('check', 26)}<b>You're all caught up</b>No unread alerts.</div>` : ''}</div>`, true); },
+  readall: () => { markRead(H.alertsList().map(a => a[1])); A.alerts(); draw(); toast('All alerts marked as read'); },
+  aread: i => { const a = H.alertsList()[+i]; if (!a) return; markRead([a[1]]); closeSheet(); const h = a[2]; go(h.startsWith('edit-') ? 'product/' + h.slice(5) : h === 'admin-checkouts' ? 'checkouts' : (u.ordTab = 'unpaid', 'orders')); draw(); },
   acct: () => openSheet(`<div class="pb2"><div class="row" style="cursor:default"><span class="av">${esc(H.initials(S().store.name))}</span><span class="x"><b>${esc(S().store.name)}</b><small>${esc((S().store.name || 'store').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''))}.haat.store</small></span>${ic('check', 18)}</div><div class="acts"><a href="index.html#admin" target="_blank" rel="noopener">${ic('desk', 20)}Open web admin</a><a href="index.html#settings-general" target="_blank" rel="noopener">${ic('gear', 20)}Store settings</a><a href="index.html#shop" target="_blank" rel="noopener">${ic('store', 20)}View your store</a></div></div>`),
   search: () => { u.sq = ''; openSheet(`<div class="ph" style="grid-template-columns:minmax(0,1fr) auto;gap:8px"><label class="srch">${ic('search', 18)}<input data-in="sq" placeholder="Search orders, products, customers" aria-label="Search everything" autofocus></label><button class="pb" data-a="close">Cancel</button></div><div class="pb2" id="sres">${searchSheet()}</div>`, true); },
   create: () => openSheet(`<div class="pb2"><div class="acts"><h3>Create</h3><button data-a="neworder">${ic('inbox', 20)}Order</button><button data-a="newprod">${ic('tag', 20)}Product</button><button data-a="newcust">${ic('user', 20)}Customer</button><button data-a="newdisc">${ic('disc', 20)}Discount code</button><a href="index.html#pos" target="_blank" rel="noopener">${ic('regi', 20)}Sale in person (register)</a></div></div>`),
@@ -320,16 +420,57 @@ const A = {
   disc: code => { const d = S().discounts.find(x => x.code === code); openSheet(sheetHead(esc(d.code)) + `<div class="pb2"><p style="margin:4px 0 12px;color:var(--mute)">${discTxt(d)}</p><div class="tgrow"><span>Active</span><label class="tog"><input type="checkbox" data-dact="${esc(d.code)}" ${d.active ? 'checked' : ''} aria-label="Active"><i></i></label></div><button class="big wh" data-a="copy" data-id="${esc(d.code)}">${ic('copy', 18)}Copy code</button></div>`); },
   copy: t => copy(t, 'Copied'),
   print: () => { const r = cur(); window.open('index.html#order-' + r.id, '_blank', 'noopener'); },
+  ocust: no => { const o = S().orders.find(x => x.no === +no), c = H.cust(o.cid); openSheet(`<div class="pb2"><div class="acts"><h3>${esc(c.name)}</h3><a href="#/customer/${c.id}" data-a="close">${ic('user', 20)}View customer</a><button data-a="copy" data-id="${esc(c.email)}">${ic('mail', 20)}Copy email</button><button data-a="copy" data-id="${esc(c.phone)}">${ic('call', 20)}Copy phone number</button><button data-a="copy" data-id="${esc(c.name + ', ' + (c.address || '') + ', ' + c.city)}">${ic('clip', 20)}Copy shipping address</button></div></div>`); },
+  fulmore: no => { const o = S().orders.find(x => x.no === +no); openSheet(`<div class="pb2"><div class="acts"><h3>Fulfillment</h3>
+    ${o.fulfill === 'unfulfilled' && !o.cancelled && o.payment !== 'refunded' ? `<a href="#/fulfil/${o.no}" data-a="close">${H.ic('truck', 20)}Mark as fulfilled</a>` : ''}
+    ${o.fulfill === 'fulfilled' ? `<button data-a="trk" data-id="${o.no}">${H.ic('truck', 20)}${o.tracking ? 'Edit tracking' : 'Add tracking'}</button>` : ''}
+    ${o.tracking ? `<button data-a="copy" data-id="${esc(o.tracking)}">${ic('clip', 20)}Copy tracking number</button>` : ''}
+    <a href="index.html#order-${o.no}" target="_blank" rel="noopener">${ic('print', 20)}Print packing slip</a></div></div>`); },
+  trk: no => { const o = S().orders.find(x => x.no === +no); formSheet('Tracking', fld('awb', 'Tracking number', o.tracking || '', 'autofocus autocomplete="off"') + `<label class="fld sel"><span>Shipping carrier</span><select name="carrier">${Object.keys(CARRIERS).map(x => `<option ${x === (o.carrier || 'Delhivery') ? 'selected' : ''}>${x}</option>`).join('')}</select></label>`, fd => { o.tracking = fd.awb.trim(); o.carrier = fd.carrier; o.trackUrl = trackUrl(o.carrier, o.tracking); o.events.push({ t: Date.now(), m: o.tracking ? `Tracking updated: ${o.carrier} ${o.tracking}` : 'Tracking removed' }); save('Tracking saved'); draw(); }); },
+  paymore: no => { const o = S().orders.find(x => x.no === +no); openSheet(`<div class="pb2"><div class="acts"><h3>Payment</h3>
+    ${o.payment === 'pending' && !o.cancelled ? `<button data-a="markpaid" data-id="${o.no}">${ic('card', 20)}Mark as paid</button><a href="mailto:${esc(H.cust(o.cid)?.email || '')}?subject=${encodeURIComponent('Payment for order #' + o.no)}&body=${encodeURIComponent('Your order #' + o.no + ' comes to ' + money(o.total) + '. Reply to this email and we will send a payment link.')}">${ic('mail', 20)}Send invoice</a>` : ''}
+    ${o.payment === 'paid' && !o.cancelled ? `<a href="#/refund/${o.no}" data-a="close">${ic('undo', 20)}Refund</a>` : ''}
+    <button data-a="copy" data-id="${money(o.total)}">${ic('clip', 20)}Copy total</button></div></div>`); },
+  carrier: () => { const curC = $('[name=carrier]').value; openSheet(sheetHead('Shipping carrier') + `<div class="pb2"><div class="acts">${Object.keys(CARRIERS).map(x => `<button data-a="setcar" data-id="${x}"><span style="flex:1">${x}</span>${x === curC ? ic('check', 18) : ''}</button>`).join('')}</div></div>`); },
+  setcar: x => { $('[name=carrier]').value = x; $('#carl').textContent = x; $('#turl').value = trackUrl(x, $('[name=awb]').value.trim()); closeSheet(); },
+  rfq: id => { const [k, d] = id.split('|'), o = S().orders.find(x => x.no === +u.rf.key), it = o.items[+k]; u.rf.q[+k] = Math.max(0, Math.min(it.qty - (it.refQty || 0), u.rf.q[+k] + +d)); draw(); },
+  rfall: () => { const o = S().orders.find(x => x.no === +u.rf.key); u.rf.q = o.items.map(i => i.qty - (i.refQty || 0)); if (o.shipping && !o.shipRefunded) u.rf.ship = true; draw(); },
+  rfdo: () => { const o = S().orders.find(x => x.no === +u.rf.key), R = u.rf, F = rfCalc(o); if (!(F.amt > 0)) return;
+    confirmSheet(`Refund ${money(F.amt)}?`, `The money goes back to the customer's original payment method.${R.restock && F.n ? ' ' + plural(F.n, 'item') + ' go back into stock.' : ''}`, 'Refund ' + money(F.amt), () => {
+      const back = []; o.items.forEach((i, k) => { if (R.q[k]) { i.refQty = (i.refQty || 0) + R.q[k]; back.push({ ...i, qty: R.q[k] }); } });
+      if (R.restock && back.length) H.restock(back); if (R.ship) o.shipRefunded = true;
+      o.refunds = [...(o.refunds || []), { t: Date.now(), amt: F.amt, reason: R.reason.trim() }]; o.refundedAmt = Math.round(((o.refundedAmt || 0) + F.amt) * 100) / 100;
+      const full = o.refundedAmt >= o.total - .005; if (full) { o.payment = 'refunded'; delete o.refundedAmt; }
+      o.events.push({ t: Date.now(), m: `Refunded ${money(F.amt)}${R.reason.trim() ? ' — ' + R.reason.trim() : ''}${R.restock && back.length ? ' and restocked ' + plural(F.n, 'item') : ''}` });
+      u.rf = null; save(full ? 'Order refunded' : 'Refund issued'); go('order/' + o.no, true); }, 1); },
+  dmore: id => { const d = S().drafts.find(x => x.id === id); openSheet(`<div class="pb2"><div class="acts"><h3>Draft #${esc(d.id)}</h3><a href="index.html#draft-${esc(d.id)}" target="_blank" rel="noopener">${ic('desk', 20)}Edit on web admin</a><button data-a="copy" data-id="#${esc(d.id)}">${ic('clip', 20)}Copy draft number</button><button class="red" data-a="ddel" data-id="${esc(d.id)}">${ic('trash', 20)}Delete draft</button></div></div>`); },
+  ddel: id => confirmSheet(`Delete draft #${id}?`, 'This can’t be undone.', 'Delete draft', () => { S().drafts = S().drafts.filter(x => x.id !== id); save('Draft deleted'); go('drafts'); }, 1),
+  dcollect: id => draftToOrder(id, false),
+  dlater: id => draftToOrder(id, true),
+  chk: id => { const c = S().checkouts.find(x => x.id === id), T = H.totals(c.items, '', 'standard'), link = location.href.split('#')[0].replace(/app\.html$/, 'index.html') + '#cart';
+    openSheet(sheetHead('Checkout #' + esc(c.id)) + `<div class="pb2"><div class="row" style="cursor:default;padding-top:0">${ic('user', 20)}<span class="x">${esc(c.name)}<small>${esc(c.email || 'No email')}</small></span>${c.recovered ? '<span class="bd ok">Recovered</span>' : '<span class="bd">Not recovered</span>'}</div>
+    ${c.items.map(i => `<div class="it">${thumb(i)}<span><b>${esc(i.title)}</b><span class="m">${esc(i.variant || '')}${i.variant ? ' · ' : ''}${money(i.price)}</span></span><span class="q">× ${i.qty}</span></div>`).join('')}
+    <div class="kv tot"><span>Total</span><span>${money(T.total)}</span></div><p class="hint" style="padding:2px 0 10px">Left ${['Today', 'Yesterday'].includes(dayLabel(c.date)) ? dayLabel(c.date).toLowerCase() : 'on ' + dayLabel(c.date)} at ${tm(c.date)}${c.emailed ? ' • reminder sent ' + dayLabel(c.emailed).toLowerCase() : ''}</p>
+    ${c.recovered ? '' : `<a class="big" data-a="chkmail" data-id="${esc(c.id)}" href="mailto:${esc(c.email || '')}?subject=${encodeURIComponent('You left something in your cart')}&body=${encodeURIComponent('Hello ' + c.name + ',\n\nYour items are still waiting. Finish your order here: ' + link)}">${ic('mail', 18)}Send recovery email</a>`}
+    <button class="big wh" data-a="copy" data-id="${esc(link)}" style="margin-top:8px">${ic('link', 18)}Copy checkout link</button></div>`); },
+  chkmail: id => { const c = S().checkouts.find(x => x.id === id), a = sheet.querySelector('[data-a=chkmail]'); c.emailed = Date.now(); save('Recovery email ready to send'); draw(); A.chk(id); if (a) location.href = a.href; },
+  ctags: id => { const c = H.cust(id); formSheet('Tags', fld('tags', 'Tags, separated by commas', (c.tags || []).join(', '), 'autofocus autocomplete="off"'), fd => { c.tags = [...new Set(fd.tags.split(',').map(x => x.trim()).filter(Boolean))]; save('Changes saved'); draw(); }); },
+  pcancel: () => { readForm(); const leave = () => { const k = u.pd.key; u.pd = null; if (k === 'new') go('products'); else draw(); }; if (pSnap() === u.pd.orig) leave(); else confirmSheet('Discard all unsaved changes?', 'If you discard changes, you’ll lose any edits you made since you last saved.', 'Discard changes', leave, 1); },
+  pmore: () => { const p = H.prod(u.pd.key); openSheet(`<div class="pb2"><div class="acts"><h3>${esc(p.title)}</h3><button data-a="pdup">${ic('copy', 20)}Duplicate</button><button data-a="parch">${ic('inv', 20)}${p.status === 'archived' ? 'Unarchive product' : 'Archive product'}</button><a href="index.html#item-${esc(p.id)}" target="_blank" rel="noopener">${ic('eye', 20)}View in store</a><a href="index.html#edit-${esc(p.id)}" target="_blank" rel="noopener">${ic('desk', 20)}Edit on web admin</a><button data-a="copy" data-id="${esc(p.sku)}">${ic('clip', 20)}Copy SKU</button><button class="red" data-a="pdel">${ic('trash', 20)}Delete product</button></div></div>`); },
+  pdup: () => { const p = H.prod(u.pd.key), id = 'p' + Date.now().toString(36), cp = { ...JSON.parse(JSON.stringify(p)), id, title: 'Copy of ' + p.title, status: 'draft', sku: '', created: Date.now() }; S().products.push(cp); S().collections.forEach(c => { if (c.pids.includes(p.id)) c.pids.push(id); }); u.pd = null; closeSheet(); save('Product duplicated'); go('product/' + id); },
+  parch: () => { const p = H.prod(u.pd.key); p.status = p.status === 'archived' ? 'draft' : 'archived'; u.pd = null; closeSheet(); save(p.status === 'archived' ? 'Product archived' : 'Product unarchived'); draw(); },
+  pdel: () => { const p = H.prod(u.pd.key); confirmSheet(`Delete ${p.title}?`, 'This can’t be undone. Past orders keep their line items.', 'Delete product', () => { S().products = S().products.filter(x => x.id !== p.id); S().collections.forEach(c => c.pids = c.pids.filter(x => x !== p.id)); u.pd = null; save('Product deleted'); go('products'); }, 1); },
   omore: no => { const o = S().orders.find(x => x.no === +no); openSheet(`<div class="pb2"><div class="acts"><h3>Actions</h3>
     ${o.payment === 'pending' && !o.cancelled ? `<button data-a="markpaid" data-id="${o.no}">${ic('card', 20)}Mark as paid</button>` : ''}
     <button data-a="dup" data-id="${o.no}">${ic('copy', 20)}Duplicate</button>
-    ${o.payment === 'paid' ? `<button data-a="refund" data-id="${o.no}">${ic('reset', 20)}Refund</button>` : ''}
-    <button data-a="tags" data-id="${o.no}">${ic('hash', 20)}Add tags</button>
+    ${o.payment === 'paid' && !o.cancelled ? `<a href="#/refund/${o.no}" data-a="close">${ic('undo', 20)}Refund</a>` : ''}
+    ${o.fulfill === 'unfulfilled' && !o.cancelled && o.payment !== 'refunded' ? `<a href="#/fulfil/${o.no}" data-a="close">${H.ic('truck', 20)}Mark as fulfilled</a>` : ''}
+    <button data-a="tags" data-id="${o.no}">${ic('hash', 20)}${(o.tags || []).length ? 'Edit tags' : 'Add tags'}</button>
     <a href="index.html#order-${o.no}" target="_blank" rel="noopener">${ic('eye', 20)}View on web admin</a>
     <button data-a="copy" data-id="#${o.no}">${ic('clip', 20)}Copy order number</button>
     ${o.fulfill === 'unfulfilled' && !o.cancelled && o.payment !== 'refunded' ? `<button class="red" data-a="ocancel" data-id="${o.no}">${H.ic('x', 20)}Cancel order</button>` : ''}
     <h3>Receipt</h3><a href="mailto:${esc(H.cust(o.cid)?.email || '')}?subject=${encodeURIComponent('Your order #' + o.no)}&body=${encodeURIComponent('Thanks for your order #' + o.no + ' of ' + money(o.total) + '.')}">${ic('mail', 20)}Email order receipt</a></div></div>`); },
-  markpaid: no => { const o = S().orders.find(x => x.no === +no); o.payment = 'paid'; o.events.push({ t: Date.now(), m: 'Payment of ' + money(o.total) + ' marked as received' }); closeSheet(); save('Order marked as paid'); draw(); },
+  markpaid: no => { closeSheet(); const o = S().orders.find(x => x.no === +no); o.payment = 'paid'; o.events.push({ t: Date.now(), m: 'Payment of ' + money(o.total) + ' marked as received' }); closeSheet(); save('Order marked as paid'); draw(); },
   refund: no => confirmSheet(`Refund order #${no}?`, 'The full amount is marked as refunded and the order drops out of sales totals.', 'Refund ' + money(S().orders.find(x => x.no === +no).total), () => { const o = S().orders.find(x => x.no === +no); o.payment = 'refunded'; o.events.push({ t: Date.now(), m: 'Refunded ' + money(o.total) }); save('Order refunded'); draw(); }, 1),
   ocancel: no => confirmSheet(`Cancel order #${no}?`, 'Items go back into stock. A paid order is refunded in full.', 'Cancel order', () => { const o = S().orders.find(x => x.no === +no); o.cancelled = true; if (o.payment === 'pending') o.voided = true; o.payment = 'refunded'; H.restock(o.items); o.events.push({ t: Date.now(), m: 'Order cancelled and items restocked' }); save('Order cancelled'); draw(); }, 1),
   dup: no => { const o = S().orders.find(x => x.no === +no); closeSheet(); u.no = { items: o.items.map(i => ({ ...i })), cid: o.cid, code: '', ship: o.ship === 'pickup' ? 'pickup' : 'standard', later: false }; go('neworder'); toast('Order copied into a new order'); },
@@ -357,9 +498,9 @@ const A = {
     H.takeStock(D.items); u.no = null; save(D.later ? 'Order created' : 'Payment collected'); go('order/' + no); },
   /* product edit */
   stp: id => { const [k, d] = id.split('|'); setStock(k, readStock(k) + +d); draw(); },
-  pkind: k => { u.pd.p.kind = k; draw(); },
+  pkind: k => { readForm(); u.pd.p.kind = k; draw(); },
   pstatus: () => openSheet(sheetHead('Product status') + `<div class="pb2"><div class="acts">${[['active', 'Active', 'Sell in your store'], ['draft', 'Draft', 'Hidden from your store'], ['archived', 'Archived', 'Hidden and taken out of lists']].map(([k, l, s]) => `<button data-a="setps" data-id="${k}"><span style="flex:1">${l}<small style="display:block;color:var(--mute);font-size:12px">${s}</small></span>${u.pd.p.status === k ? ic('check', 18) : ''}</button>`).join('')}</div></div>`),
-  setps: k => { u.pd.p.status = k; closeSheet(); draw(); },
+  setps: k => { readForm(); u.pd.p.status = k; closeSheet(); draw(); },
   ptype: () => formSheet('Type', fld('v', 'Product type', u.pd.p.type, 'autofocus'), fd => { u.pd.p.type = fd.v.trim(); draw(); }, 'Done'),
   pvendor: () => formSheet('Vendor', fld('v', 'Vendor', u.pd.p.vendor, 'autofocus'), fd => { u.pd.p.vendor = fd.v.trim(); draw(); }, 'Done'),
   ptags: () => formSheet('Tags', fld('v', 'Tags, separated by commas', (u.pd.p.tags || []).join(', '), 'autofocus'), fd => { u.pd.p.tags = [...new Set(fd.v.split(',').map(s => s.trim().toLowerCase()).filter(Boolean))]; draw(); }, 'Done'),
@@ -379,33 +520,37 @@ async function copy(t, m) { try { await navigator.clipboard.writeText(t); toast(
 /* ---------- router ---------- */
 const cur = () => { const [r, id] = (location.hash.replace(/^#\/?/, '') || 'home').split('/'); return { r, id }; };
 function go(h, replace) { const url = '#/' + h; if (replace) history.replaceState(null, '', url); else location.hash = url; if (replace) draw(); }
-const TABOF = { home: 'home', orders: 'orders', order: 'orders', fulfil: 'orders', neworder: 'orders', drafts: 'orders', checkouts: 'orders', products: 'products', product: 'products', inventory: 'products', menu: 'menu', customers: 'menu', customer: 'menu', analytics: 'menu', discounts: 'menu' };
-const VIEWS = { home: vHome, orders: vOrders, drafts: vDrafts, checkouts: vCheckouts, order: vOrder, fulfil: vFulfil, neworder: vNewOrder, products: vProducts, product: vProduct, inventory: vInventory, customers: vCustomers, customer: vCustomer, menu: vMenu, analytics: vAnalytics, discounts: vDiscounts };
+const TABOF = { home: 'home', orders: 'orders', order: 'orders', fulfil: 'orders', neworder: 'orders', draft: 'orders', refund: 'orders', live: 'menu', drafts: 'orders', checkouts: 'orders', products: 'products', product: 'products', inventory: 'products', menu: 'menu', customers: 'menu', customer: 'menu', analytics: 'menu', discounts: 'menu' };
+const VIEWS = { draft: vDraft, refund: vRefund, live: vLive, home: vHome, orders: vOrders, drafts: vDrafts, checkouts: vCheckouts, order: vOrder, fulfil: vFulfil, neworder: vNewOrder, products: vProducts, product: vProduct, inventory: vInventory, customers: vCustomers, customer: vCustomer, menu: vMenu, analytics: vAnalytics, discounts: vDiscounts };
 let lastR = '';
 function draw() {
-  const { r, id } = cur(), v = VIEWS[r] || vHome, key = r + '/' + (id || ''), pushed = ['order', 'fulfil', 'neworder', 'product', 'customer'].includes(r);
+  const { r, id } = cur(), v = VIEWS[r] || vHome, key = r + '/' + (id || ''), pushed = ['order', 'fulfil', 'neworder', 'product', 'customer', 'draft', 'refund'].includes(r);
+  if (r !== 'refund' && u.rf) u.rf = null;
   if (r !== 'product' && u.pd) u.pd = null;
   if (r === 'product' && u.pd && u.pd.key === id) readForm();
   const keep = key === lastR ? scr.scrollTop : 0; if (key !== lastR) u.drop = false;
   scr.innerHTML = v(id); scr.className = pushed ? 'wh' : ''; $('.sbar').classList.toggle('dk', pushed);
   scr.scrollTop = keep; lastR = key;
-  const t = TABOF[r] || 'home', hideNav = ['fulfil', 'neworder', 'product'].includes(r), unf = S().orders.some(o => o.fulfill === 'unfulfilled' && o.payment !== 'refunded' && !o.cancelled);
+  const t = TABOF[r] || 'home', hideNav = ['fulfil', 'neworder', 'product', 'refund'].includes(r), unf = S().orders.some(o => o.fulfill === 'unfulfilled' && o.payment !== 'refunded' && !o.cancelled);
   nav.hidden = hideNav;
   nav.innerHTML = `<button class="nc" data-a="search" aria-label="Search">${ic('search', 22)}</button><div class="np" role="navigation" aria-label="Main">${[['home', 'home', 'Home'], ['orders', 'inbox', 'Orders'], ['products', 'tag', 'Products'], ['menu', 'menu', 'Menu']].map(([k, i, l]) => `<a href="#/${k}" class="${t === k ? 'on' : ''}" aria-label="${l}" ${t === k ? 'aria-current="page"' : ''}>${ic(i, 22)}${k === 'orders' && unf ? '<i class="n"></i>' : ''}</a>`).join('')}</div><button class="nc dk" data-a="create" aria-label="Create">${H.ic('plus', 22)}</button>`;
-  document.title = (r === 'home' ? '' : (({ order: 'Order', fulfil: 'Fulfil', neworder: 'New order', product: 'Product', customer: 'Customer' })[r] || r[0].toUpperCase() + r.slice(1)) + ' · ') + 'Haat app';
+  document.title = (r === 'home' ? '' : (({ order: 'Order', draft: 'Draft', refund: 'Refund', live: 'Live View', fulfil: 'Fulfil', neworder: 'New order', product: 'Product', customer: 'Customer' })[r] || r[0].toUpperCase() + r.slice(1)) + ' · ') + 'Haat app';
 }
 
 /* ---------- events ---------- */
 phone.addEventListener('click', e => {
+  const na = e.target.closest('#nav a'); if (na && na.getAttribute('href') === location.hash) { e.preventDefault(); scr.scrollTo({ top: 0, behavior: 'smooth' }); return; }
   const t = e.target.closest('[data-a]'); if (!t || t.tagName === 'INPUT') return;
   if (t.tagName === 'A' && t.dataset.a === 'close') { closeSheet(); return; }
   if (t.tagName === 'A' && t.dataset.a === 'tab') { u.ordTab = t.dataset.id; return; }
+  if (t.tagName === 'A' && t.dataset.a === 'chkmail') { const c = S().checkouts.find(x => x.id === t.dataset.id); c.emailed = Date.now(); save('Recovery email ready to send'); draw(); return; }
   e.preventDefault(); const f = A[t.dataset.a]; if (f) f(t.dataset.id);
 });
 phone.addEventListener('submit', e => {
   const f = e.target; e.preventDefault();
   if (f.dataset.f === 'comment') { const m = f.m.value.trim(); if (!m) return; S().orders.find(x => x.no === +f.dataset.id).events.push({ t: Date.now(), m }); save('Comment posted'); draw(); }
-  if (f.dataset.f === 'fulfil') { const o = S().orders.find(x => x.no === +f.dataset.id), awb = f.awb.value.trim(), car = f.carrier.value; o.fulfill = 'fulfilled'; o.tracking = awb; o.carrier = car;
+  if (f.dataset.f === 'ccomment') { const m = f.m.value.trim(); if (!m) return; const c = H.cust(f.dataset.id); c.events = [...(c.events || []), { t: Date.now(), m }]; save('Comment posted'); draw(); }
+  if (f.dataset.f === 'fulfil') { const o = S().orders.find(x => x.no === +f.dataset.id), awb = f.awb.value.trim(), car = f.carrier.value; o.fulfill = 'fulfilled'; o.tracking = awb; o.carrier = car; o.trackUrl = trackUrl(car, awb);
     o.events.push({ t: Date.now(), m: awb ? `Shipped with ${car}, tracking ${awb}` : 'Marked as fulfilled' }); if (f.notify.checked) o.events.push({ t: Date.now() + 1, m: 'Shipping confirmation email sent to the customer' }); save('Order fulfilled'); go('order/' + o.no, true); }
   if (f.dataset.f === 'sheet') { const fd = Object.fromEntries(new FormData(f)), fn = u.ffn; const err = fn && fn(fd); if (typeof err === 'string') { toast(err); return; } if (sheet.classList.contains('on') && fn === u.ffn) closeSheet(); }
 });
@@ -416,6 +561,9 @@ phone.addEventListener('input', e => {
   else if (k === 'sq') { u.sq = t.value; $('#sres').innerHTML = searchSheet(); }
   else if (k === 'pq') { u.pq = t.value; $('#pkl').innerHTML = pickList(); }
   else if (k === 'cq') { u.cq = t.value; $('#cpl').innerHTML = custPick(); }
+  else if (k === 'awb') { const tu = $('#turl'); if (tu) tu.value = trackUrl($('[name=carrier]').value, t.value.trim()); }
+  if (t.dataset.rfr !== undefined && u.rf) u.rf.reason = t.value;
+  if (t.dataset.pf !== undefined && u.pd) { readForm(); pTop(); }
   if (t.dataset.pc !== undefined && u.pd) { u.pd.p.color = t.value; readForm(); draw(); }
 });
 phone.addEventListener('change', e => {
@@ -423,6 +571,8 @@ phone.addEventListener('change', e => {
   if (t.dataset.stp) { setStock(t.dataset.stp, t.value); readForm(); draw(); }
   if (t.dataset.noq) { const it = newOrder().items[+t.dataset.noq]; it.qty = Math.max(1, Math.round(+t.value || 1)); draw(); }
   if (t.dataset.chg === 'later') { newOrder().later = t.checked; draw(); }
+  if (t.dataset.chg === 'rfrestock') u.rf.restock = t.checked;
+  if (t.dataset.chg === 'rfship') { u.rf.ship = t.checked; draw(); }
   if (t.dataset.pk) { t.checked ? u.pick.add(t.dataset.pk) : u.pick.delete(t.dataset.pk); const s = sheet.querySelector('.pf span'); if (s) s.textContent = plural(u.pick.size, 'product') + ' selected'; }
   if (t.dataset.col) { const c = u.pd.cols; t.checked ? c.push(t.dataset.col) : c.splice(c.indexOf(t.dataset.col), 1); readForm(); draw(); }
   if (t.dataset.csub) { const c = H.cust(t.dataset.csub); c.unsub = !t.checked; save(t.checked ? 'Subscribed to email' : 'Unsubscribed from email'); draw(); }
@@ -435,6 +585,13 @@ window.addEventListener('hashchange', () => { closeSheet(); draw(); });
 window.addEventListener('storage', e => { if (e.key === H.KEY) { H.reload(); if (!sheet.classList.contains('on') && !['product', 'neworder'].includes(cur().r)) draw(); } });
 const clock = () => { const n = new Date(); $('.sbar .t').textContent = n.getHours() % 12 + (n.getHours() % 12 ? 0 : 12) + ':' + String(n.getMinutes()).padStart(2, '0'); };
 clock(); setInterval(clock, 30000);
+setInterval(() => { if (cur().r === 'live' && !sheet.classList.contains('on') && document.visibilityState === 'visible') draw(); }, 5000);
+/* swipe a sheet down by its handle or header to close it */
+let sw = null;
+sheet.addEventListener('pointerdown', e => { if (!e.target.closest('.grab, .pan > .ph') || e.target.closest('button, input, a, label, select')) return; const pan = sheet.querySelector('.pan'); sw = { y: e.clientY, pan, d: 0 }; pan.setPointerCapture(e.pointerId); pan.style.transition = 'none'; });
+sheet.addEventListener('pointermove', e => { if (!sw) return; sw.d = Math.max(0, e.clientY - sw.y); sw.pan.style.transform = `translateY(${sw.d}px)`; });
+const swEnd = () => { if (!sw) return; const { pan, d } = sw; sw = null; if (d > 90) closeSheet(); else { pan.style.transition = 'transform .2s'; pan.style.transform = ''; } };
+sheet.addEventListener('pointerup', swEnd); sheet.addEventListener('pointercancel', swEnd);
 try { if (!localStorage.getItem(H.KEY)) H.save(); } catch (e) {}
 if (!location.hash) history.replaceState(null, '', '#/home');
 draw();

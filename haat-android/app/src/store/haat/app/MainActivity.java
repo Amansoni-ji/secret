@@ -7,9 +7,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
-import android.os.Vibrator;
 import android.view.View;
 import android.view.Window;
 import android.webkit.JavascriptInterface;
@@ -48,18 +46,27 @@ public class MainActivity extends Activity {
     s.setMediaPlaybackRequiresUserGesture(false);
     s.setAllowFileAccess(false);
     s.setAllowContentAccess(false);
+    s.setAllowFileAccessFromFileURLs(false);
+    s.setAllowUniversalAccessFromFileURLs(false);
+    s.setGeolocationEnabled(false);
+    s.setSaveFormData(false);
+    s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
     web.addJavascriptInterface(new Bridge(), "Android");
     web.setWebViewClient(new WebViewClient() {
       @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
         Uri u = r.getUrl();
-        if (!HOST.equals(u.getHost())) return null;
+        // The app is fully offline: nothing is fetched from any other host, so no data can leave through a request.
+        if (!"https".equals(u.getScheme()) || !HOST.equals(u.getHost())) return blocked();
         String path = u.getPath();
         if (path == null || path.equals("/") || path.isEmpty()) path = "/app.html";
+        if (path.contains("..") || path.contains("\\") || !path.matches("/[A-Za-z0-9._/-]+")) return blocked();
         try {
           InputStream in = getAssets().open(path.substring(1));
           Map<String, String> h = new HashMap<>();
           h.put("Cache-Control", "no-cache");
-          h.put("Access-Control-Allow-Origin", "*");
+          h.put("X-Content-Type-Options", "nosniff");
+          h.put("Referrer-Policy", "no-referrer");
+          if (path.endsWith(".html")) h.put("Content-Security-Policy", CSP);
           return new WebResourceResponse(mime(path), "utf-8", 200, "OK", h, in);
         } catch (Exception e) {
           return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", new HashMap<String, String>(), null);
@@ -67,7 +74,10 @@ public class MainActivity extends Activity {
       }
       @Override public boolean shouldOverrideUrlLoading(WebView v, String url) {
         if (url.startsWith(ORIGIN)) return false;
-        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); }
+        // Only web, email and phone links leave the app; intent:, file:, content: and the rest are refused.
+        String scheme = Uri.parse(url).getScheme();
+        if (scheme == null || !(scheme.equals("https") || scheme.equals("http") || scheme.equals("mailto") || scheme.equals("tel"))) return true;
+        try { Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url)); i.addCategory(Intent.CATEGORY_BROWSABLE); i.setComponent(null); i.setSelector(null); startActivity(i); }
         catch (Exception e) { Toast.makeText(MainActivity.this, "No app can open this link", Toast.LENGTH_SHORT).show(); }
         return true;
       }
@@ -75,6 +85,12 @@ public class MainActivity extends Activity {
     setContentView(web);
     if (state != null) web.restoreState(state);
     else web.loadUrl(ORIGIN + "app.html#/home");
+  }
+
+  static final String CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; media-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'none'";
+
+  static WebResourceResponse blocked() {
+    return new WebResourceResponse("text/plain", "utf-8", 403, "Blocked", new HashMap<String, String>(), new java.io.ByteArrayInputStream(new byte[0]));
   }
 
   static String mime(String p) {
@@ -102,13 +118,10 @@ public class MainActivity extends Activity {
 
   class Bridge {
     @JavascriptInterface public void copy(String text) {
+      if (text == null || text.length() > 100000) return;
       ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
       if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Haat", text));
     }
-    @JavascriptInterface public void haptic(int ms) {
-      Vibrator vb = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
-      if (vb != null && vb.hasVibrator()) vb.vibrate(Math.max(5, Math.min(ms, 60)));
-    }
-    @JavascriptInterface public String platform() { return "android " + Build.VERSION.SDK_INT; }
+
   }
 }

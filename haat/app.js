@@ -49,7 +49,8 @@ function artInner(kind, c) {
   };
   return A[kind] || A.jar;
 }
-const art = (p, cls = '') => p.img
+const SAFE_IMG = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+const art = (p, cls = '') => p.img && SAFE_IMG.test(p.img)
   ? `<div class="${cls} art" style="--c:${esc(p.color)}"><img src="${esc(p.img)}" alt=""></div>`
   : `<div class="${cls} art" style="--c:${esc(p.color)}"><svg viewBox="0 0 100 100" aria-hidden="true">${artInner(p.kind, esc(p.color))}</svg></div>`;
 
@@ -757,7 +758,8 @@ function render() {
 const go = h => { if (location.hash.slice(1) === h) render(); else location.hash = h; };
 
 /* ---------- actions ---------- */
-function csv(rows) { return rows.map(r => r.map(v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(',')).join('\n'); }
+/* Text that starts like a spreadsheet formula gets a leading ' so Excel or Sheets shows it instead of running it */
+function csv(rows) { return rows.map(r => r.map(v => { let s = String(v ?? ''); if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s) && !/^-?\d[\d.,]*$/.test(s)) s = "'" + s; return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(',')).join('\n'); }
 async function copyText(text, label) {
   try { await navigator.clipboard.writeText(text); toast(label + ' copied to clipboard'); }
   catch (e) { modal(`<h2>${esc(label)}</h2><p class="mute sm" style="margin:0">Copying was blocked here. Select all and copy:</p><textarea readonly style="min-height:240px;font:12px monospace">${esc(text)}</textarea><button class="btn" data-act="close">Done</button>`); }
@@ -1201,6 +1203,7 @@ function DEFAULT_AUTOS() {
     { id: 'a5', name: 'Back in stock alert', trig: 'Product comes back in stock', wait: 0, act: 'email', subject: 'It is back', body: 'The product you asked about is back in stock.', on: false, st: { sent: 0, orders: 0, sales: 0 } }];
 }
 const CHN = { email: ['Email', 'doc'], instagram: ['Instagram post', 'pal'], whatsapp: ['WhatsApp message', 'bell'] };
+const chn = k => CHN[k] || CHN.email;
 const segName = id => id === 'all' ? 'All customers' : (S.segments.find(s => s.id === id)?.name || 'Deleted segment');
 const segSize = id => id === 'all' ? S.customers.length : segCount(S.segments.find(s => s.id === id)?.q || 'x');
 const SRCW = { Direct: .42, 'Google search': .24, Instagram: .2, Email: .08, WhatsApp: .06 };
@@ -1215,11 +1218,11 @@ function vMarketing() {
   return [shell('admin-marketing', subHead('mkt', 'Marketing', rangeSel() + '<a class="btn acc" href="#campaign-new">Create campaign</a>') + `
   <div class="card np"><div class="kpis">${K.map(([l, v]) => `<div class="kpi" style="cursor:default"><span class="l">${l}</span><span class="v">${v}</span></div>`).join('')}</div></div>
   <div class="card np"><h2 style="padding:16px 16px 4px">Top marketing channels</h2><div class="scroll"><table><thead><tr><th>Channel</th><th class="num">Sessions</th><th class="num">Sales</th><th class="num">Orders</th><th class="num">Conversion rate</th></tr></thead><tbody>${rows.sort((a, b) => b[2] - a[2]).map(x => `<tr><td><b>${x[0]}</b></td><td class="num">${x[1].toLocaleString('en-IN')}</td><td class="num">${money(x[2])}</td><td class="num">${x[3]}</td><td class="num">${x[4].toFixed(2)}%</td></tr>`).join('')}</tbody></table></div></div>
-  <div class="two" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Recent campaigns</h2><a class="lnk" href="#admin-campaigns">View all</a></div>${S.campaigns.slice(-3).reverse().map(c => `<a class="mrow" href="#campaign-${c.id}">${ic(CHN[c.ch][1], 18)}<span><b>${esc(c.name)}</b><span class="sm mute">${CHN[c.ch][0]} · ${segName(c.seg)}</span></span>${campPill(c)}</a>`).join('') || '<p class="mute">No campaigns yet.</p>'}</div>
+  <div class="two" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Recent campaigns</h2><a class="lnk" href="#admin-campaigns">View all</a></div>${S.campaigns.slice(-3).reverse().map(c => `<a class="mrow" href="#campaign-${c.id}">${ic(chn(c.ch)[1], 18)}<span><b>${esc(c.name)}</b><span class="sm mute">${chn(c.ch)[0]} · ${segName(c.seg)}</span></span>${campPill(c)}</a>`).join('') || '<p class="mute">No campaigns yet.</p>'}</div>
   <div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Automations</h2><a class="lnk" href="#admin-automations">View all</a></div><p class="mute sm" style="margin:8px 0 12px">${on} of ${S.autos.length} automations are on. They send messages for you when customers do something.</p>${S.autos.slice(0, 3).map(a => `<a class="mrow" href="#automation-${a.id}">${ic('flow', 18)}<span><b>${esc(a.name)}</b><span class="sm mute">${esc(a.trig)}</span></span>${a.on ? '<span class="pill ok">On</span>' : '<span class="pill">Off</span>'}</a>`).join('')}</div></div>`)];
 }
 function vCampaigns() {
-  return [shell('admin-campaigns', subHead('mkt', 'Campaigns', '<a class="btn acc" href="#campaign-new">Create campaign</a>') + `<div class="card np"><div class="scroll"><table><thead><tr><th>Campaign</th><th>Status</th><th>Audience</th><th>Date</th><th class="num">Clicks</th><th class="num">Orders</th><th class="num">Sales</th></tr></thead><tbody>${[...S.campaigns].reverse().map(c => `<tr class="lk" data-act="go" data-id="campaign-${c.id}"><td><span class="row" style="gap:10px;flex-wrap:nowrap">${ic(CHN[c.ch][1], 18)}<span><b>${esc(c.name)}</b><div class="sm mute">${CHN[c.ch][0]}</div></span></span></td><td>${campPill(c)}</td><td>${esc(segName(c.seg))}</td><td style="white-space:nowrap">${c.status === 'draft' ? '—' : sdate(c.date)}</td><td class="num">${c.st ? c.st.clicks : '—'}</td><td class="num">${c.st ? c.st.orders : '—'}</td><td class="num">${c.st ? money(c.st.sales) : '—'}</td></tr>`).join('') || '<tr><td colspan="7"><div class="empty">Reach customers by email, Instagram or WhatsApp. <a href="#campaign-new">Create campaign</a></div></td></tr>'}</tbody></table></div></div>`)];
+  return [shell('admin-campaigns', subHead('mkt', 'Campaigns', '<a class="btn acc" href="#campaign-new">Create campaign</a>') + `<div class="card np"><div class="scroll"><table><thead><tr><th>Campaign</th><th>Status</th><th>Audience</th><th>Date</th><th class="num">Clicks</th><th class="num">Orders</th><th class="num">Sales</th></tr></thead><tbody>${[...S.campaigns].reverse().map(c => `<tr class="lk" data-act="go" data-id="campaign-${c.id}"><td><span class="row" style="gap:10px;flex-wrap:nowrap">${ic(chn(c.ch)[1], 18)}<span><b>${esc(c.name)}</b><div class="sm mute">${chn(c.ch)[0]}</div></span></span></td><td>${campPill(c)}</td><td>${esc(segName(c.seg))}</td><td style="white-space:nowrap">${c.status === 'draft' ? '—' : sdate(c.date)}</td><td class="num">${c.st ? c.st.clicks : '—'}</td><td class="num">${c.st ? c.st.orders : '—'}</td><td class="num">${c.st ? money(c.st.sales) : '—'}</td></tr>`).join('') || '<tr><td colspan="7"><div class="empty">Reach customers by email, Instagram or WhatsApp. <a href="#campaign-new">Create campaign</a></div></td></tr>'}</tbody></table></div></div>`)];
 }
 function campPreview(c) {
   const st = S.store, body = esc(c.body || '').split(/\n\s*\n/).map(p => `<p>${p.replace(/\n/g, '<br>')}</p>`).join('');
@@ -1682,8 +1685,8 @@ document.addEventListener('change', e => {
   if (t.dataset.ch === 'range') { ui.range = +t.value; render(); return; }
   if (t.dataset.ch === 'sort') { ui.sort = t.value; render(); return; }
   if (t.id === 'pimg' && t.files[0]) {
-    const fl = t.files[0]; if (fl.size > 800 * 1024) { toast('That image is over 800 KB — pick a smaller one'); t.value = ''; return; }
-    const r = new FileReader(); r.onload = () => { ui.pimg = r.result; pformLive(); showSave(); }; r.readAsDataURL(fl); return;
+    const fl = t.files[0]; if (!/^image\/(jpeg|png|webp)$/.test(fl.type)) { toast('Use a JPEG, PNG or WebP image'); t.value = ''; return; } if (fl.size > 800 * 1024) { toast('That image is over 800 KB — pick a smaller one'); t.value = ''; return; }
+    const r = new FileReader(); r.onload = () => { if (!SAFE_IMG.test(r.result)) { toast('That file is not a usable image'); t.value = ''; return; } ui.pimg = r.result; pformLive(); showSave(); }; r.readAsDataURL(fl); return;
   }
   if (t.name === 'ship' && t.closest('[data-form=checkout]')) { ui.ship = t.value; $('#csum').innerHTML = sumHTML(t.value); return; }
   if (t.name === 'pay' && t.closest('[data-form=checkout]')) { if ($('#cardf')) $('#cardf').hidden = t.value !== 'card'; const b = $('.cko .pay'); if (b) b.textContent = t.value === 'card' ? 'Pay now' : 'Complete order'; return; }
@@ -1732,6 +1735,6 @@ window.addEventListener('hashchange', () => { if (!ov.hidden) closeOv(); render(
 
 S = load();
 /* the phone app (app.html) loads this file in data-only mode and shares the same store */
-if (window.HAAT_DATA_ONLY) window.HAAT = { get S() { return S; }, reset() { S = fill(seed()); save(); }, reload() { S = load(); }, save, totals, money, fdate, sdate, tm, sod, DAY, stats, custStats, cust, prod, stockOf, takeStock, restock, nextNo, art, esc, ic, I, initials, itemsCount, alertsList, KEY };
+if (window.HAAT_DATA_ONLY) window.HAAT = { get S() { return S; }, reset() { S = fill(seed()); save(); }, reload() { S = load(); }, save, totals, money, fdate, sdate, tm, sod, DAY, stats, custStats, cust, prod, stockOf, takeStock, restock, nextNo, art, esc, ic, I, initials, itemsCount, alertsList, KEY, csv };
 else render();
 }

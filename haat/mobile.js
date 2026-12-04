@@ -399,7 +399,7 @@ const A = {
   custsort: () => sortSheet(CSORT, u.custSort, u.custDesc, 'setcsort'),
   setcsort: k => { if (u.custSort === k) u.custDesc = !u.custDesc; else { u.custSort = k; u.custDesc = k === 'spent' || k === 'n' || k === 'last'; } draw(); A.custsort(); },
   ordmore: () => openSheet(`<div class="pb2"><div class="acts"><h3>Orders</h3><a href="#/drafts" data-a="close">${ic('draft', 20)}Draft orders</a><a href="#/checkouts" data-a="close">${ic('cart', 20)}Abandoned checkouts</a><button data-a="ordcsv">${ic('down', 20)}Copy orders as CSV</button></div></div>`),
-  ordcsv: () => { const rows = [['Order', 'Date', 'Customer', 'Total', 'Payment', 'Fulfillment'], ...ordRows().map(o => ['#' + o.no, new Date(o.date).toLocaleDateString('en-CA'), custName(o.cid), o.total, o.payment, o.fulfill])]; copy(rows.map(r => r.join(',')).join('\n'), 'Orders copied'); closeSheet(); },
+  ordcsv: () => { const rows = [['Order', 'Date', 'Customer', 'Total', 'Payment', 'Fulfillment'], ...ordRows().map(o => ['#' + o.no, new Date(o.date).toLocaleDateString('en-CA'), custName(o.cid), o.total, o.payment, o.fulfill])]; copy(H.csv(rows), 'Orders copied'); closeSheet(); },
   prodmore: () => openSheet(`<div class="pb2"><div class="acts"><h3>Products</h3><a href="#/inventory" data-a="close">${ic('inv', 20)}Inventory</a><a href="index.html#admin-collections" target="_blank" rel="noopener">${ic('layers', 20)}Collections</a><a href="index.html#admin-giftcards" target="_blank" rel="noopener">${ic('gift', 20)}Gift cards</a></div></div>`),
   alerts: () => { const al = H.alertsList(), r = readSet(), un = al.filter(a => !r.has(a[1])).length; openSheet(sheetHead('Alerts', un ? '<button class="lnk2" data-a="readall">Mark all as read</button>' : '') + `<div class="pb2">${al.length ? al.map(([k, m], i) => `<button class="alrt ${r.has(m) ? '' : 'un'}" data-a="aread" data-id="${i}"><small>${esc(k)} • Now</small><b>${esc(m)}</b>${ic('chev', 16)}</button>`).join('') : ''}${!un ? `<div class="empty" style="padding:28px">${ic('check', 26)}<b>You're all caught up</b>No unread alerts.</div>` : ''}</div>`, true); },
   readall: () => { markRead(H.alertsList().map(a => a[1])); A.alerts(); draw(); toast('All alerts marked as read'); },
@@ -515,7 +515,7 @@ function custPick() { const q = (u.cq || '').toLowerCase(); return S().customers
 function readStock(k) { const p = u.pd.p; return k === 'ps' ? +p.stock || 0 : +p.variants[+k.slice(2)].stock || 0; }
 function setStock(k, v) { const p = u.pd.p; v = Math.max(0, Math.round(+v || 0)); if (k === 'ps') p.stock = v; else p.variants[+k.slice(2)].stock = v; }
 function readForm() { const p = u.pd && u.pd.p, f = $('#pf'); if (!p || !f) return; f.querySelectorAll('[data-pf]').forEach(el => { const k = el.dataset.pf; p[k] = ['price', 'compare', 'cost'].includes(k) ? Math.max(0, +el.value || 0) : el.value; }); }
-async function copy(t, m) { try { if (window.Android && Android.copy) { Android.copy(String(t)); toast(m || 'Copied'); return; } await navigator.clipboard.writeText(t); toast(m || 'Copied'); } catch (e) { toast('Copying was blocked here'); } }
+async function copy(t, m) { try { if (window.Android && window.Android.copy) { window.Android.copy(String(t)); toast(m || 'Copied'); return; } await navigator.clipboard.writeText(t); toast(m || 'Copied'); } catch (e) { toast('Copying was blocked here'); } }
 
 /* ---------- router ---------- */
 const cur = () => { const [r, id] = (location.hash.replace(/^#\/?/, '') || 'home').split('/'); return { r, id }; };

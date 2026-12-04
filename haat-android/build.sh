@@ -5,8 +5,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 JAR=/usr/lib/android-sdk/platforms/android-23/android.jar
-VERSION_CODE=1   # bump on every release, or Android refuses to update over the old install
-VERSION_NAME=1.0
+VERSION_CODE=2   # bump on every release, or Android refuses to update over the old install
+VERSION_NAME=1.1
 
 rm -rf build app/assets && mkdir -p build/res build/classes build/gen out app/assets/fonts
 
@@ -17,6 +17,11 @@ cp fonts/*.woff2 app/assets/fonts/
 python3 - <<'PY'
 import re
 p='app/assets/app.html'; s=open(p).read()
+s=re.sub(r'<link rel="preconnect"[^>]*>\n?','',s)
+s=re.sub(r'<link rel="stylesheet" href="https://fonts.googleapis.com[^>]*>','<link rel="stylesheet" href="fonts/inter.css">',s)
+assert 'googleapis' not in s
+open(p,'w').write(s)
+p='app/assets/index.html'; s=open(p).read()
 s=re.sub(r'<link rel="preconnect"[^>]*>\n?','',s)
 s=re.sub(r'<link rel="stylesheet" href="https://fonts.googleapis.com[^>]*>','<link rel="stylesheet" href="fonts/inter.css">',s)
 assert 'googleapis' not in s

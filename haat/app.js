@@ -328,7 +328,7 @@ function shell(cur, inner) {
   <div class="frame"><aside class="side2" aria-label="Main"><nav>${NAV.map(item).join('')}
   <div class="nh">Sales channels</div><div class="chan">${item(CHAN)}<a class="eye" href="#shop" aria-label="View your online store" title="View your online store">${ic('eye', 16)}</a></div><div class="chan">${item(POSCH)}</div></nav>
   <div class="sp"></div><a href="#admin-settings" class="${cur === 'admin-settings' ? 'on' : ''}">${ic('gear', 18)}Settings</a></aside>
-  <main class="pg">${inner}</main></div><div class="navscrim" data-act="nav"></div></div>`;
+  <main class="pg${/^(admin$|order-|draft-|edit-|product-new|customer-|collection-|segment-|campaign-|automation-|market-|post-|webpage-)/.test(location.hash.slice(1)) ? ' nar' : ''}">${inner}</main></div><div class="navscrim" data-act="nav"></div></div>`;
 }
 
 /* ---------- dashboard ---------- */
@@ -396,7 +396,7 @@ function vOrder(no) {
   ${o.items.map(i => `<div class="line">${art(i, 'th')}<div><b>${esc(i.title)}</b>${i.variant ? `<div class="sm mute">${esc(i.variant)}</div>` : ''}</div><div class="sp"></div><span class="mute" style="white-space:nowrap">${money(i.price)} × ${i.qty}</span><b style="min-width:80px;text-align:right">${money(i.price * i.qty)}</b></div>`).join('')}
   ${o.fulfill === 'unfulfilled' && o.payment !== 'refunded' ? `<form class="row" data-form="fulfil" data-id="${o.no}" style="margin-top:12px"><input name="awb" placeholder="Tracking number (optional)" style="flex:1;min-width:180px"><button class="btn dk">${ic('truck', 16)}Mark as fulfilled</button></form>` : o.tracking ? `<p class="sm mute" style="margin:10px 0 0">Tracking: <b>${esc(o.tracking)}</b></p>` : ''}</div>
   <div class="card"><div class="row" style="margin-bottom:6px">${payPill(o)}</div>
-  <div class="sumrow"><span>Subtotal · ${itemsCount(o)} items</span><span class="v">${money(o.sub)}</span></div>
+  <div class="sumrow"><span>Subtotal · ${itemsCount(o)} item${itemsCount(o) === 1 ? '' : 's'}</span><span class="v">${money(o.sub)}</span></div>
   <div class="sumrow"><span>Discount${o.code ? ' · ' + esc(o.code) : ''}</span><span class="v">${o.disc ? '−' + money(o.disc) : money(0)}</span></div>
   <div class="sumrow"><span>Shipping</span><span class="v">${o.shipping ? money(o.shipping) : 'Free'}</span></div>
   <div class="sumrow"><span>GST ${S.settings.tax}%</span><span class="v">${money(o.tax)}</span></div>

@@ -601,3 +601,7 @@ label.line.pick:hover{background:#f7f7f7}
 @media (max-width:1000px){.two,form.two{grid-template-columns:1fr!important}}
 @media (max-width:700px){#app:has(.backpill){padding-bottom:64px}.backpill{padding:8px 14px}}
 @media (max-width:900px){.setx-body{grid-template-rows:auto minmax(0,1fr);align-content:start}.setx-main{padding:16px 12px 48px}}
+/* design pass: detail pages in a centered column, crisp card edges, tighter rows */
+.pg.nar{max-width:1064px}
+.card{box-shadow:0 1px 0 0 #1a1a1a12,var(--sh-bevel)}
+td{height:40px}

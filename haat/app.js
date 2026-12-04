@@ -154,19 +154,23 @@ function load() {
   try { const r = localStorage.getItem(KEY); if (r) { const d = JSON.parse(r); if (d && d.v === 2) return fill(d); } } catch (e) { }
   return fill(seed());
 }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Could not save — browser storage is full or blocked'); } }
+/* Returns false when the browser refuses to store the data (usually storage full); the warning then stays up instead of being replaced by a success message */
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { toast('Could not save — storage is full. Remove some product photos and try again.', true); return false; } }
 
 /* ---------- helpers ---------- */
 function money(n) { const v = Math.round(n * 100) / 100, f = v % 1 ? 2 : 0; return ((S && S.settings.cur) || '₹') + v.toLocaleString('en-IN', { minimumFractionDigits: f, maximumFractionDigits: f }); }
-const tm = t => new Date(t).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+/* Date formatters are built once and reused: building one per call made long lists slow on phones */
+const DTF = {};
+const fmtd = (t, o, loc = 'en-IN') => { const k = loc + JSON.stringify(o); return (DTF[k] || (DTF[k] = new Intl.DateTimeFormat(loc, o))).format(t); };
+const tm = t => fmtd(t, { hour: 'numeric', minute: '2-digit' });
 function fdate(t) {
   const n = Date.now(), d0 = sod(n);
   if (t >= d0) return 'Today at ' + tm(t);
   if (t >= d0 - DAY) return 'Yesterday at ' + tm(t);
   const d = new Date(t);
-  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) }) + ', ' + tm(t);
+  return fmtd(t, { day: 'numeric', month: 'short', ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) }) + ', ' + tm(t);
 }
-const sdate = t => new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+const sdate = t => fmtd(t, { day: 'numeric', month: 'short' });
 const prod = id => S.products.find(p => p.id === id);
 const cust = id => S.customers.find(c => c.id === id);
 const initials = n => (n || 'S').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
@@ -208,7 +212,7 @@ function spark(vals) {
   const pts = vals.map((v, i) => `${(i / Math.max(1, n - 1) * 100).toFixed(1)},${(28 - v / max * 24).toFixed(1)}`).join(' ');
   return `<svg viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="var(--viz)" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`;
 }
-function toast(m) { toastEl.textContent = m; toastEl.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => toastEl.classList.remove('on'), 2600); }
+function toast(m, sticky) { if (!sticky && Date.now() < (toast.hold || 0)) return; toast.hold = sticky ? Date.now() + 5000 : 0; toastEl.textContent = m; toastEl.classList.toggle('bad', !!sticky); toastEl.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => toastEl.classList.remove('on'), sticky ? 5000 : 2600); }
 function modal(html, cls = '') {
   ov.innerHTML = `<div class="scrim" data-act="close"></div><div class="mdl ${cls}" role="dialog" aria-modal="true">${html}</div>`;
   ov.hidden = false; const f = ov.querySelector('.mdl input:not([type=hidden]),.mdl select,.mdl textarea'); if (f) f.focus();
@@ -1735,6 +1739,6 @@ window.addEventListener('hashchange', () => { if (!ov.hidden) closeOv(); render(
 
 S = load();
 /* the phone app (app.html) loads this file in data-only mode and shares the same store */
-if (window.HAAT_DATA_ONLY) window.HAAT = { get S() { return S; }, reset() { S = fill(seed()); save(); }, reload() { S = load(); }, save, totals, money, fdate, sdate, tm, sod, DAY, stats, custStats, cust, prod, stockOf, takeStock, restock, nextNo, art, esc, ic, I, initials, itemsCount, alertsList, KEY, csv };
+if (window.HAAT_DATA_ONLY) window.HAAT = { get S() { return S; }, reset() { S = fill(seed()); save(); }, reload() { S = load(); }, save, totals, money, fdate, sdate, tm, sod, DAY, stats, custStats, cust, prod, stockOf, takeStock, restock, nextNo, art, esc, ic, I, initials, itemsCount, alertsList, KEY, csv, fmtd };
 else render();
 }

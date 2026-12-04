@@ -21,16 +21,16 @@ const RK = 'haat-app-alerts-read';
 const readSet = () => { try { return new Set(JSON.parse(localStorage.getItem(RK) || '[]')); } catch (e) { return new Set(); } };
 const markRead = ms => { const r = readSet(); ms.forEach(m => r.add(m)); try { localStorage.setItem(RK, JSON.stringify([...r].slice(-200))); } catch (e) {} };
 const unread = () => { const r = readSet(); return H.alertsList().filter(a => !r.has(a[1])); };
-function toast(m) { if (window.Android && window.Android.tick) window.Android.tick(); mtoast.innerHTML = `<span class="ok">${ic('check', 13, 2.6)}</span>${esc(m)}`; mtoast.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => mtoast.classList.remove('on'), 2200); }
-function save(m) { H.save(); if (m) toast(m); }
+function toast(m, bad) { if (!bad && Date.now() < (toast.hold || 0)) return; toast.hold = bad ? Date.now() + 4000 : 0; if (window.Android && window.Android.tick) window.Android.tick(); mtoast.innerHTML = `<span class="ok ${bad ? 'bad' : ''}">${bad ? '!' : ic('check', 13, 2.6)}</span>${esc(m)}`; mtoast.classList.toggle('err', !!bad); mtoast.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => mtoast.classList.remove('on'), bad ? 4000 : 2200); }
+function save(m) { if (!H.save()) { toast('Not saved — phone storage is full. Remove some product photos and try again.', true); return false; } if (m) toast(m); return true; }
 const thumb = (p, cls = '') => `<span class="th ${cls}">${H.art(p)}</span>`;
 const payBd = o => o.cancelled ? '<span class="bd">Cancelled</span>' : o.voided ? '<span class="bd">Voided</span>' : o.payment === 'paid' ? (o.refundedAmt ? '<span class="bd">Partially refunded</span>' : '<span class="bd">Paid</span>') : o.payment === 'refunded' ? '<span class="bd">Refunded</span>' : '<span class="bd or">Payment pending</span>';
 const fulBd = o => o.cancelled ? '' : o.fulfill === 'fulfilled' ? '<span class="bd">Fulfilled</span>' : '<span class="bd y">Unfulfilled</span>';
 const shipLbl = o => o.ship === 'pickup' ? 'Picked up in store' : o.ship === 'express' ? 'Express shipping' : 'Shipping';
 const custName = id => H.cust(id)?.name || 'Guest';
 const pctTxt = (v, pv) => { if (!pv) return v ? '<i class="up">↑ new</i>' : '<i>—</i>'; const d = (v - pv) / pv * 100; return `<i class="${d >= 0 ? 'up' : 'dn'}">${d >= 0 ? '↑' : '↓'} ${Math.abs(Math.round(d))}%</i>`; };
-const dayLabel = t => { const d0 = H.sod(Date.now()); if (t >= d0) return 'Today'; if (t >= d0 - DAY) return 'Yesterday'; const d = new Date(t); return d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) }); };
-const longDate = t => new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) + ' at ' + tm(t);
+const dayLabel = t => { const d0 = H.sod(Date.now()); if (t >= d0) return 'Today'; if (t >= d0 - DAY) return 'Yesterday'; const d = new Date(t); return H.fmtd(t, { weekday: 'short', day: 'numeric', month: 'short', ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) }); };
+const longDate = t => H.fmtd(t, { day: 'numeric', month: 'short', year: 'numeric' }) + ' at ' + tm(t);
 const stockTxt = p => { const n = H.stockOf(p), v = p.variants.length; return `<span class="m ${n === 0 ? 'zero' : n < 10 ? 'low' : ''}">${n} available${v ? ' · ' + plural(v, 'variant') : ''}</span>`; };
 const prodBd = p => p.status === 'active' ? '<span class="bd ok">Active</span>' : p.status === 'archived' ? '<span class="bd">Archived</span>' : '<span class="bd in">Draft</span>';
 
@@ -44,7 +44,7 @@ function line(vals, prev, h = 150) {
 }
 function chartBlock(cur, prev, key, fmt) {
   const vals = cur.byDay.map(d => d[key]), pv = prev.byDay.map(d => d[key]), L = line(vals, pv), b = cur.byDay;
-  const lab = t => new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+  const lab = t => H.fmtd(t, { day: 'numeric', month: 'short' });
   return `<div class="chart"><div class="plot">${L.svg}<span class="yl" style="top:-2px">${fmt(L.mx)}</span><span class="yl" style="bottom:2px">${fmt(0)}</span></div>
   <div class="xl"><span>${lab(b[0].ds)}</span><span>${lab(b[Math.floor(b.length / 2)].ds)}</span><span>${lab(b[b.length - 1].ds)}</span></div>
   <div class="lg"><span><i></i>Last ${u.range} days</span><span><i class="p"></i>Previous ${u.range} days</span></div></div>`;
@@ -263,7 +263,7 @@ function vProduct(id) {
   <div class="sec" style="border-top:0;padding-top:4px"><button type="button" class="row" data-a="pstatus" style="padding:4px 0 12px"><span class="x"><b style="font-weight:650">Product status</b></span>${prodBd(p)}${ic('chev', 18)}</button>
     <h2>Media<span class="sp"></span></h2><div class="media">${thumb(p)}${KINDS.filter(k => k !== p.kind).slice(0, 2).map(k => `<button type="button" class="th" data-a="pkind" data-id="${k}" aria-label="Use ${k} picture" style="opacity:.55;border:0;cursor:pointer;width:112px;height:112px;border-radius:14px">${H.art({ ...p, kind: k })}</button>`).join('')}<label class="addm">Colour<br><input type="color" data-pc value="${esc(p.color)}" style="width:44px;height:30px;border:0;background:none;margin-top:6px"></label></div>
     <input class="ttin" data-pf="title" value="${esc(p.title)}" placeholder="Product title" aria-label="Product title" style="margin-top:12px">
-    <label class="fld" style="margin-top:10px"><span>Description</span><textarea data-pf="desc" rows="3">${esc(p.desc)}</textarea></label>
+    <button type="button" class="row descrow" data-a="pdesc"><span class="x">Description<small class="${p.desc ? '' : 'emp'}">${p.desc ? esc(p.desc) : 'Add a description'}</small></span>${ic('chev', 18)}</button>
     <div class="two"><label class="fld"><span>Price (${esc(S().settings.cur)})</span><input data-pf="price" inputmode="decimal" value="${p.price || ''}"></label><label class="fld"><span>Compare-at price</span><input data-pf="compare" inputmode="decimal" value="${p.compare || ''}"></label></div>
     <label class="fld"><span>Cost per item</span><input data-pf="cost" inputmode="decimal" value="${p.cost || ''}"></label>
     ${p.price > 0 && p.cost > 0 ? `<p style="margin:-4px 0 0;font-size:13px;color:var(--mute)">Profit ${money(p.price - p.cost)} per item · margin ${((p.price - p.cost) / p.price * 100).toFixed(1)}%</p>` : ''}</div>
@@ -509,6 +509,8 @@ const A = {
   ptype: () => formSheet('Type', fld('v', 'Product type', u.pd.p.type, 'autofocus'), fd => { u.pd.p.type = fd.v.trim(); draw(); }, 'Done'),
   pvendor: () => formSheet('Vendor', fld('v', 'Vendor', u.pd.p.vendor, 'autofocus'), fd => { u.pd.p.vendor = fd.v.trim(); draw(); }, 'Done'),
   ptags: () => formSheet('Tags', fld('v', 'Tags, separated by commas', (u.pd.p.tags || []).join(', '), 'autofocus'), fd => { u.pd.p.tags = [...new Set(fd.v.split(',').map(s => s.trim().toLowerCase()).filter(Boolean))]; draw(); }, 'Done'),
+  pdesc: () => { readForm(); openSheet(sheetHead('Description', '<button class="pb dk" data-a="pdescok">Done</button>') + `<div class="pb2"><textarea id="descEd" class="desced" placeholder="Describe the product: what it is made of, sizes, how to care for it" aria-label="Description" autofocus>${esc(u.pd.p.desc || '')}</textarea><p class="hint" style="padding:6px 0 0"><span id="descN">${(u.pd.p.desc || '').length}</span> characters</p></div>`, true); },
+  pdescok: () => { const t = $('#descEd'); if (t) u.pd.p.desc = t.value.trim(); closeSheet(); draw(); },
   pcols: () => openSheet(sheetHead('Collections', '<button class="pb dk" data-a="close">Done</button>') + `<div class="pb2">${S().collections.map(c => `<label class="ck" style="grid-template-columns:auto minmax(0,1fr)"><input type="checkbox" data-col="${c.id}" ${u.pd.cols.includes(c.id) ? 'checked' : ''}><span><b>${esc(c.title)}</b><small>${plural(c.pids.length, 'product')}</small></span></label>`).join('')}</div>`),
   psave: () => { const d = u.pd, p = d.p; readForm(); if (!p.title.trim()) return toast('Give the product a title');
     if (!(p.price > 0)) return toast('Enter a price above zero');
@@ -566,6 +568,7 @@ phone.addEventListener('input', e => {
   else if (k === 'sq') { u.sq = t.value; $('#sres').innerHTML = searchSheet(); }
   else if (k === 'pq') { u.pq = t.value; $('#pkl').innerHTML = pickList(); }
   else if (k === 'cq') { u.cq = t.value; $('#cpl').innerHTML = custPick(); }
+  else if (t.id === 'descEd') { const n = $('#descN'); if (n) n.textContent = t.value.length; }
   else if (k === 'awb') { const tu = $('#turl'); if (tu) tu.value = trackUrl($('[name=carrier]').value, t.value.trim()); }
   if (t.dataset.rfr !== undefined && u.rf) u.rf.reason = t.value;
   if (t.dataset.pf !== undefined && u.pd) { readForm(); pTop(); }

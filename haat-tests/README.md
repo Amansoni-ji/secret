@@ -15,6 +15,9 @@ They use Playwright with the preinstalled Chromium and expect the site on `http:
 | crawl.js | Taps every button on every app screen and lists dead or erroring ones |
 | fuzz.js / fuzzctl.js | Puts script payloads in every stored text field and opens every page; must report 0 hits. fuzzctl proves the detector works |
 | urlfuzz.js | Payloads in URL ids on web and app |
+| storage-full-app.js / -web.js | Fill storage; the app and website must say the change was not saved |
+| desc.js | Product description editor saves |
+| perf.js | Screen draw times with the CPU slowed 4x (not pass/fail; watch for jumps) |
 | csp.js | Runs the APK's bundled files under the APK's security policy, offline (build the APK first) |
 
 Android: `bash haat-android/build.sh` needs `apt-get install apksigner zipalign android-sdk-platform-23 dalvik-exchange`.

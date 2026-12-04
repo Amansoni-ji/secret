@@ -1,0 +1,5 @@
+build/
+out/
+app/assets/
+release.keystore
+keystore-password.txt

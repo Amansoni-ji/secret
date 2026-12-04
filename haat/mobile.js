@@ -515,7 +515,7 @@ function custPick() { const q = (u.cq || '').toLowerCase(); return S().customers
 function readStock(k) { const p = u.pd.p; return k === 'ps' ? +p.stock || 0 : +p.variants[+k.slice(2)].stock || 0; }
 function setStock(k, v) { const p = u.pd.p; v = Math.max(0, Math.round(+v || 0)); if (k === 'ps') p.stock = v; else p.variants[+k.slice(2)].stock = v; }
 function readForm() { const p = u.pd && u.pd.p, f = $('#pf'); if (!p || !f) return; f.querySelectorAll('[data-pf]').forEach(el => { const k = el.dataset.pf; p[k] = ['price', 'compare', 'cost'].includes(k) ? Math.max(0, +el.value || 0) : el.value; }); }
-async function copy(t, m) { try { await navigator.clipboard.writeText(t); toast(m || 'Copied'); } catch (e) { toast('Copying was blocked here'); } }
+async function copy(t, m) { try { if (window.Android && Android.copy) { Android.copy(String(t)); toast(m || 'Copied'); return; } await navigator.clipboard.writeText(t); toast(m || 'Copied'); } catch (e) { toast('Copying was blocked here'); } }
 
 /* ---------- router ---------- */
 const cur = () => { const [r, id] = (location.hash.replace(/^#\/?/, '') || 'home').split('/'); return { r, id }; };
@@ -582,6 +582,8 @@ phone.addEventListener('change', e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (sheet.classList.contains('on')) closeSheet(); else if (u.drop) { u.drop = false; draw(); } } });
 window.addEventListener('hashchange', () => { closeSheet(); draw(); });
+/* Android back button: close what is open first; the app shell then goes back a screen */
+window.onBack = () => { if (sheet.classList.contains('on')) { closeSheet(); return true; } if (u.drop) { u.drop = false; draw(); return true; } return false; };
 window.addEventListener('storage', e => { if (e.key === H.KEY) { H.reload(); if (!sheet.classList.contains('on') && !['product', 'neworder'].includes(cur().r)) draw(); } });
 const clock = () => { const n = new Date(); $('.sbar .t').textContent = n.getHours() % 12 + (n.getHours() % 12 ? 0 : 12) + ':' + String(n.getMinutes()).padStart(2, '0'); };
 clock(); setInterval(clock, 30000);

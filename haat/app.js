@@ -202,7 +202,7 @@ function load() {
   return fill(seed());
 }
 /* Returns false when the browser refuses to store the data (usually storage full); the warning then stays up instead of being replaced by a success message */
-function save() { save.n = (save.n || 0) + 1; try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { toast('Could not save — storage is full. Remove some product photos and try again.', true); return false; } }
+function save() { save.n = (save.n || 0) + 1; freshen(); try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { toast('Could not save — storage is full. Remove some product photos and try again.', true); return false; } }
 
 /* ---------- helpers ---------- */
 /* WhatsApp: Indian 10-digit numbers get the 91 country code; anything that is not 11-15 digits gets no link */
@@ -238,8 +238,19 @@ function fdate(t) {
   return fmtd(t, { day: 'numeric', month: 'short', ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) }) + ', ' + tm(t);
 }
 const sdate = t => fmtd(t, { day: 'numeric', month: 'short' });
-const prod = id => S.products.find(p => p.id === id);
-const cust = id => S.customers.find(c => c.id === id);
+/* Look-ups by id are used for every row of every list, so keep an index instead of scanning the whole list each time.
+   The index rebuilds itself when the list is replaced or grows or shrinks, and checks every hit against the live list. */
+const IDX = {};
+function byId(key, id) {
+  const a = S[key]; if (!Array.isArray(a)) return undefined;
+  let c = IDX[key];
+  if (!c || c.a !== a || c.n !== a.length) { c = IDX[key] = { a, n: a.length, m: new Map() }; a.forEach((x, i) => { if (x && !c.m.has(x.id)) c.m.set(x.id, i); }); }
+  const i = c.m.get(id); if (i === undefined) return undefined;
+  const x = a[i]; if (x && x.id === id) return x;
+  IDX[key] = null; return a.find(y => y && y.id === id);
+}
+const prod = id => byId('products', id);
+const cust = id => byId('customers', id);
 const initials = n => (n || 'S').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
 const itemsCount = o => o.items.reduce((a, i) => a + i.qty, 0);
 function totals(items, code, ship = 'standard') {
@@ -574,7 +585,17 @@ function pformLive() {
 const rad = r => ({ sharp: '0px', soft: '10px', round: '22px' }[r] || '10px');
 
 /* ---------- customers ---------- */
-function custStats(c) { const os = S.orders.filter(o => o.cid === c.id); return { n: os.length, spent: os.filter(o => o.payment !== 'refunded').reduce((a, o) => a + o.total, 0), last: os.length ? Math.max(...os.map(o => o.date)) : 0 }; }
+/* Customer totals for every customer in one pass over the orders. Worked out once per screen draw and after each save,
+   instead of once per customer (2,000 customers x 5,000 orders was 10 million checks). */
+let CSTATS = null;
+const freshen = () => { CSTATS = null; };
+function custStats(c) {
+  if (!CSTATS || CSTATS.a !== S.orders || CSTATS.n !== S.orders.length) {
+    const m = new Map(); for (const o of S.orders) { let r = m.get(o.cid); if (!r) m.set(o.cid, r = { n: 0, spent: 0, last: 0 }); r.n++; if (o.payment !== 'refunded') r.spent += o.total; if (o.date > r.last) r.last = o.date; }
+    CSTATS = { a: S.orders, n: S.orders.length, m };
+  }
+  const r = CSTATS.m.get(c.id); return r ? { ...r } : { n: 0, spent: 0, last: 0 };
+}
 function custTable() {
   const q = ui.custQ.trim().toLowerCase();
   const rows0 = S.customers.filter(c => !q || [c.name, c.email, c.city].join(' ').toLowerCase().includes(q)).map(c => ({ c, ...custStats(c) }));
@@ -841,6 +862,7 @@ function view(h) {
 const ADMIN_RE = /^(admin|pos$|settings-|campaign-|automation-|market-|segment-|report-|order-|edit-|customer-|product-|draft-|collection-|post-|webpage-)/, STORE_RE = /^(shop|catalog|item-|checkout|thanks-|blog|article-|info-)/;
 let curHash = null;
 function render() {
+  freshen();
   obs.forEach(o => o.disconnect()); obs = [];
   const h = decodeURIComponent(location.hash.slice(1)) || 'home';
   if (h !== curHash) {
@@ -1858,6 +1880,6 @@ window.addEventListener('hashchange', () => { if (!ov.hidden) closeOv(); render(
 
 S = load();
 /* the phone app (app.html) loads this file in data-only mode and shares the same store */
-if (window.HAAT_DATA_ONLY) window.HAAT = { get S() { return S; }, reset() { S = fill(seed()); save(); }, reload() { S = load(); }, save, totals, money, shrinkImage, slipHtml, orderText, printPage, backupText, backupName, readBackup, restoreData, lastBackup, markBackup, downloadText, waLink, orderMsg, custCheck, fdate, sdate, tm, sod, DAY, stats, custStats, cust, prod, stockOf, takeStock, restock, nextNo, art, esc, ic, I, initials, itemsCount, alertsList, KEY, csv, fmtd };
+if (window.HAAT_DATA_ONLY) window.HAAT = { get S() { return S; }, reset() { S = fill(seed()); save(); }, reload() { S = load(); }, save, totals, money, freshen, shrinkImage, slipHtml, orderText, printPage, backupText, backupName, readBackup, restoreData, lastBackup, markBackup, downloadText, waLink, orderMsg, custCheck, fdate, sdate, tm, sod, DAY, stats, custStats, cust, prod, stockOf, takeStock, restock, nextNo, art, esc, ic, I, initials, itemsCount, alertsList, KEY, csv, fmtd };
 else render();
 }

@@ -18,6 +18,7 @@ They use Playwright with the preinstalled Chromium and expect the site on `http:
 | storage-full-app.js / -web.js | Fill storage; the app and website must say the change was not saved |
 | large-text.js | Every app screen with text at 130% (the APK follows the phone's font size up to 130%); lists anything that spills off screen |
 | round8.js | Dark mode follows the phone (browser or Android shell), Menu > Appearance overrides it and is remembered; disabled buttons and sheets look right in dark |
+| round9.js | Big shop (600 products, 800 customers, 2,500 orders): long lists show 50 at a time with "Show more", search finds rows past the first 50 (customers also by phone, inventory by SKU), look-ups stay correct, list screens open fast on a slow CPU |
 | round7.js | Packing slips print from the app (browser print or the Android print service), Share order details, slip text stays text |
 | round6.js | Back up and restore (app, website and the Android save path); junk, damaged and hostile backup files are refused or made harmless |
 | round5.js | Add a large phone photo to a product (app and website; it is shrunk to fit), refuse non-images, remove a photo, website Undo after delete and cancel |

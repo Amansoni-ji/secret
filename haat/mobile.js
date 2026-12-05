@@ -263,11 +263,17 @@ function prodRows() {
     .filter(p => { const n = H.stockOf(p); return (!F.stock || (F.stock === 'out' ? n === 0 : F.stock === 'low' ? n > 0 && n < 10 : n > 0)) && (!F.type || p.type === F.type) && (!F.vendor || p.vendor === F.vendor); })
     .sort((a, b) => dir * PSORT[u.prodSort][1](a, b));
 }
+/* Long lists show 50 rows at a time; "Show more" adds 50. Big shops otherwise wait seconds for thousands of rows. */
+const moreBtn2 = (act, left, what) => left > 0 ? `<div class="more"><button class="big wh" data-a="${act}">Show more ${what} <span style="color:var(--mute);font-weight:500">· ${left} more</span></button></div>` : '';
+function prodList(rows = prodRows()) {
+  const show = rows.slice(0, u.prodLim || 50);
+  return show.map(p => `<a class="pr" href="#/product/${p.id}">${thumb(p)}<span><b>${esc(p.title)}</b>${stockTxt(p)}</span>${prodBd(p)}</a>`).join('') + moreBtn2('pmoreload', rows.length - show.length, 'products') || `<div class="empty">${ic('tag', 28)}<b>No products found</b>Try another tab or search.</div>`;
+}
 function vProducts() {
   const rows = prodRows();
   return tabPage('products', 'Products', plusBtn('newprod', 'Add product') + moreBtn('prodmore'), `<div class="tools"><label class="srch">${ic('search', 18)}<input data-in="prodQ" value="${esc(u.prodQ)}" placeholder="Search" aria-label="Search products"></label>${toolBtns('prodsort', u.prodSort !== 'created' || !u.prodDesc, 'prodfilt', u.prodF)}</div>
   <div class="chips">${[['all', 'All'], ['active', 'Active'], ['draft', 'Draft'], ['archived', 'Archived']].map(([k, l]) => `<button class="${k === u.prodTab ? 'on' : ''}" data-a="ptab" data-id="${k}">${l}</button>`).join('')}</div>${fChips(PFILT, u.prodF, 'unpf')}
-  <div id="plist">${rows.map(p => `<a class="pr" href="#/product/${p.id}">${thumb(p)}<span><b>${esc(p.title)}</b>${stockTxt(p)}</span>${prodBd(p)}</a>`).join('') || `<div class="empty">${ic('tag', 28)}<b>No products found</b>Try another tab or search.</div>`}</div>`);
+  <div id="plist">${prodList(rows)}</div>`);
 }
 function blankProduct() { return { id: '', title: '', kind: 'jar', color: '#c98b5a', price: 0, compare: 0, cost: 0, stock: 0, sku: '', status: 'draft', type: '', vendor: S().store.name, tags: [], desc: '', img: '', option: '', variants: [], created: Date.now() }; }
 function vProduct(id) {
@@ -294,19 +300,31 @@ const pTopL = () => pDirty() ? '<button class="pb" data-a="pcancel">Cancel</butt
 const pTopR = () => pDirty() ? '<button class="pb dk" data-a="psave">Save</button>' : `<button class="cb" data-a="pmore" aria-label="More actions">${ic('dots', 20)}</button>`;
 function pTop() { const l = $('.tb .l'), r = $('.tb .r'); if (u.pd && l && r && cur().r === 'product') { l.innerHTML = pTopL(); r.innerHTML = pTopR(); } }
 const stepper = (k, v) => `<span class="step"><button type="button" data-a="stp" data-id="${k}|-1" aria-label="Less" ${+v > 0 ? '' : 'disabled'}>${H.ic('minus', 16)}</button><input value="${+v || 0}" data-stp="${k}" inputmode="numeric" aria-label="Quantity"><button type="button" data-a="stp" data-id="${k}|1" aria-label="More">${H.ic('plus', 16)}</button></span>`;
+function invList() {
+  const q = (u.invQ || '').trim().toLowerCase(), rows = [];
+  S().products.filter(p => p.status !== 'archived' && (!q || (p.title + ' ' + p.sku).toLowerCase().includes(q) || p.variants.some(v => String(v.name).toLowerCase().includes(q)))).forEach(p => p.variants.length ? p.variants.forEach((v, k) => rows.push([p, v, k])) : rows.push([p, null, -1]));
+  const show = rows.slice(0, u.invLim || 50);
+  return (show.map(([p, v, k]) => { const n = v ? +v.stock : +p.stock; return `<div class="pr" style="cursor:default">${thumb(p)}<span><b>${esc(p.title)}</b><span class="m ${n === 0 ? 'zero' : n < 10 ? 'low' : ''}">${v ? esc(v.name) + ' · ' : ''}${esc(p.sku)}</span></span><span class="step"><input value="${n}" data-inv="${p.id}|${k}" inputmode="numeric" aria-label="Available for ${esc(p.title)}${v ? ' ' + esc(v.name) : ''}" style="width:72px;background:var(--surf);box-shadow:inset 0 0 0 1px #d4d4d4"></span></div>`; }).join('') || `<div class="empty"><b>Nothing matches</b></div>`) + moreBtn2('imoreload', rows.length - show.length, 'items');
+}
 function vInventory() {
-  const rows = []; S().products.filter(p => p.status !== 'archived').forEach(p => p.variants.length ? p.variants.forEach((v, k) => rows.push([p, v, k])) : rows.push([p, null, -1]));
   return tabPage('inventory', 'Inventory', '', `<div class="tools"><label class="srch">${ic('search', 18)}<input data-in="invQ" value="${esc(u.invQ || '')}" placeholder="Search" aria-label="Search inventory"></label></div>
-  ${rows.filter(([p]) => !u.invQ || p.title.toLowerCase().includes(u.invQ.toLowerCase())).map(([p, v, k]) => { const n = v ? +v.stock : +p.stock; return `<div class="pr" style="cursor:default">${thumb(p)}<span><b>${esc(p.title)}</b><span class="m ${n === 0 ? 'zero' : n < 10 ? 'low' : ''}">${v ? esc(v.name) + ' · ' : ''}${esc(p.sku)}</span></span><span class="step"><input value="${n}" data-inv="${p.id}|${k}" inputmode="numeric" aria-label="Available for ${esc(p.title)}${v ? ' ' + esc(v.name) : ''}" style="width:72px;background:var(--surf);box-shadow:inset 0 0 0 1px #d4d4d4"></span></div>`; }).join('')}
+  <div id="ilist">${invList()}</div>
   <p style="padding:12px;color:var(--mute);font-size:13px;margin:0">Type a new count and it saves when you leave the box.</p>`);
 }
 
 /* ---------- customers ---------- */
 const CSORT = { spent: ['Amount spent', (a, b) => a.spent - b.spent], n: ['Number of orders', (a, b) => a.n - b.n], name: ['Customer name', (a, b) => a.c.name.localeCompare(b.c.name)], last: ['Last order date', (a, b) => a.last - b.last], city: ['Location', (a, b) => a.c.city.localeCompare(b.c.city)] };
+function custRows() {
+  const q = u.custQ.trim().toLowerCase(), qd = q.replace(/\D/g, ''), dir = u.custDesc ? -1 : 1;
+  return S().customers.filter(c => !q || (c.name + ' ' + c.email + ' ' + c.city).toLowerCase().includes(q) || (qd.length >= 3 && String(c.phone || '').replace(/\D/g, '').includes(qd))).map(c => ({ c, ...H.custStats(c) })).sort((a, b) => dir * CSORT[u.custSort][1](a, b));
+}
+function custList() {
+  const rows = custRows(), show = rows.slice(0, u.custLim || 50);
+  return `<div class="grp">${plural(rows.length, 'customer')}</div>` + (show.map(r => `<a class="li" href="#/customer/${r.c.id}"><div class="t"><b style="font-weight:600">${esc(r.c.name)}</b>${r.c.unsub ? '' : '<span class="bd ok">Subscribed</span>'}</div><div class="m">${esc(r.c.city)}</div><div class="m">${money(r.spent)} • ${plural(r.n, 'order')}</div>${r.c.note ? `<div class="m" style="color:var(--mute);display:flex;gap:6px;align-items:center">${ic('doc', 14)}${esc(r.c.note)}</div>` : ''}</a>`).join('') || `<div class="empty"><b>No customers found</b></div>`) + moreBtn2('cmoreload', rows.length - show.length, 'customers');
+}
 function vCustomers() {
-  const q = u.custQ.trim().toLowerCase(), dir = u.custDesc ? -1 : 1, rows = S().customers.map(c => ({ c, ...H.custStats(c) })).filter(r => !q || (r.c.name + ' ' + r.c.email + ' ' + r.c.city).toLowerCase().includes(q)).sort((a, b) => dir * CSORT[u.custSort][1](a, b));
-  return tabPage('customers', 'Customers', plusBtn('newcust', 'Add customer'), `<div class="tools"><label class="srch">${ic('search', 18)}<input data-in="custQ" value="${esc(u.custQ)}" placeholder="Search" aria-label="Search customers"></label>${toolBtns('custsort', u.custSort !== 'spent' || !u.custDesc)}</div><div class="grp">${plural(rows.length, 'customer')}</div>
-  <div id="clist">${rows.map(r => `<a class="li" href="#/customer/${r.c.id}"><div class="t"><b style="font-weight:600">${esc(r.c.name)}</b>${r.c.unsub ? '' : '<span class="bd ok">Subscribed</span>'}</div><div class="m">${esc(r.c.city)}</div><div class="m">${money(r.spent)} • ${plural(r.n, 'order')}</div>${r.c.note ? `<div class="m" style="color:var(--mute);display:flex;gap:6px;align-items:center">${ic('doc', 14)}${esc(r.c.note)}</div>` : ''}</a>`).join('') || `<div class="empty"><b>No customers found</b></div>`}</div>`);
+  return tabPage('customers', 'Customers', plusBtn('newcust', 'Add customer'), `<div class="tools"><label class="srch">${ic('search', 18)}<input data-in="custQ" value="${esc(u.custQ)}" placeholder="Search" aria-label="Search customers"></label>${toolBtns('custsort', u.custSort !== 'spent' || !u.custDesc)}</div>
+  <div id="clist">${custList()}</div>`);
 }
 function vCustomer(id) {
   const c = H.cust(id); if (!c) return push('Customer', backBtn('customers'), '', '<div class="empty"><b>Customer not found</b></div>');
@@ -421,8 +439,11 @@ const A = {
   cfok: () => { const f = u.cfn; closeSheet(); f && f(); },
   drop: () => { u.drop = !u.drop; draw(); },
   tab: id => { u.ordTab = id; u.ordLim = 50; if (cur().r === 'orders') draw(); },
+  pmoreload: () => { u.prodLim = (u.prodLim || 50) + 50; $('#plist').innerHTML = prodList(); },
+  cmoreload: () => { u.custLim = (u.custLim || 50) + 50; $('#clist').innerHTML = custList(); },
+  imoreload: () => { u.invLim = (u.invLim || 50) + 50; $('#ilist').innerHTML = invList(); },
   ordmoreload: () => { u.ordLim = (u.ordLim || 50) + 50; $('#olist').innerHTML = ordList(); },
-  ptab: id => { u.prodTab = id; draw(); },
+  ptab: id => { u.prodTab = id; u.prodLim = 50; draw(); },
   dtab: id => { u.dTab = id; draw(); },
   metric: id => { u.metric = id; draw(); },
   range: () => openSheet(sheetHead('Date range') + `<div class="pb2"><div class="acts">${[[1, 'Today'], [7, 'Last 7 days'], [30, 'Last 30 days'], [90, 'Last 90 days']].map(([v, l]) => `<button data-a="setrange" data-id="${v}">${l}<span style="flex:1"></span>${v === u.range ? ic('check', 18) : ''}</button>`).join('')}</div></div>`),
@@ -435,8 +456,8 @@ const A = {
   prodsort: () => sortSheet(PSORT, u.prodSort, u.prodDesc, 'setpsort'),
   setpsort: k => { if (u.prodSort === k) u.prodDesc = !u.prodDesc; else { u.prodSort = k; u.prodDesc = k === 'created' || k === 'stock'; } draw(); A.prodsort(); },
   prodfilt: () => filterSheet(PFILT, u.prodF, 'setpf', () => plural(prodRows().length, 'product')),
-  setpf: id => { setF(u.prodF, id); draw(); A.prodfilt(); },
-  unpf: k => { u.prodF[k] = ''; draw(); },
+  setpf: id => { setF(u.prodF, id); u.prodLim = 50; draw(); A.prodfilt(); },
+  unpf: k => { u.prodF[k] = ''; u.prodLim = 50; draw(); },
   custsort: () => sortSheet(CSORT, u.custSort, u.custDesc, 'setcsort'),
   setcsort: k => { if (u.custSort === k) u.custDesc = !u.custDesc; else { u.custSort = k; u.custDesc = k === 'spent' || k === 'n' || k === 'last'; } draw(); A.custsort(); },
   ordmore: () => openSheet(`<div class="pb2"><div class="acts"><h3>Orders</h3><a href="#/drafts" data-a="close">${ic('draft', 20)}Draft orders</a><a href="#/checkouts" data-a="close">${ic('cart', 20)}Abandoned checkouts</a><button data-a="ordcsv">${ic('down', 20)}Copy orders as CSV</button></div></div>`),
@@ -605,6 +626,7 @@ const TABOF = { home: 'home', orders: 'orders', order: 'orders', fulfil: 'orders
 const VIEWS = { draft: vDraft, refund: vRefund, live: vLive, home: vHome, orders: vOrders, drafts: vDrafts, checkouts: vCheckouts, order: vOrder, fulfil: vFulfil, neworder: vNewOrder, products: vProducts, product: vProduct, inventory: vInventory, customers: vCustomers, customer: vCustomer, menu: vMenu, analytics: vAnalytics, discounts: vDiscounts };
 let lastR = '';
 function draw() {
+  H.freshen();
   const { r, id } = cur(), v = VIEWS[r] || vHome, key = r + '/' + (id || ''), pushed = ['order', 'fulfil', 'neworder', 'product', 'customer', 'draft', 'refund'].includes(r);
   if (r !== 'refund' && u.rf) u.rf = null;
   if (r !== 'product' && u.pd) u.pd = null;
@@ -638,7 +660,9 @@ phone.addEventListener('submit', e => {
 phone.addEventListener('input', e => {
   const t = e.target, k = t.dataset.in;
   if (k === 'ordQ') { u.ordQ = t.value; u.ordLim = 50; $('#olist').innerHTML = ordList(); }
-  else if (k === 'prodQ' || k === 'custQ' || k === 'invQ') { u[k] = t.value; const pos = t.selectionStart; draw(); const n = $(`[data-in="${k}"]`); n.focus(); n.setSelectionRange(pos, pos); }
+  else if (k === 'prodQ') { u.prodQ = t.value; u.prodLim = 50; $('#plist').innerHTML = prodList(); }
+  else if (k === 'custQ') { u.custQ = t.value; u.custLim = 50; $('#clist').innerHTML = custList(); }
+  else if (k === 'invQ') { u.invQ = t.value; u.invLim = 50; $('#ilist').innerHTML = invList(); }
   else if (k === 'sq') { u.sq = t.value; $('#sres').innerHTML = searchSheet(); }
   else if (k === 'pq') { u.pq = t.value; $('#pkl').innerHTML = pickList(); }
   else if (k === 'cq') { u.cq = t.value; $('#cpl').innerHTML = custPick(); }

@@ -295,6 +295,7 @@ function spark(vals) {
   return `<svg viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="var(--viz)" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`;
 }
 function toast(m, sticky) { if (!sticky && Date.now() < (toast.hold || 0)) return; toast.hold = sticky ? Date.now() + 5000 : 0; toastEl.classList.remove('act'); toastEl.textContent = m; toastEl.classList.toggle('bad', !!sticky); toastEl.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => toastEl.classList.remove('on'), sticky ? 5000 : 2600); }
+if (!window.HAAT_DATA_ONLY) ['pointerdown', 'keydown'].forEach(e => document.addEventListener(e, () => { toast.hold = 0; }, true)); // an error holds the toast only until the next click or key
 function modal(html, cls = '') {
   ov.innerHTML = `<div class="scrim" data-act="close"></div><div class="mdl ${cls}" role="dialog" aria-modal="true">${html}</div>`;
   ov.hidden = false; const f = ov.querySelector('.mdl input:not([type=hidden]),.mdl select,.mdl textarea'); if (f) f.focus();

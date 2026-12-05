@@ -22,6 +22,7 @@ const readSet = () => { try { return new Set(JSON.parse(localStorage.getItem(RK)
 const markRead = ms => { const r = readSet(); ms.forEach(m => r.add(m)); try { localStorage.setItem(RK, JSON.stringify([...r].slice(-200))); } catch (e) {} };
 const unread = () => { const r = readSet(); return H.alertsList().filter(a => !r.has(a[1])); };
 function toast(m, bad) { if (!bad && Date.now() < (toast.hold || 0)) return; toast.hold = bad ? Date.now() + 4000 : 0; mtoast.classList.remove('act'); if (window.Android && window.Android.tick) window.Android.tick(); mtoast.innerHTML = `<span class="ok ${bad ? 'bad' : ''}">${bad ? '!' : ic('check', 13, 2.6)}</span>${esc(m)}`; mtoast.classList.toggle('err', !!bad); mtoast.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => mtoast.classList.remove('on'), bad ? 4000 : 2200); }
+['pointerdown', 'keydown'].forEach(e => document.addEventListener(e, () => { toast.hold = 0; }, true)); // an error holds the toast only until the next tap or key
 /* Undo: keep a copy of the store from just before a destructive action and offer it in the toast.
    Any later save makes the copy stale, so Undo then refuses instead of throwing away newer changes. */
 function undoable(fn) {

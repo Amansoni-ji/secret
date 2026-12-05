@@ -42,7 +42,7 @@ const fails = [], ok = (c, m) => { if (!c) fails.push(m); };
   await p.evaluate(() => { window.Android = { tick() {}, saveFile(n, t) { window.__saved = [n, t.length]; setTimeout(() => window.onSaved(true), 50); } }; });
   await p.goto(B + 'app.html#/menu'); await p.waitForTimeout(250); await p.click('[data-a=backup]'); await p.waitForTimeout(250); await p.click('[data-a=bksave]'); await p.waitForTimeout(300);
   const sv = await p.evaluate(() => window.__saved); ok(sv && /^haat-backup-/.test(sv[0]) && sv[1] > 1000, 'Android saveFile called: ' + sv);
-  ok((await toastTxt()).includes('Backup saved'), 'Android save confirmed');
+  { const tt = await toastTxt(); ok(tt.includes('Backup saved'), 'Android save confirmed, toast: ' + tt); }
   await p.evaluate(() => window.onSaved(false)); ok((await toastTxt()).includes('not saved'), 'cancelled save reported');
   // website
   const w = await ctx.newPage(); w.on('pageerror', e => errs.push('web: ' + e.message)); await w.setViewportSize({ width: 1280, height: 900 });

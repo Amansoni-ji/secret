@@ -155,7 +155,7 @@ function load() {
   return fill(seed());
 }
 /* Returns false when the browser refuses to store the data (usually storage full); the warning then stays up instead of being replaced by a success message */
-function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { toast('Could not save — storage is full. Remove some product photos and try again.', true); return false; } }
+function save() { save.n = (save.n || 0) + 1; try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { toast('Could not save — storage is full. Remove some product photos and try again.', true); return false; } }
 
 /* ---------- helpers ---------- */
 /* WhatsApp: Indian 10-digit numbers get the 91 country code; anything that is not 11-15 digits gets no link */
@@ -232,12 +232,44 @@ function spark(vals) {
   const pts = vals.map((v, i) => `${(i / Math.max(1, n - 1) * 100).toFixed(1)},${(28 - v / max * 24).toFixed(1)}`).join(' ');
   return `<svg viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="var(--viz)" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`;
 }
-function toast(m, sticky) { if (!sticky && Date.now() < (toast.hold || 0)) return; toast.hold = sticky ? Date.now() + 5000 : 0; toastEl.textContent = m; toastEl.classList.toggle('bad', !!sticky); toastEl.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => toastEl.classList.remove('on'), sticky ? 5000 : 2600); }
+function toast(m, sticky) { if (!sticky && Date.now() < (toast.hold || 0)) return; toast.hold = sticky ? Date.now() + 5000 : 0; toastEl.classList.remove('act'); toastEl.textContent = m; toastEl.classList.toggle('bad', !!sticky); toastEl.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => toastEl.classList.remove('on'), sticky ? 5000 : 2600); }
 function modal(html, cls = '') {
   ov.innerHTML = `<div class="scrim" data-act="close"></div><div class="mdl ${cls}" role="dialog" aria-modal="true">${html}</div>`;
   ov.hidden = false; const f = ov.querySelector('.mdl input:not([type=hidden]),.mdl select,.mdl textarea'); if (f) f.focus();
 }
 function closeOv() { ov.innerHTML = ''; ov.hidden = true; }
+/* Undo: keep a copy of the store from just before a destructive action and offer it in the toast for a few seconds.
+   Any later save makes the copy stale, so Undo then refuses instead of throwing away newer changes. */
+function undoable(fn) {
+  const snap = JSON.stringify(S), n0 = save.n || 0; fn();
+  if ((save.n || 0) === n0 || !toastEl.classList.contains('on') || toastEl.classList.contains('bad')) return;
+  const n = save.n, b = document.createElement('button'); b.type = 'button'; b.className = 'undo'; b.textContent = 'Undo';
+  toastEl.append(b); toastEl.classList.add('act'); clearTimeout(toast.t); toast.t = setTimeout(() => toastEl.classList.remove('on', 'act'), 7000);
+  b.onclick = () => {
+    if ((save.n || 0) !== n) return toast('Can’t undo after another change', true);
+    const cur = S; S = JSON.parse(snap); if (!save()) { S = cur; return; }
+    ui.sel.clear(); render(); toast('Undone');
+  };
+}
+/* Phone photos are several MB. Shrink to at most 900px on the long side as JPEG so they fit in browser storage. */
+function shrinkImage(file, max = 900) {
+  return new Promise((res, rej) => {
+    if (!file || !/^image\//.test(file.type || 'image/')) return rej(new Error('Use a JPEG, PNG or WebP photo'));
+    if (file.size > 30 * 1024 * 1024) return rej(new Error('That photo is over 30 MB'));
+    const r = new FileReader(); r.onerror = () => rej(new Error('Could not read that photo'));
+    r.onload = () => {
+      const im = new Image(); im.onerror = () => rej(new Error('That file is not a usable image'));
+      im.onload = () => {
+        const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight, 1)), w = Math.max(1, Math.round(im.naturalWidth * k)), h = Math.max(1, Math.round(im.naturalHeight * k));
+        const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.drawImage(im, 0, 0, w, h);
+        let q = .82, d = c.toDataURL('image/jpeg', q); while (d.length > 260000 && q > .45) { q -= .12; d = c.toDataURL('image/jpeg', q); }
+        SAFE_IMG.test(d) ? res(d) : rej(new Error('That file is not a usable image'));
+      };
+      im.src = r.result;
+    };
+    r.readAsDataURL(file);
+  });
+}
 function confirmBox(title, text, ok, fn) {
   ui.confirm = fn;
   modal(`<h2>${esc(title)}</h2><p class="mute" style="margin:0">${esc(text)}</p><div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Cancel</button><button class="btn ${/^(Delete|Refund|Reset)/.test(ok) ? 'crit' : 'acc'}" data-act="confirm-ok">${esc(ok)}</button></div>`);
@@ -469,7 +501,7 @@ function vEdit(id) {
   <div><label for="pd">Description</label><textarea id="pd" name="desc" maxlength="2000">${esc(p.desc)}</textarea></div></div>
   <div class="card"><h2>Media</h2><div class="mediarow"><div id="pmedia">${art({ ...p, img: ui.pimg })}</div><div style="display:grid;gap:10px">
   <div class="grid2"><div><label for="pk">Illustration</label><select id="pk" name="kind">${KINDS.map(k => `<option ${k === p.kind ? 'selected' : ''}>${k}</option>`).join('')}</select></div><div><label for="pc">Color</label><input id="pc" type="color" name="color" value="${esc(p.color)}"></div></div>
-  <div><label for="pimg">Or upload a photo (JPEG, PNG or WebP, up to 800 KB)</label><input id="pimg" type="file" accept="image/jpeg,image/png,image/webp"></div>
+  <div><label for="pimg">Or upload a photo (large photos are made smaller to fit)</label><input id="pimg" type="file" accept="image/*"></div>
   ${p.img ? '<button type="button" class="btn sm" data-act="rmimg" style="justify-self:start">Remove photo</button>' : ''}</div></div></div>
   <div class="card"><h2>Pricing</h2><div class="grid3"><div><label for="pp">Price</label><input id="pp" name="price" type="number" min="0" step="0.01" required value="${p.price}"></div><div><label for="pcmp">Compare-at price</label><input id="pcmp" name="compare" type="number" min="0" step="0.01" value="${p.compare || ''}"></div><div><label for="pcost">Cost per item</label><input id="pcost" name="cost" type="number" min="0" step="0.01" value="${p.cost}"></div></div><p class="margin" id="margin"></p></div>
   <div class="card"><h2>Inventory</h2><div class="grid2"><div><label for="psku">SKU</label><input id="psku" name="sku" value="${esc(p.sku)}" maxlength="40"></div><div><label for="pst">Quantity</label><input id="pst" name="stock" type="number" min="0" step="1" value="${p.variants.length ? stockOf(p) : p.stock}" ${p.variants.length ? 'disabled title="Set per variant below"' : ''}></div></div></div>
@@ -812,16 +844,16 @@ const ACT = {
   ptab: k => { ui.prodTab = k; IX.prod.page = 0; ui.sel.clear(); render(); },
   'bulk-clear': () => { ui.sel.clear(); render(); },
   'bulk-ful': () => { let n = 0; S.orders.forEach(o => { if (ui.sel.has(o.no) && o.fulfill === 'unfulfilled' && o.payment !== 'refunded') { o.fulfill = 'fulfilled'; o.events.push({ t: Date.now(), m: 'Marked as fulfilled' }); n++; } }); ui.sel.clear(); save(); render(); toast(n ? `${n} order${n > 1 ? 's' : ''} marked as fulfilled` : 'Nothing to fulfil in the selection'); },
-  'bulk-paid': () => { let n = 0; S.orders.forEach(o => { if (ui.sel.has(o.no) && o.payment === 'pending') { o.payment = 'paid'; o.events.push({ t: Date.now(), m: 'Payment of ' + money(o.total) + ' marked as received' }); n++; } }); ui.sel.clear(); save(); render(); toast(n ? `${n} payment${n > 1 ? 's' : ''} captured` : 'No pending payments in the selection'); },
+  'bulk-paid': () => undoable(() => { let n = 0; S.orders.forEach(o => { if (ui.sel.has(o.no) && o.payment === 'pending') { o.payment = 'paid'; o.events.push({ t: Date.now(), m: 'Payment of ' + money(o.total) + ' marked as received' }); n++; } }); ui.sel.clear(); save(); render(); toast(n ? `${n} payment${n > 1 ? 's' : ''} captured` : 'No pending payments in the selection'); }),
   'bulk-status': st => { S.products.forEach(p => { if (ui.sel.has(p.id)) p.status = st; }); const n = ui.sel.size; ui.sel.clear(); save(); render(); toast(`${n} product${n > 1 ? 's' : ''} set to ${st}`); },
-  'bulk-del': () => confirmBox(`Delete ${ui.sel.size} product${ui.sel.size > 1 ? 's' : ''}?`, 'Past orders keep their line items. This cannot be undone.', 'Delete', () => { S.products = S.products.filter(p => !ui.sel.has(p.id)); S.cart = S.cart.filter(l => prod(l.pid)); S.collections.forEach(c => c.pids = c.pids.filter(prod)); ui.sel.clear(); save(); render(); toast('Products deleted'); }),
+  'bulk-del': () => confirmBox(`Delete ${ui.sel.size} product${ui.sel.size > 1 ? 's' : ''}?`, 'Past orders keep their line items. You can undo this for a few seconds.', 'Delete', () => undoable(() => { S.products = S.products.filter(p => !ui.sel.has(p.id)); S.cart = S.cart.filter(l => prod(l.pid)); S.collections.forEach(c => c.pids = c.pids.filter(prod)); ui.sel.clear(); save(); render(); toast('Products deleted'); })),
   'confirm-ok': () => { const f = ui.confirm; closeOv(); if (f) f(); },
   'csv-orders': () => copyText(csv([['Order', 'Date', 'Customer', 'Channel', 'Subtotal', 'Discount', 'Shipping', 'Tax', 'Total', 'Payment', 'Fulfillment'], ...idxApply('ord', ordFiltered()).map(o => ['#' + o.no, new Date(o.date).toLocaleString('en-IN'), cust(o.cid)?.name || '', o.channel, o.sub, o.disc, o.shipping, o.tax, o.total, o.payment, o.fulfill])]), 'Orders CSV'),
   'csv-products': () => copyText(csv([['Title', 'SKU', 'Status', 'Price', 'Compare at', 'Cost', 'Stock', 'Type', 'Vendor', 'Tags'], ...idxApply('prod', prodFiltered()).map(p => [p.title, p.sku, p.status, p.price, p.compare, p.cost, stockOf(p), p.type, p.vendor, p.tags.join('; ')])]), 'Products CSV'),
-  markpaid: no => { const o = S.orders.find(x => x.no === +no); o.payment = 'paid'; o.events.push({ t: Date.now(), m: 'Payment of ' + money(o.total) + ' marked as received' }); save(); render(); toast('Order marked as paid'); },
+  markpaid: no => undoable(() => { const o = S.orders.find(x => x.no === +no); o.payment = 'paid'; o.events.push({ t: Date.now(), m: 'Payment of ' + money(o.total) + ' marked as received' }); save(); render(); toast('Order marked as paid'); }),
   refund: no => confirmBox(`Refund order #${no}?`, 'The full amount is marked as refunded and the order drops out of sales totals.', 'Refund', () => { const o = S.orders.find(x => x.no === +no); o.payment = 'refunded'; const g = o.gift && S.giftcards.find(x => x.code === o.gift); if (g) g.balance += o.giftAmt; o.events.push({ t: Date.now(), m: 'Refunded ' + money(o.total) + (g ? ' (' + money(o.giftAmt) + ' back to gift card)' : '') }); save(); render(); toast('Order refunded'); }),
   rmimg: () => { ui.pimg = ''; pformLive(); showSave(); },
-  delprod: id => confirmBox('Delete this product?', 'Past orders keep their line items. This cannot be undone.', 'Delete', () => { S.products = S.products.filter(p => p.id !== id); S.cart = S.cart.filter(l => l.pid !== id); S.collections.forEach(c => c.pids = c.pids.filter(x => x !== id)); save(); go('admin-products'); toast('Product deleted'); }),
+  delprod: id => confirmBox('Delete this product?', 'Past orders keep their line items. You can undo this for a few seconds.', 'Delete', () => undoable(() => { S.products = S.products.filter(p => p.id !== id); S.cart = S.cart.filter(l => l.pid !== id); S.collections.forEach(c => c.pids = c.pids.filter(x => x !== id)); save(); go('admin-products'); toast('Product deleted'); })),
   discard: () => { render(); },
   savebar: () => { const f = ui.form && document.getElementById(ui.form); if (f) f.requestSubmit(); },
   cedit: id => { const c = cust(id); if (!c) return; modal(`<h2>Edit customer</h2><form data-form="cedit" data-id="${c.id}" style="display:grid;gap:12px" novalidate><div class="grid2"><div><label for="ce1">Full name</label><input id="ce1" name="name" value="${esc(c.name)}" maxlength="80" required></div><div><label for="ce2">Email</label><input id="ce2" name="email" type="email" value="${esc(c.email)}" maxlength="120" required></div><div><label for="ce3">Phone</label><input id="ce3" name="phone" inputmode="tel" value="${esc(c.phone || '')}" maxlength="20"></div><div><label for="ce4">City</label><input id="ce4" name="city" value="${esc(c.city || '')}" maxlength="60"></div></div><div><label for="ce5">Address</label><input id="ce5" name="address" value="${esc(c.address || '')}" maxlength="160"></div><p class="err" id="ceerr" role="alert"></p><div class="row" style="justify-content:flex-end"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn acc">Save</button></div></form>`); },
@@ -1094,7 +1126,7 @@ Object.assign(ACT, {
   'dd-code': () => { ui.dd.code = ($('#dd-code').value || '').trim().toUpperCase(); render(); },
   'dd-save': () => { const D = ui.dd; if (!D.items.length) return toast('Add at least one product'); let d = D.key !== 'new' && S.drafts.find(x => x.id === D.key); if (!d) { d = { id: 'D' + (Math.max(0, ...S.drafts.map(x => +x.id.slice(1) || 0)) + 1), created: Date.now(), status: 'open' }; S.drafts.push(d); } Object.assign(d, { cid: D.cid, items: D.items, code: D.code, ship: D.ship, note: D.note }); save(); toast('Draft saved'); ui.dd = null; go('draft-' + d.id); },
   'dd-done': () => { const D = ui.dd; if (!D.items.length) return toast('Add at least one product'); if (!D.cid) return toast('Choose a customer first'); const T = totals(D.items, D.code, D.ship), no = nextNo(), now = Date.now(); takeStock(D.items); S.orders.push({ no, date: now, cid: D.cid, items: D.items, ...T, channel: 'Draft order', ship: D.ship, payment: D.due ? 'pending' : 'paid', fulfill: 'unfulfilled', tracking: '', note: D.note, events: [{ t: now, m: 'Order created by staff' }, ...(D.due ? [] : [{ t: now, m: 'Payment of ' + money(T.total) + ' marked as received' }])] }); const d = S.drafts.find(x => x.id === D.key); if (d) Object.assign(d, { status: 'completed', orderNo: no }); ui.dd = null; save(); go('order-' + no); toast('Order #' + no + ' created'); },
-  'dd-del': id => confirmBox('Delete this draft?', 'This cannot be undone.', 'Delete', () => { S.drafts = S.drafts.filter(x => x.id !== id); save(); go('admin-drafts'); }),
+  'dd-del': id => confirmBox('Delete this draft?', 'You can undo this for a few seconds.', 'Delete', () => undoable(() => { S.drafts = S.drafts.filter(x => x.id !== id); save(); go('admin-drafts'); toast('Draft deleted'); })),
   ck: id => { const c = S.checkouts.find(x => x.id === id); if (!c) return; modal(`<div class="row"><h2>Checkout #${esc(c.id)}</h2><div class="sp"></div><button class="btn sm ghost" data-act="close" aria-label="Close">${ic('x', 16)}</button></div><p class="mute" style="margin:0;overflow-wrap:anywhere">${esc(c.name || 'No name')} · ${esc(c.email)} · ${fdate(c.date)}</p>${c.items.map(i => `<div class="line">${art(i, 'th')}<div style="flex:1"><b>${esc(i.title)}</b>${i.variant ? ' · ' + esc(i.variant) : ''} × ${i.qty}</div><b>${money(i.price * i.qty)}</b></div>`).join('')}<div class="sumrow t"><span>Total</span><span class="v">${money(c.total)}</span></div><div class="row" style="justify-content:flex-end"><button class="btn acc" data-act="ckcopy" data-id="${esc(c.id)}">${ic('copy', 16)}Copy reminder message</button></div>`); },
   ckcopy: id => { const c = S.checkouts.find(x => x.id === id); copyText(`Hi ${(c.name || '').split(' ')[0] || 'there'}, you left ${c.items.map(i => i.title).join(', ')} in your cart at ${S.store.name} (total ${money(c.total)}). Reply to this message and we'll hold it for you.`, 'Reminder message'); },
   col: id => { ui.col = id || ''; if (location.hash === '#catalog') render(); },
@@ -1400,10 +1432,10 @@ Object.assign(ACT, {
     <div class="row noprint" style="justify-content:flex-end"><button class="btn" data-act="close">Close</button><button class="btn acc" data-act="doprint">Print</button></div>`);
   },
   doprint: () => window.print(),
-  ocancel: no => confirmBox(`Cancel order #${no}?`, 'Any payment is refunded or voided and the items go back into stock. This can’t be undone.', 'Cancel order', () => {
+  ocancel: no => confirmBox(`Cancel order #${no}?`, 'Any payment is refunded or voided and the items go back into stock. You can undo this for a few seconds.', 'Cancel order', () => undoable(() => {
     const o = S.orders.find(x => x.no === +no); o.cancelled = Date.now(); if (o.payment === 'pending') o.voided = true; o.payment = 'refunded'; restock(o.items);
     o.events.push({ t: Date.now(), m: 'Order was canceled. Items were restocked.' }); save(); render(); toast('Order canceled');
-  }),
+  })),
   rmtag: k => { const [f, id, t] = k.split('|'), x = f === 'otags' ? S.orders.find(o => o.no === +id) : cust(id); x.tags = (x.tags || []).filter(y => y !== t); save(); render(); }
 });
 const addTag = (x, fd) => { const t = String(fd.get('t')).trim().replace(/\s+/g, ' '); if (!t) return; x.tags = x.tags || []; if (!x.tags.some(y => y.toLowerCase() === t.toLowerCase())) x.tags.push(t); save(); render(); setTimeout(() => $('[data-form$=tags] input[name=t]')?.focus(), 0); };
@@ -1724,8 +1756,7 @@ document.addEventListener('change', e => {
   if (t.dataset.ch === 'range') { ui.range = +t.value; render(); return; }
   if (t.dataset.ch === 'sort') { ui.sort = t.value; render(); return; }
   if (t.id === 'pimg' && t.files[0]) {
-    const fl = t.files[0]; if (!/^image\/(jpeg|png|webp)$/.test(fl.type)) { toast('Use a JPEG, PNG or WebP image'); t.value = ''; return; } if (fl.size > 800 * 1024) { toast('That image is over 800 KB — pick a smaller one'); t.value = ''; return; }
-    const r = new FileReader(); r.onload = () => { if (!SAFE_IMG.test(r.result)) { toast('That file is not a usable image'); t.value = ''; return; } ui.pimg = r.result; pformLive(); showSave(); }; r.readAsDataURL(fl); return;
+    shrinkImage(t.files[0]).then(d => { ui.pimg = d; pformLive(); showSave(); }, e => { toast(e.message, true); t.value = ''; }); return;
   }
   if (t.name === 'ship' && t.closest('[data-form=checkout]')) { ui.ship = t.value; $('#csum').innerHTML = sumHTML(t.value); return; }
   if (t.name === 'pay' && t.closest('[data-form=checkout]')) { if ($('#cardf')) $('#cardf').hidden = t.value !== 'card'; const b = $('.cko .pay'); if (b) b.textContent = t.value === 'card' ? 'Pay now' : 'Complete order'; return; }
@@ -1774,6 +1805,6 @@ window.addEventListener('hashchange', () => { if (!ov.hidden) closeOv(); render(
 
 S = load();
 /* the phone app (app.html) loads this file in data-only mode and shares the same store */
-if (window.HAAT_DATA_ONLY) window.HAAT = { get S() { return S; }, reset() { S = fill(seed()); save(); }, reload() { S = load(); }, save, totals, money, waLink, orderMsg, custCheck, fdate, sdate, tm, sod, DAY, stats, custStats, cust, prod, stockOf, takeStock, restock, nextNo, art, esc, ic, I, initials, itemsCount, alertsList, KEY, csv, fmtd };
+if (window.HAAT_DATA_ONLY) window.HAAT = { get S() { return S; }, reset() { S = fill(seed()); save(); }, reload() { S = load(); }, save, totals, money, shrinkImage, waLink, orderMsg, custCheck, fdate, sdate, tm, sod, DAY, stats, custStats, cust, prod, stockOf, takeStock, restock, nextNo, art, esc, ic, I, initials, itemsCount, alertsList, KEY, csv, fmtd };
 else render();
 }

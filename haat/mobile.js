@@ -275,7 +275,7 @@ function vProduct(id) {
   const p = u.pd.p, KINDS = ['jar', 'tee', 'mug', 'bag', 'bottle', 'candle'], stock = H.stockOf(p);
   return push(esc(p.title || 'Add product'), pTopL(), pTopR(), `<form id="pf" data-f="psave" onsubmit="return false">
   <div class="sec" style="border-top:0;padding-top:4px"><button type="button" class="row" data-a="pstatus" style="padding:4px 0 12px"><span class="x"><b style="font-weight:650">Product status</b></span>${prodBd(p)}${ic('chev', 18)}</button>
-    <h2>Media<span class="sp"></span></h2><div class="media">${thumb(p)}${KINDS.filter(k => k !== p.kind).slice(0, 2).map(k => `<button type="button" class="th" data-a="pkind" data-id="${k}" aria-label="Use ${k} picture" style="opacity:.55;border:0;cursor:pointer;width:112px;height:112px;border-radius:14px">${H.art({ ...p, kind: k })}</button>`).join('')}<label class="addm">Colour<br><input type="color" data-pc value="${esc(p.color)}" style="width:44px;height:30px;border:0;background:none;margin-top:6px"></label></div>
+    <h2>Media<span class="sp"></span>${p.img ? '<button type="button" class="lnk" data-a="prmimg">Remove photo</button>' : ''}</h2><div class="media">${thumb(p)}<label class="addm addp" tabindex="0">${ic('plus', 22)}<span>${p.img ? 'Change photo' : 'Add photo'}</span><input type="file" accept="image/*" data-pimg hidden></label>${(p.img ? [] : KINDS.filter(k => k !== p.kind).slice(0, 2)).map(k => `<button type="button" class="th" data-a="pkind" data-id="${k}" aria-label="Use ${k} picture" style="opacity:.55;border:0;cursor:pointer;width:112px;height:112px;border-radius:14px">${H.art({ ...p, kind: k })}</button>`).join('')}<label class="addm">Colour<br><input type="color" data-pc value="${esc(p.color)}" style="width:44px;height:30px;border:0;background:none;margin-top:6px"></label></div>
     <input class="ttin" data-pf="title" value="${esc(p.title)}" placeholder="Product title" aria-label="Product title" style="margin-top:12px">
     <button type="button" class="row descrow" data-a="pdesc"><span class="x">Description<small class="${p.desc ? '' : 'emp'}">${p.desc ? esc(p.desc) : 'Add a description'}</small></span>${ic('chev', 18)}</button>
     <div class="two"><label class="fld"><span>Price (${esc(S().settings.cur)})</span><input data-pf="price" inputmode="decimal" value="${p.price || ''}"></label><label class="fld"><span>Compare-at price</span><input data-pf="compare" inputmode="decimal" value="${p.compare || ''}"></label></div>
@@ -559,6 +559,7 @@ const A = {
   ptype: () => formSheet('Type', fld('v', 'Product type', u.pd.p.type, 'autofocus'), fd => { u.pd.p.type = fd.v.trim(); draw(); }, 'Done'),
   pvendor: () => formSheet('Vendor', fld('v', 'Vendor', u.pd.p.vendor, 'autofocus'), fd => { u.pd.p.vendor = fd.v.trim(); draw(); }, 'Done'),
   ptags: () => formSheet('Tags', fld('v', 'Tags, separated by commas', (u.pd.p.tags || []).join(', '), 'autofocus'), fd => { u.pd.p.tags = [...new Set(fd.v.split(',').map(s => s.trim().toLowerCase()).filter(Boolean))]; draw(); }, 'Done'),
+  prmimg: () => { readForm(); u.pd.p.img = ''; draw(); },
   pdesc: () => { readForm(); openSheet(sheetHead('Description', '<button class="pb dk" data-a="pdescok">Done</button>') + `<div class="pb2"><textarea id="descEd" class="desced" placeholder="Describe the product: what it is made of, sizes, how to care for it" aria-label="Description" autofocus>${esc(u.pd.p.desc || '')}</textarea><p class="hint" style="padding:6px 0 0"><span id="descN">${(u.pd.p.desc || '').length}</span> characters</p></div>`, true); },
   pdescok: () => { const t = $('#descEd'); if (t) u.pd.p.desc = t.value.trim(); closeSheet(); draw(); },
   pcols: () => openSheet(sheetHead('Collections', '<button class="pb dk" data-a="close">Done</button>') + `<div class="pb2">${S().collections.map(c => `<label class="ck" style="grid-template-columns:auto minmax(0,1fr)"><input type="checkbox" data-col="${c.id}" ${u.pd.cols.includes(c.id) ? 'checked' : ''}><span><b>${esc(c.title)}</b><small>${plural(c.pids.length, 'product')}</small></span></label>`).join('')}</div>`),
@@ -627,6 +628,7 @@ phone.addEventListener('input', e => {
 });
 phone.addEventListener('change', e => {
   const t = e.target;
+  if (t.dataset.pimg !== undefined && t.files && t.files[0]) { const f = t.files[0]; toast('Adding photo…'); H.shrinkImage(f).then(d => { if (!u.pd) return; readForm(); u.pd.p.img = d; draw(); toast('Photo added — save to keep it'); }, e => toast(e.message, true)); t.value = ''; return; }
   if (t.dataset.stp) { setStock(t.dataset.stp, t.value); readForm(); draw(); }
   if (t.dataset.noq) { const it = newOrder().items[+t.dataset.noq]; it.qty = Math.max(1, Math.round(+t.value || 1)); draw(); }
   if (t.dataset.chg === 'later') { newOrder().later = t.checked; draw(); }
@@ -639,7 +641,7 @@ phone.addEventListener('change', e => {
   if (t.dataset.inv) { const [pid, k] = t.dataset.inv.split('|'), p = H.prod(pid), v = Math.max(0, Math.round(+t.value || 0)); if (+k >= 0) p.variants[+k].stock = v; else p.stock = v; p.stock = H.stockOf(p); save('Changes saved'); }
   if (t.dataset.pf) readForm();
 });
-document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset && e.target.dataset.in === 'sq') { e.preventDefault(); const a = $('#sres a.row'); if (a) a.click(); return; } if (e.key === 'Escape') { if (sheet.classList.contains('on')) closeSheet(); else if (u.drop) { u.drop = false; draw(); } } });
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('addp')) { e.preventDefault(); const i = e.target.querySelector('input'); if (i) i.click(); return; } if (e.key === 'Enter' && e.target.dataset && e.target.dataset.in === 'sq') { e.preventDefault(); const a = $('#sres a.row'); if (a) a.click(); return; } if (e.key === 'Escape') { if (sheet.classList.contains('on')) closeSheet(); else if (u.drop) { u.drop = false; draw(); } } });
 window.addEventListener('hashchange', () => { closeSheet(); draw(); });
 /* Android back button: close what is open first; the app shell then goes back a screen */
 window.onBack = () => { if (sheet.classList.contains('on')) { closeSheet(); return true; } if (u.drop) { u.drop = false; draw(); return true; } return false; };

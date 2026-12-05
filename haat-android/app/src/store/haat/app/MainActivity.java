@@ -1,6 +1,8 @@
 package store.haat.app;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.DialogInterface;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -11,6 +13,8 @@ import android.os.Bundle;
 import android.view.View;
 import android.view.Window;
 import android.webkit.JavascriptInterface;
+import android.webkit.JsResult;
+import android.webkit.WebChromeClient;
 import android.webkit.ValueCallback;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -26,7 +30,9 @@ import java.util.Map;
    storage, fonts and secure-context features work as they do on the web. */
 public class MainActivity extends Activity {
   static final String HOST = "appassets.local", ORIGIN = "https://" + HOST + "/";
+  static final int PICK_PHOTO = 7;
   WebView web;
+  ValueCallback<Uri[]> fileCb;
 
   @Override protected void onCreate(Bundle state) {
     super.onCreate(state);
@@ -82,6 +88,35 @@ public class MainActivity extends Activity {
         return true;
       }
     });
+    web.setWebChromeClient(new WebChromeClient() {
+      /* <input type="file"> does nothing in a WebView unless the app opens a picker itself. Only images are offered. */
+      @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+        if (fileCb != null) fileCb.onReceiveValue(null);
+        fileCb = cb;
+        Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("image/*");
+        try { startActivityForResult(Intent.createChooser(i, "Choose a photo"), PICK_PHOTO); }
+        catch (Exception e) { fileCb = null; cb.onReceiveValue(null); Toast.makeText(MainActivity.this, "No app can pick a photo", Toast.LENGTH_SHORT).show(); }
+        return true;
+      }
+      /* Without these, confirm() silently answers "no" and alert() shows nothing. */
+      @Override public boolean onJsConfirm(WebView v, String url, String msg, final JsResult r) {
+        new AlertDialog.Builder(MainActivity.this).setMessage(msg)
+          .setPositiveButton("OK", new DialogInterface.OnClickListener() { @Override public void onClick(DialogInterface d, int w) { r.confirm(); } })
+          .setNegativeButton("Cancel", new DialogInterface.OnClickListener() { @Override public void onClick(DialogInterface d, int w) { r.cancel(); } })
+          .setOnCancelListener(new DialogInterface.OnCancelListener() { @Override public void onCancel(DialogInterface d) { r.cancel(); } })
+          .show();
+        return true;
+      }
+      @Override public boolean onJsAlert(WebView v, String url, String msg, final JsResult r) {
+        new AlertDialog.Builder(MainActivity.this).setMessage(msg)
+          .setPositiveButton("OK", new DialogInterface.OnClickListener() { @Override public void onClick(DialogInterface d, int w) { r.confirm(); } })
+          .setOnCancelListener(new DialogInterface.OnCancelListener() { @Override public void onCancel(DialogInterface d) { r.confirm(); } })
+          .show();
+        return true;
+      }
+    });
     setContentView(web);
     if (state != null) web.restoreState(state);
     else web.loadUrl(ORIGIN + "app.html#/home");
@@ -103,6 +138,18 @@ public class MainActivity extends Activity {
     if (p.endsWith(".woff2")) return "font/woff2";
     if (p.endsWith(".json") || p.endsWith(".webmanifest")) return "application/json";
     return "application/octet-stream";
+  }
+
+  @Override protected void onActivityResult(int req, int res, Intent data) {
+    if (req == PICK_PHOTO) {
+      if (fileCb != null) {
+        Uri u = res == RESULT_OK && data != null ? data.getData() : null;
+        fileCb.onReceiveValue(u != null ? new Uri[] { u } : null);
+        fileCb = null;
+      }
+      return;
+    }
+    super.onActivityResult(req, res, data);
   }
 
   @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); web.saveState(out); }

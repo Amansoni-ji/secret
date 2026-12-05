@@ -349,3 +349,5 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none}
 .btns .ob svg{flex:none}
 #mtoast.act{pointer-events:auto}
 #mtoast .undo{border:0;background:none;color:#9be0bb;font:inherit;font-weight:650;padding:4px 2px 4px 10px;margin-left:2px;cursor:pointer;border-left:1px solid #555}
+.media .addp{display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center;color:var(--ink,#303030);font-weight:550}
+.media .addp:focus-within,.media .addp:focus-visible{outline:2px solid #005bd3;outline-offset:2px}

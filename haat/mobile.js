@@ -6,7 +6,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = H.esc, money = H.money, DAY = H.DAY;
 const phone = $('#phone'), scr = $('#scr'), nav = $('#nav'), sheet = $('#sheet'), mtoast = $('#mtoast');
 const MI = { chev: 'M9 6l6 6-6 6', chevd: 'M6 9l6 6 6-6', chevu: 'M6 15l6-6 6 6', dots: 'M5 12h.01M12 12h.01M19 12h.01', print: 'M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z',
-  mail: 'M3 5h18v14H3zM3 6l9 7 9-7', dl: 'M12 4v11M7 10l5 5 5-5M5 20h14', ul: 'M12 16V5M7 10l5-5 5 5M5 20h14', wa: 'M4.5 20l1.3-3.9A8.5 8.5 0 1 1 8.6 19z', call: 'M5 3h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2z', clip: 'M9 4h6v3H9zM7 5H5v16h14V5h-2', plusc: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 8v8M8 12h8',
+  mail: 'M3 5h18v14H3zM3 6l9 7 9-7', share: 'M4 13v7h16v-7M12 3v12M7 8l5-5 5 5', dl: 'M12 4v11M7 10l5 5 5-5M5 20h14', ul: 'M12 16V5M7 10l5-5 5 5M5 20h14', wa: 'M4.5 20l1.3-3.9A8.5 8.5 0 1 1 8.6 19z', call: 'M5 3h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2z', clip: 'M9 4h6v3H9zM7 5H5v16h14V5h-2', plusc: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 8v8M8 12h8',
   hash: 'M5 9h14M5 15h14M10 4L8 20M16 4l-2 16', live: 'M12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM8.5 15.5a5 5 0 0 1 0-7M15.5 8.5a5 5 0 0 1 0 7M5.6 18.4a9 9 0 0 1 0-12.8M18.4 5.6a9 9 0 0 1 0 12.8',
   inv: 'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10', disc: 'M6.5 4a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM17.5 15a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM19 5L5 19', chart: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
   inbox: 'M3 13l3-8h12l3 8v6H3zM3 13h5l1 3h6l1-3h5', web: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18', reset: 'M4 4v6h6M20 20v-6h-6M5 15a8 8 0 0 0 14 3M19 9A8 8 0 0 0 5 6',
@@ -198,7 +198,7 @@ function vFulfil(no) {
     <input type="hidden" name="carrier" value="Delhivery"><button type="button" class="row fldrow" data-a="carrier"><span class="x"><small>Shipping carrier</small><span id="carl">Delhivery</span></span>${ic('chev', 18)}</button>
     <label class="fld ro"><span>Tracking URL</span><input id="turl" readonly placeholder="Filled in from the tracking number" tabindex="-1"></label>
     <div class="tgrow"><span>Send shipment details to your customer now</span><label class="tog"><input type="checkbox" name="notify" checked aria-label="Send notification"><i></i></label></div></div>
-  <div class="sec"><button class="big">Fulfill ${plural(n, 'item')}</button><a class="big wh" style="margin-top:8px" href="index.html#order-${o.no}" target="_blank" rel="noopener">${ic('print', 18)}Print packing slip</a></div></form>`, '#' + o.no);
+  <div class="sec"><button class="big">Fulfill ${plural(n, 'item')}</button><button type="button" class="big wh" style="margin-top:8px" data-a="print" data-id="${o.no}">${ic('print', 18)}Print packing slip</button></div></form>`, '#' + o.no);
 }
 
 /* ---------- refund ---------- */
@@ -468,13 +468,23 @@ const A = {
   risk: no => { const o = S().orders.find(x => x.no === +no), c = H.cust(o.cid), st = c ? H.custStats(c) : { n: 0 }, avg = S().orders.reduce((a, x) => a + x.total, 0) / Math.max(1, S().orders.length);
     const ck = [[true, 'Payment was processed by Haat', o.payment === 'pending' ? 'Payment has not been captured yet' : 'Card or UPI details matched the bank records'], [!!c && !!c.address, 'Billing and shipping address match', c ? esc(c.city) + ', India' : 'No address on the order'], [o.total <= 3000, o.total > 3000 ? 'Order value is higher than usual' : 'Order value is typical', money(o.total) + ' against an average of ' + money(Math.round(avg))], [st.n > 1, st.n > 1 ? 'Returning customer' : 'First order from this customer', plural(st.n, 'order') + ' so far']];
     openSheet(sheetHead('Order risk') + `<div class="pb2"><div class="risk ${o.total > 3000 ? 'med' : ''}" style="margin:4px 0 6px"><i class="on"></i><i class="${o.total > 3000 ? 'on' : ''}"></i><i></i></div><p style="margin:0 0 10px;font-weight:600">${o.total > 3000 ? 'Medium' : 'Low'} risk of fraud</p>${ck.map(([ok, t, d]) => `<div class="rk"><span class="rki ${ok ? 'ok' : 'warn'}">${ok ? ic('check', 14, 2.6) : '!'}</span><span><b>${t}</b><small>${d}</small></span></div>`).join('')}<p class="hint" style="padding:12px 0 0">${o.total > 3000 ? 'Check the order details before you ship it.' : 'You can fulfil this order as usual.'}</p></div>`); },
-  print: () => { const r = cur(); window.open('index.html#order-' + r.id, '_blank', 'noopener'); },
+  print: no => { const o = S().orders.find(x => x.no === +(no || cur().id)); if (!o) return; closeSheet();
+    let el = document.getElementById('pslip'); if (!el) { el = document.createElement('div'); el.id = 'pslip'; document.body.append(el); }
+    el.innerHTML = H.slipHtml(o); document.body.classList.add('printing');
+    clearTimeout(A.print.t); if (A.print.done) window.removeEventListener('afterprint', A.print.done);
+    const done = A.print.done = () => { clearTimeout(A.print.t); document.body.classList.remove('printing'); window.removeEventListener('afterprint', done); };
+    window.onPrinted = done; window.addEventListener('afterprint', done); H.printPage('Packing slip #' + o.no);
+    if (!(window.Android && window.Android.print)) A.print.t = setTimeout(done, 1500); },
+  oshare: no => { const o = S().orders.find(x => x.no === +no); if (!o) return; closeSheet(); const t = H.orderText(o);
+    if (window.Android && window.Android.share) return window.Android.share(t);
+    if (navigator.share) return navigator.share({ text: t }).catch(() => {});
+    A.copy(t); },
   ocust: no => { const o = S().orders.find(x => x.no === +no), c = H.cust(o.cid); openSheet(`<div class="pb2"><div class="acts"><h3>${esc(c.name)}</h3><a href="#/customer/${c.id}" data-a="close">${ic('user', 20)}View customer</a><button data-a="caddr" data-id="${c.id}">${ic('clip', 20)}Edit shipping address</button><button data-a="copy" data-id="${esc(c.email)}">${ic('mail', 20)}Copy email</button><button data-a="copy" data-id="${esc(c.phone)}">${ic('call', 20)}Copy phone number</button><button data-a="copy" data-id="${esc(c.name + ', ' + (c.address || '') + ', ' + c.city)}">${ic('clip', 20)}Copy shipping address</button></div></div>`); },
   fulmore: no => { const o = S().orders.find(x => x.no === +no); openSheet(`<div class="pb2"><div class="acts"><h3>Fulfillment</h3>
     ${o.fulfill === 'unfulfilled' && !o.cancelled && o.payment !== 'refunded' ? `<a href="#/fulfil/${o.no}" data-a="close">${H.ic('truck', 20)}Mark as fulfilled</a>` : ''}
     ${o.fulfill === 'fulfilled' ? `<button data-a="trk" data-id="${o.no}">${H.ic('truck', 20)}${o.tracking ? 'Edit tracking' : 'Add tracking'}</button>` : ''}
     ${o.tracking ? `<button data-a="copy" data-id="${esc(o.tracking)}">${ic('clip', 20)}Copy tracking number</button>` : ''}
-    <a href="index.html#order-${o.no}" target="_blank" rel="noopener">${ic('print', 20)}Print packing slip</a></div></div>`); },
+    <button data-a="print" data-id="${o.no}">${ic('print', 20)}Print packing slip</button></div></div>`); },
   trk: no => { const o = S().orders.find(x => x.no === +no); formSheet('Tracking', fld('awb', 'Tracking number', o.tracking || '', 'autofocus autocomplete="off"') + `<label class="fld sel"><span>Shipping carrier</span><select name="carrier">${Object.keys(CARRIERS).map(x => `<option ${x === (o.carrier || 'Delhivery') ? 'selected' : ''}>${x}</option>`).join('')}</select></label>`, fd => { o.tracking = fd.awb.trim(); o.carrier = fd.carrier; o.trackUrl = trackUrl(o.carrier, o.tracking); o.events.push({ t: Date.now(), m: o.tracking ? `Tracking updated: ${o.carrier} ${o.tracking}` : 'Tracking removed' }); save('Tracking saved'); draw(); }); },
   paymore: no => { const o = S().orders.find(x => x.no === +no); openSheet(`<div class="pb2"><div class="acts"><h3>Payment</h3>
     ${o.payment === 'pending' && !o.cancelled ? `<button data-a="markpaid" data-id="${o.no}">${ic('card', 20)}Mark as paid</button><a href="mailto:${esc(H.cust(o.cid)?.email || '')}?subject=${encodeURIComponent('Payment for order #' + o.no)}&body=${encodeURIComponent('Your order #' + o.no + ' comes to ' + money(o.total) + '. Reply to this email and we will send a payment link.')}">${ic('mail', 20)}Send invoice</a>` : ''}
@@ -511,6 +521,7 @@ const A = {
   pdel: () => { const p = H.prod(u.pd.key); confirmSheet(`Delete ${p.title}?`, 'Past orders keep their line items. You can undo this for a few seconds.', 'Delete product', () => undoable(() => { S().products = S().products.filter(x => x.id !== p.id); S().collections.forEach(c => c.pids = c.pids.filter(x => x !== p.id)); u.pd = null; save('Product deleted'); go('products'); }), 1); },
   omore: no => { const o = S().orders.find(x => x.no === +no); openSheet(`<div class="pb2"><div class="acts"><h3>Actions</h3>
     ${o.payment === 'pending' && !o.cancelled ? `<button data-a="markpaid" data-id="${o.no}">${ic('card', 20)}Mark as paid</button>` : ''}
+    <button data-a="oshare" data-id="${o.no}">${ic('share', 20)}Share order details</button><button data-a="print" data-id="${o.no}">${ic('print', 20)}Print packing slip</button>
     <button data-a="dup" data-id="${o.no}">${ic('copy', 20)}Duplicate</button>
     ${o.payment === 'paid' && !o.cancelled ? `<a href="#/refund/${o.no}" data-a="close">${ic('undo', 20)}Refund</a>` : ''}
     ${o.fulfill === 'unfulfilled' && !o.cancelled && o.payment !== 'refunded' ? `<a href="#/fulfil/${o.no}" data-a="close">${H.ic('truck', 20)}Mark as fulfilled</a>` : ''}

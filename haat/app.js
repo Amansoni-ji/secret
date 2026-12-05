@@ -179,6 +179,23 @@ function restoreData(d) {
   const prev = S; S = fill(d); if (!save()) { S = prev; return 'Not enough storage to restore this backup'; }
   return '';
 }
+/* ---------- packing slip and order summary, shared by the website and the app ---------- */
+const SHIPN = { express: 'Express', free: 'Free', pickup: 'Pickup in store' };
+function slipHtml(o) {
+  const c = cust(o.cid), st = S.store, cell = 'padding:8px 0;border-bottom:1px solid #ddd';
+  return `<div class="slip" style="color:#000;font-size:14px;line-height:1.45"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><div><b style="font-size:18px">${esc(st.name)}</b><div style="color:#555;font-size:13px">Packing slip</div></div><div style="text-align:right;font-size:13px">Order #${o.no}<br>${sdate(o.date)}</div></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0"><div><div style="color:#555;font-size:13px">Ship to</div>${c ? `${esc(c.name)}<br>${esc(c.address || '')}<br>${esc(c.city || '')}, India${c.phone ? '<br>' + esc(c.phone) : ''}` : 'Guest'}</div><div><div style="color:#555;font-size:13px">Shipping method</div>${SHIPN[o.ship] || 'Standard'}${o.tracking ? `<br><span style="font-size:13px">${esc(o.carrier || 'Tracking')} ${esc(o.tracking)}</span>` : ''}</div></div>
+  <table style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left;${cell}">Item</th><th style="text-align:right;${cell}">Quantity</th></tr></thead><tbody>${o.items.map(i => `<tr><td style="${cell}">${esc(i.title)}${i.variant ? ' · ' + esc(i.variant) : ''}</td><td style="text-align:right;${cell}">${+i.qty || 0}</td></tr>`).join('')}</tbody></table>
+  ${o.note ? `<p style="margin:14px 0 0;font-size:13px"><b>Note:</b> ${esc(o.note)}</p>` : ''}<p style="color:#555;font-size:13px;margin:16px 0 0;text-align:center">Thank you for shopping with us!</p></div>`;
+}
+/* plain text for sharing an order with a courier, a packer or the customer */
+function orderText(o) {
+  const c = cust(o.cid);
+  return [`Order #${o.no} · ${S.store.name}`, sdate(o.date), '', ...o.items.map(i => `${+i.qty || 0} × ${i.title}${i.variant ? ' (' + i.variant + ')' : ''}`), '', `Total: ${money(o.total)}${o.payment === 'pending' ? ' (payment pending)' : ''}`,
+    ...(c ? ['', 'Ship to:', c.name, c.address || '', (c.city || '') + ', India', ...(c.phone ? [c.phone] : [])] : []), ...(o.tracking ? ['', `Tracking: ${o.carrier ? o.carrier + ' ' : ''}${o.tracking}`] : [])].join('\n');
+}
+/* the WebView in the Android app ignores window.print(), so the app shell prints instead */
+function printPage(title) { if (window.Android && window.Android.print) window.Android.print(title || document.title); else window.print(); }
 function downloadText(name, text) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }
 function load() {
   try { const r = localStorage.getItem(KEY); if (r) { const d = JSON.parse(r); if (d && d.v === 2) return fill(d); } } catch (e) { }
@@ -1455,14 +1472,10 @@ Object.assign(ACT, {
   odup: no => { const o = S.orders.find(x => x.no === +no); ui.dd = { key: 'new', cid: o.cid, items: o.items.map(i => ({ ...i })), code: '', ship: o.ship || 'standard', note: `Duplicated from order #${o.no}`, due: false }; go('draft-new'); toast('Order duplicated as a draft'); },
   custorder: id => { ui.dd = { key: 'new', cid: id, items: [], code: '', ship: 'standard', note: '', due: false }; go('draft-new'); },
   slip: no => {
-    const o = S.orders.find(x => x.no === +no), c = cust(o.cid), st = S.store; $$('.pop').forEach(p => p.hidden = true);
-    modal(`<div class="slip"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><b style="font-size:18px">${esc(st.name)}</b><div class="sm mute">Packing slip</div></div><div class="sm" style="text-align:right">Order #${o.no}<br>${sdate(o.date)}</div></div>
-    <div class="g2" style="margin:16px 0"><div><div class="sm mute">Ship to</div>${c ? `${esc(c.name)}<br>${esc(c.address)}<br>${esc(c.city)}, India<br>${esc(c.phone)}` : 'Guest'}</div><div><div class="sm mute">Shipping method</div>${({ express: 'Express', free: 'Free' })[o.ship] || 'Standard'}</div></div>
-    <table><thead><tr><th>Item</th><th class="num">Quantity</th></tr></thead><tbody>${o.items.map(i => `<tr><td>${esc(i.title)}${i.variant ? ' · ' + esc(i.variant) : ''}</td><td class="num">${i.qty}</td></tr>`).join('')}</tbody></table>
-    <p class="sm mute" style="margin:16px 0 0;text-align:center">Thank you for shopping with us!</p></div>
-    <div class="row noprint" style="justify-content:flex-end"><button class="btn" data-act="close">Close</button><button class="btn acc" data-act="doprint">Print</button></div>`);
+    const o = S.orders.find(x => x.no === +no); if (!o) return; $$('.pop').forEach(p => p.hidden = true);
+    modal(`${slipHtml(o)}<div class="row noprint" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-act="close">Close</button><button class="btn acc" data-act="doprint">Print</button></div>`);
   },
-  doprint: () => window.print(),
+  doprint: () => printPage('Packing slip'),
   ocancel: no => confirmBox(`Cancel order #${no}?`, 'Any payment is refunded or voided and the items go back into stock. You can undo this for a few seconds.', 'Cancel order', () => undoable(() => {
     const o = S.orders.find(x => x.no === +no); o.cancelled = Date.now(); if (o.payment === 'pending') o.voided = true; o.payment = 'refunded'; restock(o.items);
     o.events.push({ t: Date.now(), m: 'Order was canceled. Items were restocked.' }); save(); render(); toast('Order canceled');
@@ -1845,6 +1858,6 @@ window.addEventListener('hashchange', () => { if (!ov.hidden) closeOv(); render(
 
 S = load();
 /* the phone app (app.html) loads this file in data-only mode and shares the same store */
-if (window.HAAT_DATA_ONLY) window.HAAT = { get S() { return S; }, reset() { S = fill(seed()); save(); }, reload() { S = load(); }, save, totals, money, shrinkImage, backupText, backupName, readBackup, restoreData, lastBackup, markBackup, downloadText, waLink, orderMsg, custCheck, fdate, sdate, tm, sod, DAY, stats, custStats, cust, prod, stockOf, takeStock, restock, nextNo, art, esc, ic, I, initials, itemsCount, alertsList, KEY, csv, fmtd };
+if (window.HAAT_DATA_ONLY) window.HAAT = { get S() { return S; }, reset() { S = fill(seed()); save(); }, reload() { S = load(); }, save, totals, money, shrinkImage, slipHtml, orderText, printPage, backupText, backupName, readBackup, restoreData, lastBackup, markBackup, downloadText, waLink, orderMsg, custCheck, fdate, sdate, tm, sod, DAY, stats, custStats, cust, prod, stockOf, takeStock, restock, nextNo, art, esc, ic, I, initials, itemsCount, alertsList, KEY, csv, fmtd };
 else render();
 }

@@ -16,6 +16,8 @@ They use Playwright with the preinstalled Chromium and expect the site on `http:
 | fuzz.js / fuzzctl.js | Puts script payloads in every stored text field and opens every page; must report 0 hits. fuzzctl proves the detector works |
 | urlfuzz.js | Payloads in URL ids on web and app |
 | storage-full-app.js / -web.js | Fill storage; the app and website must say the change was not saved |
+| large-text.js | Every app screen with text at 130% (the APK follows the phone's font size up to 130%); lists anything that spills off screen |
+| round7.js | Packing slips print from the app (browser print or the Android print service), Share order details, slip text stays text |
 | round6.js | Back up and restore (app, website and the Android save path); junk, damaged and hostile backup files are refused or made harmless |
 | round5.js | Add a large phone photo to a product (app and website; it is shrunk to fit), refuse non-images, remove a photo, website Undo after delete and cancel |
 | round4.js | Edit customer contact and address, order notes (app and website), Undo after delete, archive, cancel and mark-as-paid in the app |

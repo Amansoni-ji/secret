@@ -10,6 +10,13 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.CancellationSignal;
+import android.os.ParcelFileDescriptor;
+import android.print.PageRange;
+import android.print.PrintAttributes;
+import android.print.PrintDocumentAdapter;
+import android.print.PrintDocumentInfo;
+import android.print.PrintManager;
 import android.view.View;
 import android.view.Window;
 import android.webkit.JavascriptInterface;
@@ -49,7 +56,9 @@ public class MainActivity extends Activity {
     s.setJavaScriptEnabled(true);
     s.setDomStorageEnabled(true);
     s.setDatabaseEnabled(true);
-    s.setTextZoom(100);
+    // Follow the phone's font size setting (Settings > Display > Font size), kept between 85% and 130% so screens still fit.
+    float fs = getResources().getConfiguration().fontScale;
+    s.setTextZoom(Math.round(Math.max(0.85f, Math.min(1.3f, fs)) * 100));
     s.setSupportMultipleWindows(false);
     s.setMediaPlaybackRequiresUserGesture(false);
     s.setAllowFileAccess(false);
@@ -198,6 +207,34 @@ public class MainActivity extends Activity {
         i.putExtra(Intent.EXTRA_TITLE, name);
         try { startActivityForResult(i, SAVE_FILE); }
         catch (Exception e) { pendingSave = null; web.evaluateJavascript("window.onSaved && window.onSaved(false)", null); }
+      } });
+    }
+    /* Print what the page is showing (it switches to a packing slip first). Android's print screen can also save a PDF. */
+    @JavascriptInterface public void print(final String title) {
+      runOnUiThread(new Runnable() { @Override public void run() {
+        PrintManager pm = (PrintManager) getSystemService(Context.PRINT_SERVICE);
+        String name = title == null || title.isEmpty() ? "Haat" : title.replaceAll("[^A-Za-z0-9 #._-]", "").trim();
+        if (name.isEmpty()) name = "Haat";
+        if (pm == null) { done(); return; }
+        final PrintDocumentAdapter inner = web.createPrintDocumentAdapter(name);
+        pm.print(name, new PrintDocumentAdapter() {
+          @Override public void onStart() { inner.onStart(); }
+          @Override public void onLayout(PrintAttributes o, PrintAttributes n, CancellationSignal c, LayoutResultCallback cb, Bundle x) { inner.onLayout(o, n, c, cb, x); }
+          @Override public void onWrite(PageRange[] p, ParcelFileDescriptor d, CancellationSignal c, WriteResultCallback cb) { inner.onWrite(p, d, c, cb); }
+          @Override public void onFinish() { inner.onFinish(); done(); }
+        }, new PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).build());
+      } });
+    }
+    void done() { web.evaluateJavascript("window.onPrinted && window.onPrinted()", null); }
+    /* Hand text to another app (WhatsApp, email, notes) through the system share sheet. */
+    @JavascriptInterface public void share(final String text) {
+      if (text == null || text.isEmpty() || text.length() > 20000) return;
+      runOnUiThread(new Runnable() { @Override public void run() {
+        Intent i = new Intent(Intent.ACTION_SEND);
+        i.setType("text/plain");
+        i.putExtra(Intent.EXTRA_TEXT, text);
+        try { startActivity(Intent.createChooser(i, "Share")); }
+        catch (Exception e) { Toast.makeText(MainActivity.this, "No app can share this", Toast.LENGTH_SHORT).show(); }
       } });
     }
     @JavascriptInterface public void copy(String text) {

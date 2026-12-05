@@ -158,6 +158,18 @@ function load() {
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { toast('Could not save — storage is full. Remove some product photos and try again.', true); return false; } }
 
 /* ---------- helpers ---------- */
+/* WhatsApp: Indian 10-digit numbers get the 91 country code; anything that is not 11-15 digits gets no link */
+const waNum = ph => { let d = String(ph || '').replace(/\D/g, ''); if (d.length === 11 && d[0] === '0') d = d.slice(1); if (d.length === 10) d = '91' + d; return /^\d{11,15}$/.test(d) ? d : ''; };
+const waLink = (ph, text) => { const n = waNum(ph); return n ? `https://wa.me/${n}?text=${encodeURIComponent(text)}` : ''; };
+const telNum = ph => String(ph || '').replace(/[^\d+]/g, '');
+function orderMsg(o, c) {
+  const hi = 'Hi ' + String(c.name || '').split(' ')[0] + ', ', st = S.store.name;
+  if (o.cancelled) return `${hi}your order #${o.no} from ${st} has been cancelled.`;
+  if (o.payment === 'pending') return `${hi}your order #${o.no} from ${st} comes to ${money(o.total)}. Reply here and we will send a payment link.`;
+  if (o.fulfill === 'fulfilled') return `${hi}your order #${o.no} from ${st} is on its way${o.carrier ? ' with ' + o.carrier : ''}.${o.trackUrl ? ' Track it here: ' + o.trackUrl : o.tracking ? ' Tracking number: ' + o.tracking : ''}`;
+  return `${hi}thank you for your order #${o.no} of ${money(o.total)} from ${st}. We will message you when it ships.`;
+}
+const contactHtml = (c, msg) => { const t = telNum(c.phone), w = waLink(c.phone, msg); return `<a class="lnk" href="mailto:${esc(c.email)}">${esc(c.email)}</a>${t ? `<br><a class="lnk" href="tel:${esc(t)}">${esc(c.phone)}</a>` : ''}${w ? `<br><a class="btn sm" style="margin-top:8px" href="${esc(w)}" target="_blank" rel="noopener">Message on WhatsApp</a>` : ''}`; };
 function money(n) { const v = Math.round(n * 100) / 100, f = v % 1 ? 2 : 0; return ((S && S.settings.cur) || '₹') + v.toLocaleString('en-IN', { minimumFractionDigits: f, maximumFractionDigits: f }); }
 /* Date formatters are built once and reused: building one per call made long lists slow on phones */
 const DTF = {};
@@ -274,7 +286,7 @@ function vLanding() {
     ['Grow', 1499, 'For a shop that ships every day', ['Everything in Starter', 'Unlimited products', 'Analytics and finance reports', 'Staff accounts (3)'], true],
     ['Scale', 4999, 'For brands on several channels', ['Everything in Grow', 'Wholesale catalogs', 'Priority support', 'Staff accounts (15)'], false]];
   return [`<div class="lp">
-  <header class="lphd band"><a class="logo" href="#home">${logo()}</a><nav aria-label="Site"><button data-act="jump" data-id="features">Features</button><button data-act="jump" data-id="pricing">Pricing</button><a href="#shop">Demo store</a></nav><div class="sp"></div><a class="login" href="#admin">Log in</a><a class="wpill sm" href="#signup">Start for free</a></header><main>
+  <header class="lphd band"><a class="logo" href="#home" aria-label="Haat home">${logo()}</a><nav aria-label="Site"><button data-act="jump" data-id="features">Features</button><button data-act="jump" data-id="pricing">Pricing</button><a href="#shop">Demo store</a></nav><div class="sp"></div><a class="login" href="#admin">Log in</a><a class="wpill sm" href="#signup">Start for free</a></header><main>
   <section class="band" style="padding-top:0"><div class="lhero">
     <div><h1>Open your shop tonight. Sell everywhere tomorrow.</h1>
     <p>Haat gives makers and small brands a storefront, checkout, orders, inventory and analytics in one place.</p>
@@ -291,13 +303,13 @@ function vLanding() {
   <div class="billtog" role="group" aria-label="Billing period"><button data-act="bill" data-id="month" class="${yr ? '' : 'on'}" aria-pressed="${!yr}">Pay monthly</button><button data-act="bill" data-id="year" class="${yr ? 'on' : ''}" aria-pressed="${yr}">Pay yearly <small>save 25%</small></button></div>
   <div class="pgrid">${plans.map(([n, a, d, f, hot]) => `<div class="plan ${hot ? 'hot' : ''}">${hot ? '<span class="tagl">Most popular</span>' : ''}<b class="pn">${n}</b><span class="pd">${d}</span><div class="amt">${inr(yr ? a * .75 : a)}<small> /month</small></div><span class="pd">${yr ? 'Billed yearly as ' + inr(a * .75 * 12) : 'Billed every month'}</span><ul>${f.map(x => `<li>${ic('check', 16)}${x}</li>`).join('')}</ul><a class="wpill ${hot ? '' : 'k'}" href="#signup" style="margin-top:auto">Start free trial</a></div>`).join('')}</div>
   <p class="pd" style="margin-top:16px">Plans and prices are part of this demo product.</p></div></section>
-  </main><footer class="band lpft"><a class="logo" href="#home">${logo()}</a><span>A demo commerce platform. No real payments are taken.</span><div class="sp"></div><a href="#admin">Admin</a><a href="#shop">Store</a><a href="#signup">Start for free</a></footer></div>`,
+  </main><footer class="band lpft"><a class="logo" href="#home" aria-label="Haat home">${logo()}</a><span>A demo commerce platform. No real payments are taken.</span><div class="sp"></div><a href="#admin">Admin</a><a href="#shop">Store</a><a href="#signup">Start for free</a></footer></div>`,
   () => scaleMock($('#mock'), $('#scaler'))];
 }
 
 /* ---------- auth ---------- */
 function vSignup() {
-  return [`<div class="auth"><form class="acard" data-form="signup" novalidate><a class="logo" href="#home">${logo()}</a><div><h1>Create a Haat account</h1><p class="mute" style="margin:4px 0 0">One last step before starting your free trial.</p></div>
+  return [`<div class="auth"><form class="acard" data-form="signup" novalidate><a class="logo" href="#home" aria-label="Haat home">${logo()}</a><div><h1>Create a Haat account</h1><p class="mute" style="margin:4px 0 0">One last step before starting your free trial.</p></div>
   <div><label for="em">Email</label><input id="em" name="email" type="email" autocomplete="email" required value="${esc(S.settings.email)}"></div>
   <div><label for="pw">Password</label><input id="pw" name="pw" type="password" autocomplete="new-password" required><div class="meter" style="margin-top:8px"><i id="meter"></i></div><p class="sm mute" id="mtxt" style="margin:6px 0 0">Use 8 or more characters with a number or symbol.</p></div>
   <p class="err" id="serr"></p><button class="btn acc big">Create Haat account</button>
@@ -307,7 +319,7 @@ function vSignup() {
 function vOnboard() {
   const G = [['Sell online', 'store'], ['Sell in person', 'user'], ['Sell digital products', 'doc'], ['Move an existing store', 'ext'], ['Sell wholesale', 'box']];
   ui.goals = ui.goals || new Set(['Sell online']);
-  return [`<div class="auth"><form class="acard wide" data-form="onboard"><a class="logo" href="#home">${logo()}</a><div><h1>Where would you like to sell?</h1><p class="mute" style="margin:4px 0 0">Pick all that apply. We'll tailor your setup guide.</p></div>
+  return [`<div class="auth"><form class="acard wide" data-form="onboard"><a class="logo" href="#home" aria-label="Haat home">${logo()}</a><div><h1>Where would you like to sell?</h1><p class="mute" style="margin:4px 0 0">Pick all that apply. We'll tailor your setup guide.</p></div>
   <div class="tiles">${G.map(([g, i]) => `<button type="button" class="tile ${ui.goals.has(g) ? 'on' : ''}" data-act="goal" data-id="${g}" aria-pressed="${ui.goals.has(g)}">${ic(i, 20)}<span>${g}</span><i class="ck">${ui.goals.has(g) ? ic('check', 12) : ''}</i></button>`).join('')}</div>
   <div><label for="sn">Store name</label><input id="sn" name="name" placeholder="My store" value="${S.store.onboarded ? esc(S.store.name) : ''}" maxlength="40"></div>
   <div class="row" style="justify-content:space-between"><button type="button" class="linkbtn" data-act="skip-onb">Skip all</button><button class="btn acc big">Next</button></div></form></div>`];
@@ -326,7 +338,7 @@ function shell(cur, inner) {
     const inSub = subs.some(s => s[0] === cur), open = cur === h || inSub;
     return `<a href="#${h}" class="${cur === h ? 'on' : inSub ? 'par' : ''}" ${cur === h ? 'aria-current="page"' : ''}>${ic(i, 18)}${t}${n === 'unf' && unf ? `<span class="n">${unf}</span>` : ''}</a>${open ? subs.map(([sh, st]) => `<a href="#${sh}" class="sub ${cur === sh ? 'on' : ''}" ${cur === sh ? 'aria-current="page"' : ''}>${st}</a>`).join('') : ''}`;
   };
-  return `<div class="adm2"><header class="tb"><div class="l"><button class="tbic menu" data-act="nav" aria-label="Menu">${ic('menu', 20)}</button><a class="logo" href="#admin">${logo()}</a></div>
+  return `<div class="adm2"><header class="tb"><div class="l"><button class="tbic menu" data-act="nav" aria-label="Menu">${ic('menu', 20)}</button><a class="logo" href="#admin" aria-label="Haat admin home">${logo()}</a></div>
   <div class="c"><button class="tsrch" data-act="pal">${ic('search', 16)}<span>Search</span><kbd>Ctrl K</kbd></button>
   <div id="savebar" class="savebar"><span>Unsaved changes</span><button class="btn sm ghost" data-act="discard">Discard</button><button class="btn sm" data-act="savebar">Save</button></div></div>
   <div class="r"><button class="tbic" data-act="alerts" aria-label="Alerts${al ? ', ' + al + ' new' : ''}">${ic('bell', 20)}${al ? '<i class="dot"></i>' : ''}</button><button class="tbacc" data-act="acct" aria-label="Account menu"><span class="av">${esc(initials(S.store.name))}</span><span class="nm">${esc(S.store.name)}</span></button></div></header>
@@ -411,7 +423,7 @@ function vOrder(no) {
   <div class="card"><h2>Timeline</h2><form class="row" data-form="comment" data-id="${o.no}"><input name="m" placeholder="Leave a note for your team" style="flex:1;min-width:180px" maxlength="300"><button class="btn">Post</button></form>
   <div class="tl" style="margin-top:16px">${[...o.events].reverse().map(e => `<div>${esc(e.m)}<small>${fdate(e.t)}</small></div>`).join('')}</div></div></div>
   <div><div class="card"><h2>Customer</h2>${c ? `<a href="#customer-${c.id}" style="font-weight:600">${esc(c.name)}</a><p class="sm mute" style="margin:4px 0 12px">${cOrders} order${cOrders > 1 ? 's' : ''}</p>
-  <h2 style="font-size:14px;margin-bottom:4px">Contact</h2><p class="sm" style="margin:0 0 12px;overflow-wrap:anywhere">${esc(c.email)}<br>${esc(c.phone)}</p>
+  <h2 style="font-size:14px;margin-bottom:4px">Contact</h2><p class="sm" style="margin:0 0 12px;overflow-wrap:anywhere">${contactHtml(c, orderMsg(o, c))}</p>
   <h2 style="font-size:14px;margin-bottom:4px">Shipping address</h2><p class="sm" style="margin:0">${esc(c.name)}<br>${esc(c.address)}<br>${esc(c.city)}${c.pin ? ' ' + esc(c.pin) : ''}, India</p>` : '<p class="mute">Guest checkout</p>'}</div>
   <div class="card"><h2>Notes</h2><p class="sm mute" style="margin:0">${o.note ? esc(o.note) : 'No notes from the customer.'}</p></div>
   ${convCard(o)}${tagsCard('otags', o.no, o.tags)}${riskCard(o)}</div></div>`)];
@@ -494,7 +506,7 @@ function vCustomer(id) {
   <div class="card np"><div class="scroll"><table><thead><tr><th>Order</th><th>Date</th><th class="num">Total</th><th>Payment</th><th>Fulfillment</th></tr></thead><tbody>${os.length ? os.map(o => `<tr class="lk" data-act="go" data-id="order-${o.no}"><td><b>#${o.no}</b></td><td>${fdate(o.date)}</td><td class="num">${money(o.total)}</td><td>${payPill(o)}</td><td>${fulPill(o)}</td></tr>`).join('') : '<tr><td colspan="5"><div class="empty">No orders yet.</div></td></tr>'}</tbody></table></div></div>
   <div class="card"><h2>Timeline</h2><form class="row" data-form="ccomment" data-id="${c.id}"><input name="m" placeholder="Leave a comment about this customer" style="flex:1;min-width:180px" maxlength="300" aria-label="Comment"><button class="btn">Post</button></form>
   <div class="tl" style="margin-top:16px">${custEvents(c).map(e => `<div>${e.h ? `<a href="#${e.h}" class="lnk">${esc(e.m)}</a>` : esc(e.m)}<small>${fdate(e.t)}</small></div>`).join('')}</div></div></div>
-  <div><div class="card"><h2>Contact</h2><p style="margin:0;overflow-wrap:anywhere">${esc(c.email)}<br>${esc(c.phone)}</p><h2 style="margin-top:14px">Address</h2><p style="margin:0">${esc(c.address)}<br>${esc(c.city)}${c.pin ? ' ' + esc(c.pin) : ''}, India</p>
+  <div><div class="card"><h2>Contact</h2><p style="margin:0;overflow-wrap:anywhere">${contactHtml(c, 'Hi ' + c.name.split(' ')[0] + ', ')}</p><h2 style="margin-top:14px">Address</h2><p style="margin:0">${esc(c.address)}<br>${esc(c.city)}${c.pin ? ' ' + esc(c.pin) : ''}, India</p>
   <h2 style="margin-top:14px">Marketing</h2><label class="tg"><input type="checkbox" data-csub="${c.id}" ${c.unsub ? '' : 'checked'}>Subscribed to email</label></div>
   ${tagsCard('ctags', c.id, c.tags)}
   <form class="card" data-form="cnote" data-id="${c.id}"><h2>Notes</h2><textarea name="note" maxlength="1000" placeholder="Add a note about this customer" aria-label="Customer note" style="min-height:80px">${esc(c.note || '')}</textarea><div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn sm">Save note</button></div></form></div></div>`)];
@@ -848,6 +860,7 @@ const SUB = {
   product: (fd, f) => {
     const title = String(fd.get('title')).trim(); if (!title) { toast('Add a title before saving'); $('#pt').focus(); return; }
     const price = +fd.get('price'); if (!(price >= 0) || fd.get('price') === '') { toast('Add a price before saving'); $('#pp').focus(); return; }
+    const cmp = +fd.get('compare') || 0; if (cmp > 0 && cmp <= price) { toast('Compare-at price should be higher than the price, or left empty', true); $('#pcmp').focus(); return; }
     const names = String(fd.get('values') || '').split(',').map(s => s.trim()).filter(Boolean);
     const variants = [...new Set(names)].map((n, i) => ({ name: n, price: fd.get('vp-' + i) === '' || fd.get('vp-' + i) == null ? 0 : +fd.get('vp-' + i), stock: Math.max(0, Math.floor(+fd.get('vs-' + i) || 0)) }));
     const data = { title, desc: String(fd.get('desc')), kind: fd.get('kind'), color: fd.get('color'), price, compare: +fd.get('compare') || 0, cost: +fd.get('cost') || 0, sku: String(fd.get('sku')).trim(), status: fd.get('status'), type: String(fd.get('type')).trim(), vendor: String(fd.get('vendor')).trim(), tags: String(fd.get('tags')).split(',').map(s => s.trim()).filter(Boolean), option: variants.length ? String(fd.get('option')).trim() || 'Option' : '', variants, img: ui.pimg || '' };
@@ -861,6 +874,7 @@ const SUB = {
     const name = String(fd.get('name')).trim(), email = String(fd.get('email')).trim();
     if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return $('#ncerr').textContent = 'Add a name and a valid email.';
     if (S.customers.some(c => c.email.toLowerCase() === email.toLowerCase())) return $('#ncerr').textContent = 'A customer with this email already exists.';
+    const phone = String(fd.get('phone') || '').trim(); if (phone && !/^\+?[\d\s()-]{7,20}$/.test(phone)) return $('#ncerr').textContent = 'Enter a phone number using digits only.';
     S.customers.push({ id: 'c' + Date.now().toString(36), name, email, phone: String(fd.get('phone')).trim(), city: String(fd.get('city')).trim() || '—', address: String(fd.get('address')).trim(), created: Date.now() });
     save(); closeOv(); render(); toast('Customer added');
   },
@@ -870,6 +884,7 @@ const SUB = {
     if (S.discounts.some(d => d.code === code)) return $('#derr').textContent = 'That code already exists.';
     if (type !== 'ship' && value <= 0) return $('#derr').textContent = 'Enter a value above zero.';
     if (type === 'percent' && value > 100) return $('#derr').textContent = 'A percentage can be at most 100.';
+    if (min < 0) return $('#derr').textContent = 'Minimum order cannot be below zero.';
     S.discounts.unshift({ code, type, value, min, active: true }); ui.dform = false; save(); render(); toast(code + ' created');
   },
   settings: fd => {
@@ -1739,6 +1754,6 @@ window.addEventListener('hashchange', () => { if (!ov.hidden) closeOv(); render(
 
 S = load();
 /* the phone app (app.html) loads this file in data-only mode and shares the same store */
-if (window.HAAT_DATA_ONLY) window.HAAT = { get S() { return S; }, reset() { S = fill(seed()); save(); }, reload() { S = load(); }, save, totals, money, fdate, sdate, tm, sod, DAY, stats, custStats, cust, prod, stockOf, takeStock, restock, nextNo, art, esc, ic, I, initials, itemsCount, alertsList, KEY, csv, fmtd };
+if (window.HAAT_DATA_ONLY) window.HAAT = { get S() { return S; }, reset() { S = fill(seed()); save(); }, reload() { S = load(); }, save, totals, money, waLink, orderMsg, fdate, sdate, tm, sod, DAY, stats, custStats, cust, prod, stockOf, takeStock, restock, nextNo, art, esc, ic, I, initials, itemsCount, alertsList, KEY, csv, fmtd };
 else render();
 }

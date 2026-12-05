@@ -6,7 +6,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = H.esc, money = H.money, DAY = H.DAY;
 const phone = $('#phone'), scr = $('#scr'), nav = $('#nav'), sheet = $('#sheet'), mtoast = $('#mtoast');
 const MI = { chev: 'M9 6l6 6-6 6', chevd: 'M6 9l6 6 6-6', chevu: 'M6 15l6-6 6 6', dots: 'M5 12h.01M12 12h.01M19 12h.01', print: 'M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z',
-  mail: 'M3 5h18v14H3zM3 6l9 7 9-7', call: 'M5 3h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2z', clip: 'M9 4h6v3H9zM7 5H5v16h14V5h-2', plusc: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 8v8M8 12h8',
+  mail: 'M3 5h18v14H3zM3 6l9 7 9-7', wa: 'M4.5 20l1.3-3.9A8.5 8.5 0 1 1 8.6 19z', call: 'M5 3h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2z', clip: 'M9 4h6v3H9zM7 5H5v16h14V5h-2', plusc: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 8v8M8 12h8',
   hash: 'M5 9h14M5 15h14M10 4L8 20M16 4l-2 16', live: 'M12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM8.5 15.5a5 5 0 0 1 0-7M15.5 8.5a5 5 0 0 1 0 7M5.6 18.4a9 9 0 0 1 0-12.8M18.4 5.6a9 9 0 0 1 0 12.8',
   inv: 'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10', disc: 'M6.5 4a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM17.5 15a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM19 5L5 19', chart: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
   inbox: 'M3 13l3-8h12l3 8v6H3zM3 13h5l1 3h6l1-3h5', web: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18', reset: 'M4 4v6h6M20 20v-6h-6M5 15a8 8 0 0 0 14 3M19 9A8 8 0 0 0 5 6',
@@ -150,7 +150,7 @@ function vOrder(no) {
   return push('', backBtn('orders'), `<button class="cb" data-a="print" aria-label="Print">${ic('print', 20)}</button><button class="cb" data-a="omore" data-id="${o.no}" aria-label="More actions">${ic('dots', 20)}</button>`,
   `<div class="dh"><h1>#${o.no} ${fulBd(o)}${payBd(o)}</h1><p>${longDate(o.date)} • ${esc(o.channel)}</p></div>
   <div class="sec"><h2>Customer<span class="sp"></span>${c ? `<button class="cb sm" data-a="ocust" data-id="${o.no}" aria-label="Customer actions">${ic('dots', 18)}</button>` : ''}</h2>${c ? `<a class="row" href="#/customer/${c.id}" style="padding-top:0"><span class="x"><span>${esc(c.name)}</span><small>${plural(H.custStats(c).n, 'order')}</small></span>${ic('chev', 18)}</a>
-    <div class="btns"><a class="ob" href="mailto:${esc(c.email)}">${ic('mail', 18)}Email</a><a class="ob" href="tel:${esc(c.phone)}">${ic('call', 18)}Phone</a></div>
+    ${contactBtns(c, H.orderMsg(o, c))}
     ${o.ship === 'pickup' ? '<div class="lbl">Delivery</div>Picked up in store' : `<div class="lbl">Shipping address</div><div class="addr"><span>${esc(c.name)}<br>${esc(c.address || '')}<br>${esc(c.city)}, India</span><button class="cb" data-a="copy" data-id="${esc(c.name + ', ' + (c.address || '') + ', ' + c.city)}" aria-label="Copy address">${ic('clip', 18)}</button></div>`}` : '<p class="m">No customer</p>'}
     ${o.note ? `<div class="note"><small>Note from customer</small>${esc(o.note)}</div>` : ''}</div>
   <div class="sec"><h2>${o.fulfill === 'fulfilled' ? `<span class="bd xl">${ic('inbox', 16)}Fulfilled (${n})</span>` : o.cancelled ? `<span class="bd xl">Cancelled</span>` : `<span class="bd xl y">${ic('inbox', 16)}Unfulfilled (${n})</span>`}<span class="sp"></span><button class="cb sm" data-a="fulmore" data-id="${o.no}" aria-label="Fulfillment actions">${ic('dots', 18)}</button></h2>
@@ -300,7 +300,7 @@ function vCustomer(id) {
   return push('', backBtn('customers'), `<button class="cb" data-a="cmore" data-id="${c.id}" aria-label="More">${ic('dots', 20)}</button>`, `<div class="dh"><h1>${esc(c.name)}</h1><p>Since ${new Date(c.created || os[os.length - 1]?.date || Date.now()).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })} • ${esc(c.city)}, India</p>
     <div class="bs" style="display:flex;gap:6px;margin-top:8px">${c.unsub ? '<span class="bd y">No marketing</span>' : '<span class="bd ok">Subscribed</span>'}${st.n >= 8 ? '<span class="bd in">Loyal customer</span>' : ''}</div></div>
   <div class="sec"><h2>Insights</h2><div class="kv"><span>Total spend</span><span>${money(st.spent)}</span></div><div class="kv"><span>Last order</span><span>${st.last ? dayLabel(st.last) : '—'}</span></div><div class="kv"><span>Total orders</span><span>${st.n}</span></div><div class="kv"><span>Average order</span><span>${st.n ? money(Math.round(st.spent / st.n)) : '—'}</span></div></div>
-  <div class="sec"><h2>Contact information</h2><div class="btns" style="margin-top:0"><a class="ob" href="mailto:${esc(c.email)}">${ic('mail', 18)}Email</a><a class="ob" href="tel:${esc(c.phone)}">${ic('call', 18)}Phone</a></div>
+  <div class="sec"><h2>Contact information</h2>${contactBtns(c, 'Hi ' + c.name.split(' ')[0] + ', ', 'margin-top:0')}
     <div class="lbl">${esc(c.email)} • ${esc(c.phone)}</div><div class="lbl" style="margin-top:10px">Default address</div><div class="addr"><span>${esc(c.name)}<br>${esc(c.address || '')}<br>${esc(c.city)}, India</span><button class="cb" data-a="copy" data-id="${esc(c.name + ', ' + (c.address || '') + ', ' + c.city)}" aria-label="Copy address">${ic('clip', 18)}</button></div></div>
   <div class="sec"><h2>Note<span class="sp"></span><button class="lnk" data-a="cnote" data-id="${c.id}">Edit</button></h2>${c.note ? esc(c.note) : '<span style="color:var(--mute)">No note yet</span>'}</div>
   <div class="sec">${(c.tags || []).length ? `<h2>Tags<span class="sp"></span><button class="lnk" data-a="ctags" data-id="${c.id}">Edit</button></h2><div class="tags">${c.tags.map(t => `<span class="bd">${esc(t)}</span>`).join('')}</div>` : `<button class="row" data-a="ctags" data-id="${c.id}" style="padding:2px 0">${ic('hash', 20)}<span class="x">Add tags</span>${ic('chev', 18)}</button>`}</div>
@@ -353,15 +353,39 @@ function vDiscounts() {
 }
 
 /* ---------- search ---------- */
+function contactBtns(c, msg, style = '') {
+  const wa = H.waLink(c.phone, msg), ph = String(c.phone || '').replace(/[^\d+]/g, '');
+  return `<div class="btns" ${style ? `style="${style}"` : ''}><a class="ob" href="mailto:${esc(c.email)}">${ic('mail', 18)}Email</a>${ph ? `<a class="ob" href="tel:${esc(ph)}">${ic('call', 18)}Call</a>` : ''}${wa ? `<a class="ob" href="${esc(wa)}" target="_blank" rel="noopener">${ic('wa', 18)}WhatsApp</a>` : ''}</div>`;
+}
+
+/* ---------- search everything ---------- */
+const RECENT = 'haat-app-recent';
+const recent = () => { try { const r = JSON.parse(localStorage.getItem(RECENT)); return Array.isArray(r) ? r.filter(x => typeof x === 'string').slice(0, 5) : []; } catch (e) { return []; } };
+function remember(q) { q = String(q || '').trim().slice(0, 60); if (q.length < 2) return; try { localStorage.setItem(RECENT, JSON.stringify([q, ...recent().filter(x => x.toLowerCase() !== q.toLowerCase())].slice(0, 5))); } catch (e) {} }
+/* highlight the first match; everything stays escaped */
+const hl = (s, q) => { s = String(s ?? ''); const i = q ? s.toLowerCase().indexOf(q) : -1; return i < 0 || s.toLowerCase().length !== s.length ? esc(s) : esc(s.slice(0, i)) + '<mark>' + esc(s.slice(i, i + q.length)) + '</mark>' + esc(s.slice(i + q.length)); };
+const PAGES = [['Orders', 'orders', 'inbox'], ['Draft orders', 'drafts', 'draft'], ['Abandoned checkouts', 'checkouts', 'cart'], ['Products', 'products', 'tag'], ['Inventory', 'inventory', 'inv'], ['Customers', 'customers', 'user'], ['Analytics', 'analytics', 'chart'], ['Live View', 'live', 'chart'], ['Discounts', 'discounts', 'disc'], ['Menu', 'menu', 'menu']];
 function searchSheet() {
-  const q = u.sq.trim().toLowerCase();
-  const os = q ? S().orders.filter(o => ('#' + o.no + ' ' + custName(o.cid)).toLowerCase().includes(q)).slice(0, 5) : [...S().orders].sort((a, b) => b.date - a.date).slice(0, 3);
-  const ps = q ? S().products.filter(p => p.title.toLowerCase().includes(q)).slice(0, 5) : [], cs = q ? S().customers.filter(c => (c.name + ' ' + c.email).toLowerCase().includes(q)).slice(0, 5) : [];
-  const res = `${os.length ? `<h3 style="margin:14px 0 2px;font-size:13px;color:var(--mute);font-weight:500">${q ? 'Orders' : 'Recent orders'}</h3>` + os.map(o => `<a class="row" href="#/order/${o.no}" data-a="close">${ic('inbox', 20)}<span class="x">#${o.no} · ${esc(custName(o.cid))}<small>${money(o.total)} • ${dayLabel(o.date)}</small></span></a>`).join('') : ''}
-    ${ps.length ? `<h3 style="margin:14px 0 2px;font-size:13px;color:var(--mute);font-weight:500">Products</h3>` + ps.map(p => `<a class="row" href="#/product/${p.id}" data-a="close">${thumb(p)}<span class="x">${esc(p.title)}<small>${H.stockOf(p)} available</small></span></a>`).join('') : ''}
-    ${cs.length ? `<h3 style="margin:14px 0 2px;font-size:13px;color:var(--mute);font-weight:500">Customers</h3>` + cs.map(c => `<a class="row" href="#/customer/${c.id}" data-a="close">${ic('user', 20)}<span class="x">${esc(c.name)}<small>${esc(c.city)}</small></span></a>`).join('') : ''}
-    ${q && !os.length && !ps.length && !cs.length ? `<div class="empty"><b>No results for “${esc(u.sq)}”</b>Search by order number, product or customer name.</div>` : ''}`;
-  return res;
+  const raw = u.sq.trim(), q = raw.toLowerCase(), digits = q.replace(/\D/g, ''), num = digits.length >= 3 && digits.length >= q.replace(/[\s#+()-]/g, '').length;
+  const hd = t => `<h3 class="sgh">${t}</h3>`;
+  if (!q) {
+    const r = recent(), os = [...S().orders].sort((a, b) => b.date - a.date).slice(0, 3);
+    return (r.length ? `<div class="sgr"><h3 class="sgh">Recent searches</h3><button class="clr" data-a="sclear">Clear</button></div><div class="rchips">${r.map((x, i) => `<button data-a="srecent" data-id="${i}">${ic('search', 14)}${esc(x)}</button>`).join('')}</div>` : '')
+      + hd('Recent orders') + os.map(o => `<a class="row" href="#/order/${o.no}" data-a="close">${ic('inbox', 20)}<span class="x">#${o.no} · ${esc(custName(o.cid))}<small>${money(o.total)} • ${dayLabel(o.date)}</small></span></a>`).join('');
+  }
+  const has = (...v) => v.some(x => String(x ?? '').toLowerCase().includes(q)), phoneHit = ph => num && String(ph || '').replace(/\D/g, '').includes(digits);
+  const pg = PAGES.filter(([l]) => l.toLowerCase().includes(q)).slice(0, 3);
+  const os = S().orders.filter(o => { const c = H.cust(o.cid); return has('#' + o.no, custName(o.cid), c?.email, o.tracking, o.code) || phoneHit(c?.phone); }).sort((a, b) => b.date - a.date).slice(0, 5);
+  const ps = S().products.filter(p => has(p.title, p.sku, p.vendor, p.type, ...(p.tags || []), ...(p.variants || []).map(v => v.name))).slice(0, 5);
+  const cs = S().customers.filter(c => has(c.name, c.email, c.city) || phoneHit(c.phone)).slice(0, 5);
+  const ds = S().discounts.filter(d => has(d.code)).slice(0, 3);
+  const sub = (p, ...v) => { const m = v.find(x => String(x ?? '').toLowerCase().includes(q)); return m ? hl(m, q) : p; };
+  const out = (pg.length ? hd('Pages') + pg.map(([l, h, i]) => `<a class="row" href="#/${h}" data-a="close">${ic(i, 20)}<span class="x">${hl(l, q)}</span>${ic('chev', 16)}</a>`).join('') : '')
+    + (os.length ? hd('Orders') + os.map(o => { const c = H.cust(o.cid); return `<a class="row" href="#/order/${o.no}" data-a="close">${ic('inbox', 20)}<span class="x"><span>${hl('#' + o.no, q)} · ${hl(custName(o.cid), q)}</span><small>${sub(money(o.total) + ' • ' + dayLabel(o.date), c?.email, o.tracking, o.code)}</small></span></a>`; }).join('') : '')
+    + (ps.length ? hd('Products') + ps.map(p => `<a class="row" href="#/product/${p.id}" data-a="close">${thumb(p)}<span class="x"><span>${hl(p.title, q)}</span><small>${sub(H.stockOf(p) + ' available', p.sku, p.vendor, p.type, ...(p.tags || []), ...(p.variants || []).map(v => v.name))}</small></span></a>`).join('') : '')
+    + (cs.length ? hd('Customers') + cs.map(c => `<a class="row" href="#/customer/${c.id}" data-a="close">${ic('user', 20)}<span class="x"><span>${hl(c.name, q)}</span><small>${phoneHit(c.phone) ? esc(c.phone) : sub(esc(c.city), c.email, c.city)}</small></span></a>`).join('') : '')
+    + (ds.length ? hd('Discounts') + ds.map(d => `<a class="row" href="#/discounts" data-a="sdisc" data-id="${esc(d.code)}">${ic('disc', 20)}<span class="x"><span>${hl(d.code, q)}</span><small>${discTxt(d)}</small></span></a>`).join('') : '');
+  return out || `<div class="empty"><b>No results for “${esc(raw)}”</b>Try an order number, product, SKU, customer name, phone or discount code.</div>`;
 }
 
 /* ---------- sheets ---------- */
@@ -407,18 +431,25 @@ const A = {
   readall: () => { markRead(H.alertsList().map(a => a[1])); A.alerts(); draw(); toast('All alerts marked as read'); },
   aread: i => { const a = H.alertsList()[+i]; if (!a) return; markRead([a[1]]); closeSheet(); const h = a[2]; go(h.startsWith('edit-') ? 'product/' + h.slice(5) : h === 'admin-checkouts' ? 'checkouts' : (u.ordTab = 'unpaid', 'orders')); draw(); },
   acct: () => openSheet(`<div class="pb2"><div class="row" style="cursor:default"><span class="av">${esc(H.initials(S().store.name))}</span><span class="x"><b>${esc(S().store.name)}</b><small>${esc((S().store.name || 'store').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''))}.haat.store</small></span>${ic('check', 18)}</div><div class="acts"><a href="index.html#admin" target="_blank" rel="noopener">${ic('desk', 20)}Open web admin</a><a href="index.html#settings-general" target="_blank" rel="noopener">${ic('gear', 20)}Store settings</a><a href="index.html#shop" target="_blank" rel="noopener">${ic('store', 20)}View your store</a></div></div>`),
-  search: () => { u.sq = ''; openSheet(`<div class="ph" style="grid-template-columns:minmax(0,1fr) auto;gap:8px"><label class="srch">${ic('search', 18)}<input data-in="sq" placeholder="Search orders, products, customers" aria-label="Search everything" autofocus></label><button class="pb" data-a="close">Cancel</button></div><div class="pb2" id="sres">${searchSheet()}</div>`, true); },
+  srecent: i => { const q = recent()[+i]; if (q == null) return; u.sq = q; const n = $('[data-in="sq"]'); if (n) { n.value = q; n.focus(); } $('#sres').innerHTML = searchSheet(); },
+  sclear: () => { try { localStorage.removeItem(RECENT); } catch (e) {} $('#sres').innerHTML = searchSheet(); const n = $('[data-in="sq"]'); if (n) n.focus(); },
+  sdisc: code => { remember(u.sq); closeSheet(); if (cur().r !== 'discounts') go('discounts'); setTimeout(() => A.disc(code), 80); },
+  search: () => { u.sq = ''; openSheet(`<div class="ph" style="grid-template-columns:minmax(0,1fr) auto;gap:8px"><label class="srch">${ic('search', 18)}<input data-in="sq" type="search" enterkeyhint="search" placeholder="Search orders, products, customers" aria-label="Search everything" autocomplete="off" autofocus></label><button class="pb" data-a="close">Cancel</button></div><div class="pb2" id="sres">${searchSheet()}</div>`, true); },
   create: () => openSheet(`<div class="pb2"><div class="acts"><h3>Create</h3><button data-a="neworder">${ic('inbox', 20)}Order</button><button data-a="newprod">${ic('tag', 20)}Product</button><button data-a="newcust">${ic('user', 20)}Customer</button><button data-a="newdisc">${ic('disc', 20)}Discount code</button><a href="index.html#pos" target="_blank" rel="noopener">${ic('regi', 20)}Sale in person (register)</a></div></div>`),
   neworder: () => { closeSheet(); u.no = null; go('neworder'); },
   newprod: () => { closeSheet(); u.pd = null; go('product/new'); },
   newcust: () => formSheet('Add customer', fld('name', 'Full name', '', 'required autocomplete="name"') + fld('email', 'Email', '', 'type="email" required autocomplete="email"') + fld('phone', 'Phone', '', 'inputmode="tel" autocomplete="tel"') + fld('city', 'City', '', 'required') + fld('address', 'Address', '', 'autocomplete="street-address"'), fd => {
     const id = 'c' + Date.now().toString(36), c = { id, name: fd.name.trim(), email: fd.email.trim(), phone: fd.phone.trim(), city: fd.city.trim(), address: fd.address.trim(), created: Date.now() };
     if (!c.name || !c.email || !c.city) return 'Fill in name, email and city';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email)) return 'Enter a valid email';
+    if (S().customers.some(x => x.email.toLowerCase() === c.email.toLowerCase())) return 'A customer with this email already exists';
+    if (c.phone && !/^\+?[\d\s()-]{7,20}$/.test(c.phone)) return 'Enter a phone number using digits only';
     S().customers.push(c); save('Customer added'); go('customer/' + id); }, 'Add'),
   newdisc: () => formSheet('Create discount', fld('code', 'Discount code', '', 'required autocapitalize="characters" autocomplete="off"') + `<label class="fld sel"><span>Type</span><select name="type"><option value="percent">Percentage off</option><option value="fixed">Fixed amount off</option><option value="ship">Free shipping</option></select></label>` + `<div class="two">${fld('value', 'Value', '', 'inputmode="decimal"')}${fld('min', 'Minimum purchase', '', 'inputmode="decimal"')}</div>`, fd => {
     const code = fd.code.trim().toUpperCase().replace(/\s+/g, ''); if (!/^[A-Z0-9_-]{3,20}$/.test(code)) return 'Use 3 to 20 letters or numbers'; if (S().discounts.some(d => d.code === code)) return 'That code already exists';
     const value = +fd.value || 0; if (fd.type !== 'ship' && value <= 0) return 'Enter a value above zero'; if (fd.type === 'percent' && value > 100) return 'A percentage can be at most 100';
-    S().discounts.push({ code, type: fd.type, value, min: +fd.min || 0, active: true }); save('Discount created'); go('discounts'); }, 'Create'),
+    const min = +fd.min || 0; if (min < 0) return 'Minimum purchase cannot be below zero';
+    S().discounts.push({ code, type: fd.type, value, min, active: true }); save('Discount created'); go('discounts'); }, 'Create'),
   disc: code => { const d = S().discounts.find(x => x.code === code); openSheet(sheetHead(esc(d.code)) + `<div class="pb2"><p style="margin:4px 0 12px;color:var(--mute)">${discTxt(d)}</p><div class="tgrow"><span>Active</span><label class="tog"><input type="checkbox" data-dact="${esc(d.code)}" ${d.active ? 'checked' : ''} aria-label="Active"><i></i></label></div><button class="big wh" data-a="copy" data-id="${esc(d.code)}">${ic('copy', 18)}Copy code</button></div>`); },
   copy: t => copy(t, 'Copied'),
   risk: no => { const o = S().orders.find(x => x.no === +no), c = H.cust(o.cid), st = c ? H.custStats(c) : { n: 0 }, avg = S().orders.reduce((a, x) => a + x.total, 0) / Math.max(1, S().orders.length);
@@ -512,8 +543,9 @@ const A = {
   pdesc: () => { readForm(); openSheet(sheetHead('Description', '<button class="pb dk" data-a="pdescok">Done</button>') + `<div class="pb2"><textarea id="descEd" class="desced" placeholder="Describe the product: what it is made of, sizes, how to care for it" aria-label="Description" autofocus>${esc(u.pd.p.desc || '')}</textarea><p class="hint" style="padding:6px 0 0"><span id="descN">${(u.pd.p.desc || '').length}</span> characters</p></div>`, true); },
   pdescok: () => { const t = $('#descEd'); if (t) u.pd.p.desc = t.value.trim(); closeSheet(); draw(); },
   pcols: () => openSheet(sheetHead('Collections', '<button class="pb dk" data-a="close">Done</button>') + `<div class="pb2">${S().collections.map(c => `<label class="ck" style="grid-template-columns:auto minmax(0,1fr)"><input type="checkbox" data-col="${c.id}" ${u.pd.cols.includes(c.id) ? 'checked' : ''}><span><b>${esc(c.title)}</b><small>${plural(c.pids.length, 'product')}</small></span></label>`).join('')}</div>`),
-  psave: () => { const d = u.pd, p = d.p; readForm(); if (!p.title.trim()) return toast('Give the product a title');
-    if (!(p.price > 0)) return toast('Enter a price above zero');
+  psave: () => { const d = u.pd, p = d.p; readForm(); if (!p.title.trim()) return toast('Give the product a title', true);
+    if (!(p.price > 0)) return toast('Enter a price above zero', true);
+    if (p.compare > 0 && p.compare <= p.price) return toast('Compare-at price should be higher than the price, or left empty', true);
     let tgt = H.prod(p.id); if (!tgt) { p.id = 'p' + Date.now().toString(36); p.sku = p.sku || 'KC-' + (100 + S().products.length + 1); S().products.push(p); tgt = p; } else Object.assign(tgt, p);
     tgt.stock = H.stockOf(tgt); S().collections.forEach(c => { const has = c.pids.includes(tgt.id), want = d.cols.includes(c.id); if (want && !has) c.pids.push(tgt.id); if (!want && has) c.pids = c.pids.filter(x => x !== tgt.id); });
     u.pd = null; save('Changes saved'); go('product/' + tgt.id, true); }
@@ -548,7 +580,7 @@ function draw() {
 phone.addEventListener('click', e => {
   const na = e.target.closest('#nav a'); if (na && na.getAttribute('href') === location.hash) { e.preventDefault(); scr.scrollTo({ top: 0, behavior: 'smooth' }); return; }
   const t = e.target.closest('[data-a]'); if (!t || t.tagName === 'INPUT') return;
-  if (t.tagName === 'A' && t.dataset.a === 'close') { closeSheet(); return; }
+  if (t.tagName === 'A' && t.dataset.a === 'close') { if (t.closest('#sres')) remember(u.sq); closeSheet(); return; }
   if (t.tagName === 'A' && t.dataset.a === 'tab') { u.ordTab = t.dataset.id; return; }
   if (t.tagName === 'A' && t.dataset.a === 'chkmail') { const c = S().checkouts.find(x => x.id === t.dataset.id); c.emailed = Date.now(); save('Recovery email ready to send'); draw(); return; }
   e.preventDefault(); const f = A[t.dataset.a]; if (f) f(t.dataset.id);
@@ -588,7 +620,7 @@ phone.addEventListener('change', e => {
   if (t.dataset.inv) { const [pid, k] = t.dataset.inv.split('|'), p = H.prod(pid), v = Math.max(0, Math.round(+t.value || 0)); if (+k >= 0) p.variants[+k].stock = v; else p.stock = v; p.stock = H.stockOf(p); save('Changes saved'); }
   if (t.dataset.pf) readForm();
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (sheet.classList.contains('on')) closeSheet(); else if (u.drop) { u.drop = false; draw(); } } });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset && e.target.dataset.in === 'sq') { e.preventDefault(); const a = $('#sres a.row'); if (a) a.click(); return; } if (e.key === 'Escape') { if (sheet.classList.contains('on')) closeSheet(); else if (u.drop) { u.drop = false; draw(); } } });
 window.addEventListener('hashchange', () => { closeSheet(); draw(); });
 /* Android back button: close what is open first; the app shell then goes back a screen */
 window.onBack = () => { if (sheet.classList.contains('on')) { closeSheet(); return true; } if (u.drop) { u.drop = false; draw(); return true; } return false; };

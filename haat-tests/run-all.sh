@@ -16,6 +16,7 @@ run "url fuzz"          node urlfuzz.js
 run "storage full (app)" node storage-full-app.js
 run "storage full (web)" node storage-full-web.js
 run "description editor" node desc.js
+run "search, WhatsApp, form checks" node round3.js "$OUT"
 [ -d ../haat-android/app/assets ] && run "apk csp" node csp.js
 echo "== button crawler (lists dead or erroring buttons; links that open the web admin are expected)"
 timeout 590 node crawl.js "$OUT" home,orders,order/1086,order/1050,fulfil/1086,refund/1050,neworder,drafts,draft/D1,checkouts,products,product/p2,product/new,inventory,menu,customers,customer/c1,analytics,live,discounts > "$OUT/crawl.log" 2>&1

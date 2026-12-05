@@ -6,7 +6,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = H.esc, money = H.money, DAY = H.DAY;
 const phone = $('#phone'), scr = $('#scr'), nav = $('#nav'), sheet = $('#sheet'), mtoast = $('#mtoast');
 const MI = { chev: 'M9 6l6 6-6 6', chevd: 'M6 9l6 6 6-6', chevu: 'M6 15l6-6 6 6', dots: 'M5 12h.01M12 12h.01M19 12h.01', print: 'M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z',
-  mail: 'M3 5h18v14H3zM3 6l9 7 9-7', wa: 'M4.5 20l1.3-3.9A8.5 8.5 0 1 1 8.6 19z', call: 'M5 3h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2z', clip: 'M9 4h6v3H9zM7 5H5v16h14V5h-2', plusc: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 8v8M8 12h8',
+  mail: 'M3 5h18v14H3zM3 6l9 7 9-7', dl: 'M12 4v11M7 10l5 5 5-5M5 20h14', ul: 'M12 16V5M7 10l5-5 5 5M5 20h14', wa: 'M4.5 20l1.3-3.9A8.5 8.5 0 1 1 8.6 19z', call: 'M5 3h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2z', clip: 'M9 4h6v3H9zM7 5H5v16h14V5h-2', plusc: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 8v8M8 12h8',
   hash: 'M5 9h14M5 15h14M10 4L8 20M16 4l-2 16', live: 'M12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM8.5 15.5a5 5 0 0 1 0-7M15.5 8.5a5 5 0 0 1 0 7M5.6 18.4a9 9 0 0 1 0-12.8M18.4 5.6a9 9 0 0 1 0 12.8',
   inv: 'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10', disc: 'M6.5 4a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM17.5 15a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM19 5L5 19', chart: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
   inbox: 'M3 13l3-8h12l3 8v6H3zM3 13h5l1 3h6l1-3h5', web: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18', reset: 'M4 4v6h6M20 20v-6h-6M5 15a8 8 0 0 0 14 3M19 9A8 8 0 0 0 5 6',
@@ -333,6 +333,7 @@ function vMenu() {
   return tabPage('menu', 'Menu', '', g('', [['user', 'Customers', 'customers', plural(S().customers.length, 'customer')], ['chart', 'Analytics', 'analytics', 'Sales, sessions and channels'], ['disc', 'Discounts', 'discounts', disc + ' active'], ['inv', 'Inventory', 'inventory'], ['draft', 'Draft orders', 'drafts'], ['cart', 'Abandoned checkouts', 'checkouts']])
     + g('Sales channels', [['store', 'Online Store', 'index.html#shop', 'Open your store', 1], ['regi', 'Point of Sale', 'index.html#pos', 'Open the register', 1]])
     + g('Store', [['gear', 'Settings', 'index.html#settings-general', '', 1], ['desk', 'Web admin', 'index.html#admin', 'Everything else, on a bigger screen', 1]])
+    + `<div class="mg"><button class="row" data-a="backup">${ic('dl', 20)}<span class="x">Back up and restore<small>${H.lastBackup() ? 'Last backup ' + dayLabel(H.lastBackup()) : 'Not backed up yet'}</small></span>${ic('chev', 16)}</button></div>`
     + `<div class="mg" style="border:0"><button class="row" data-a="reset">${ic('reset', 20)}<span class="x">Reset demo data<small>Put back the sample store and orders</small></span></button></div>`);
 }
 const liveNow = () => 2 + (Math.floor(Date.now() / 6e4) % 5);
@@ -533,6 +534,14 @@ const A = {
   cnote: id => { const c = H.cust(id); u.ffn = fd => { c.note = fd.note.trim(); save('Note saved'); draw(); }; openSheet(sheetHead('Note', '<button class="pb dk" form="sf">Save</button>') + `<div class="pb2"><form id="sf" data-f="sheet"><label class="fld"><span>Note</span><textarea name="note" autofocus>${esc(c.note || '')}</textarea></label><p style="font-size:13px;color:var(--mute);margin:0">Only staff can see this note.</p></form></div>`); },
   cmore: id => { const c = H.cust(id); openSheet(`<div class="pb2"><div class="acts"><h3>${esc(c.name)}</h3><button data-a="custorder" data-id="${c.id}">${ic('inbox', 20)}Create order</button><button data-a="cedit" data-id="${c.id}">${ic('user', 20)}Edit contact information</button><button data-a="caddr" data-id="${c.id}">${ic('clip', 20)}Edit address</button><button data-a="copy" data-id="${esc(c.email)}">${ic('mail', 20)}Copy email</button><a href="index.html#customer-${c.id}" target="_blank" rel="noopener">${ic('eye', 20)}View on web admin</a></div></div>`); },
   custorder: id => { closeSheet(); u.no = { items: [], cid: id, code: '', ship: 'standard', later: false }; go('neworder'); },
+  backup: () => openSheet(sheetHead('Back up and restore') + `<div class="pb2"><p style="margin:2px 0 14px;color:var(--mute)">Your store is kept on this phone only. If the app is removed, everything in it goes too. Save a backup file to your phone, Drive or a chat now and then, and you can bring it all back.</p>
+    <div class="kv"><span>Last backup</span><span>${H.lastBackup() ? dayLabel(H.lastBackup()) + ' at ' + tm(H.lastBackup()) : 'Never'}</span></div>
+    <button class="big" data-a="bksave" style="margin-top:14px">${ic('dl', 18)}Save a backup</button>
+    <label class="big wh" style="margin-top:10px" tabindex="0" data-kbclick>${ic('ul', 18)}Restore from a backup<input type="file" accept="application/json,.json" data-restore hidden></label>
+    <p style="font-size:13px;color:var(--mute);margin:12px 0 0">Restoring replaces everything in the app with what is in the backup file.</p></div>`),
+  bksave: () => { const t = H.backupText(), name = H.backupName();
+    if (window.Android && window.Android.saveFile) { closeSheet(); window.Android.saveFile(name, t); return; }
+    H.downloadText(name, t); H.markBackup(); closeSheet(); toast('Backup saved'); draw(); },
   reset: () => confirmSheet('Reset demo data?', 'Puts back the sample store, orders, customers and content, here and in the web admin. This can’t be undone.', 'Reset demo data', () => { H.reset(); u.pd = null; u.no = null; toast('Demo data reset'); go('home'); }, 1),
   /* new order */
   nocancel: () => { u.no = null; go('orders'); },
@@ -628,6 +637,14 @@ phone.addEventListener('input', e => {
 });
 phone.addEventListener('change', e => {
   const t = e.target;
+  if (t.dataset.restore !== undefined && t.files && t.files[0]) { const f = t.files[0]; t.value = '';
+    if (f.size > 40 * 1024 * 1024) { toast('That file is too big to be a Haat backup', true); return; }
+    f.text().then(txt => { const r = H.readBackup(txt); if (r.err) return toast(r.err, true);
+      confirmSheet('Restore this backup?', `Everything in the app is replaced with the backup${r.saved ? ' from ' + longDate(r.saved) : ''}: ${plural(r.counts[0], 'product')}, ${plural(r.counts[1], 'order')} and ${plural(r.counts[2], 'customer')}.`, 'Restore', () => {
+        const before = H.backupText(), err = H.restoreData(r.data); if (err) return toast(err, true);
+        save.n = (save.n || 0) + 1; u.pd = null; u.rf = null;
+        try { go('home', true); draw(); toast('Backup restored'); } catch (e) { H.restoreData(H.readBackup(before).data); draw(); toast('That backup could not be opened, so nothing changed', true); }
+      }, 1); }, () => toast('Could not read that file', true)); return; }
   if (t.dataset.pimg !== undefined && t.files && t.files[0]) { const f = t.files[0]; toast('Adding photo…'); H.shrinkImage(f).then(d => { if (!u.pd) return; readForm(); u.pd.p.img = d; draw(); toast('Photo added — save to keep it'); }, e => toast(e.message, true)); t.value = ''; return; }
   if (t.dataset.stp) { setStock(t.dataset.stp, t.value); readForm(); draw(); }
   if (t.dataset.noq) { const it = newOrder().items[+t.dataset.noq]; it.qty = Math.max(1, Math.round(+t.value || 1)); draw(); }
@@ -641,8 +658,10 @@ phone.addEventListener('change', e => {
   if (t.dataset.inv) { const [pid, k] = t.dataset.inv.split('|'), p = H.prod(pid), v = Math.max(0, Math.round(+t.value || 0)); if (+k >= 0) p.variants[+k].stock = v; else p.stock = v; p.stock = H.stockOf(p); save('Changes saved'); }
   if (t.dataset.pf) readForm();
 });
-document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('addp')) { e.preventDefault(); const i = e.target.querySelector('input'); if (i) i.click(); return; } if (e.key === 'Enter' && e.target.dataset && e.target.dataset.in === 'sq') { e.preventDefault(); const a = $('#sres a.row'); if (a) a.click(); return; } if (e.key === 'Escape') { if (sheet.classList.contains('on')) closeSheet(); else if (u.drop) { u.drop = false; draw(); } } });
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && (e.target.classList.contains('addp') || e.target.hasAttribute('data-kbclick'))) { e.preventDefault(); const i = e.target.querySelector('input'); if (i) i.click(); return; } if (e.key === 'Enter' && e.target.dataset && e.target.dataset.in === 'sq') { e.preventDefault(); const a = $('#sres a.row'); if (a) a.click(); return; } if (e.key === 'Escape') { if (sheet.classList.contains('on')) closeSheet(); else if (u.drop) { u.drop = false; draw(); } } });
 window.addEventListener('hashchange', () => { closeSheet(); draw(); });
+/* the Android shell reports back after the save-file dialog */
+window.onSaved = ok => { if (ok) { H.markBackup(); toast('Backup saved'); if (cur().r === 'menu') draw(); } else toast('Backup not saved'); };
 /* Android back button: close what is open first; the app shell then goes back a screen */
 window.onBack = () => { if (sheet.classList.contains('on')) { closeSheet(); return true; } if (u.drop) { u.drop = false; draw(); return true; } return false; };
 window.addEventListener('storage', e => { if (e.key === H.KEY) { H.reload(); save.n = (save.n || 0) + 1; if (!sheet.classList.contains('on') && !['product', 'neworder'].includes(cur().r)) draw(); } });

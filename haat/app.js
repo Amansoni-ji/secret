@@ -150,6 +150,36 @@ function seed() {
   return s;
 }
 function fill(d) { if (!Array.isArray(d.segments)) d.segments = DEFAULT_SEGS(); if (!d.cfg) d.cfg = DEFAULT_CFG(); if (!Array.isArray(d.staff)) d.staff = DEFAULT_STAFF(); if (!Array.isArray(d.locs)) d.locs = DEFAULT_LOCS(); if (!Array.isArray(d.campaigns)) d.campaigns = DEFAULT_CAMPAIGNS(); if (!Array.isArray(d.autos)) d.autos = DEFAULT_AUTOS(); if (!Array.isArray(d.markets)) d.markets = DEFAULT_MARKETS(); ['collections', 'giftcards', 'posts', 'pages', 'drafts', 'checkouts', 'cart', 'orders', 'products', 'customers', 'discounts'].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; }); return d; }
+/* ---------- backup and restore: the store lives only in this browser or phone, so let people keep a copy ---------- */
+const BK_LAST = 'haat-last-backup';
+const backupName = () => 'haat-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+function backupText() { return JSON.stringify({ app: 'haat', kind: 'backup', saved: Date.now(), data: S }); }
+function lastBackup() { try { return +localStorage.getItem(BK_LAST) || 0; } catch (e) { return 0; } }
+function markBackup() { try { localStorage.setItem(BK_LAST, String(Date.now())); } catch (e) {} }
+/* Read a backup without applying it: returns { err } or { data, saved, counts } */
+function readBackup(text) {
+  const bad = { err: 'That file is not a Haat backup' }, dmg = { err: 'That backup is damaged and was not restored' };
+  let b; try { b = JSON.parse(text); } catch (e) { return bad; }
+  const d = b && b.app === 'haat' && b.kind === 'backup' ? b.data : null, obj = x => !!x && typeof x === 'object' && !Array.isArray(x);
+  if (!obj(d) || d.v !== 2 || !obj(d.store) || !obj(d.settings)) return bad;
+  for (const k of ['products', 'customers', 'orders', 'discounts']) if (!Array.isArray(d[k])) return dmg;
+  for (const k of ['collections', 'giftcards', 'posts', 'pages', 'drafts', 'checkouts', 'cart', 'segments', 'staff', 'locs', 'campaigns', 'autos', 'markets']) if (d[k] !== undefined && !Array.isArray(d[k])) return dmg;
+  const str = x => typeof x === 'string' && x.length > 0, num = x => typeof x === 'number' && isFinite(x);
+  if (!d.products.every(p => obj(p) && str(p.id) && typeof p.title === 'string' && num(p.price) && (p.variants === undefined || Array.isArray(p.variants)) && (p.tags === undefined || Array.isArray(p.tags)))) return dmg;
+  if (!d.customers.every(c => obj(c) && str(c.id) && typeof c.name === 'string' && typeof c.email === 'string')) return dmg;
+  if (!d.orders.every(o => obj(o) && num(o.no) && num(o.total) && num(o.date) && Array.isArray(o.items) && Array.isArray(o.events) && o.items.every(obj))) return dmg;
+  if (!d.discounts.every(x => obj(x) && str(x.code))) return dmg;
+  return { data: d, saved: num(b.saved) ? b.saved : 0, counts: [d.products.length, d.orders.length, d.customers.length] };
+}
+/* Replace the whole store with a checked backup. Missing parts come from the sample store; unsafe photos are dropped. */
+function restoreData(d) {
+  const keep = seedN, base = seed(); seedN = keep;
+  for (const k of Object.keys(base)) if (d[k] === undefined || d[k] === null) d[k] = base[k];
+  d.products.forEach(p => { if (p.img && !(typeof p.img === 'string' && SAFE_IMG.test(p.img))) p.img = ''; if (!Array.isArray(p.variants)) p.variants = []; if (!Array.isArray(p.tags)) p.tags = []; });
+  const prev = S; S = fill(d); if (!save()) { S = prev; return 'Not enough storage to restore this backup'; }
+  return '';
+}
+function downloadText(name, text) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }
 function load() {
   try { const r = localStorage.getItem(KEY); if (r) { const d = JSON.parse(r); if (d && d.v === 2) return fill(d); } } catch (e) { }
   return fill(seed());
@@ -862,6 +892,7 @@ const ACT = {
   dform: () => { ui.dform = !ui.dform; render(); },
   dtoggle: c => { const d = S.discounts.find(x => x.code === c); d.active = !d.active; save(); render(); toast(`${c} ${d.active ? 'activated' : 'paused'}`); },
   ddel: c => confirmBox(`Delete ${c}?`, 'Customers will no longer be able to use this code.', 'Delete', () => { S.discounts = S.discounts.filter(x => x.code !== c); save(); render(); }),
+  bkup: () => { downloadText(backupName(), backupText()); markBackup(); toast('Backup downloaded'); render(); },
   reset: () => confirmBox('Reset demo data?', 'Your products, orders, customers, theme and settings go back to the sample store.', 'Reset', () => { seedN = 20261203; S = fill(seed()); Object.assign(ui, { code: '', gift: '', ckid: '', col: '', co: null }); save(); go('admin'); toast('Demo data reset'); }),
   'te-tab': k => { ui.teTab = k; render(); },
   'te-sel': k => { ui.teSel = ui.teSel === k ? '' : k; render(); },
@@ -1458,7 +1489,7 @@ function DEFAULT_STAFF() { return [{ id: 'u1', name: 'Nisha Rao', email: 'nisha@
 function DEFAULT_LOCS() { return [{ id: 'l1', name: 'Pune studio', address: '14 Lane 5, Koregaon Park', city: 'Pune', pin: '411001', def: true }]; }
 const SETS = [['general', 'store', 'General'], ['plan', 'layers', 'Plan'], ['users', 'user', 'Users and permissions'], ['payments', 'bank', 'Payments'], ['checkout', 'cart', 'Checkout'],
   ['shipping', 'truck', 'Shipping and delivery'], ['taxes', 'pct', 'Taxes and duties'], ['locations', 'box', 'Locations'], ['markets', 'globe', 'Markets'], ['domains', 'ext', 'Domains'],
-  ['notifications', 'bell', 'Notifications'], ['policies', 'doc', 'Policies'], ['demo', 'gear', 'Demo data']];
+  ['notifications', 'bell', 'Notifications'], ['policies', 'doc', 'Policies'], ['demo', 'gear', 'Backup and data']];
 const NOTIFS = [['c', 'order', 'Order confirmation', 'Sent when a customer places an order.'], ['c', 'ship', 'Shipping confirmation', 'Sent when you mark an order as fulfilled.'], ['c', 'cancel', 'Order canceled', 'Sent when you cancel an order.'],
   ['c', 'refund', 'Refund', 'Sent when you refund an order.'], ['c', 'abandon', 'Abandoned checkout', 'Sent to customers who leave checkout without paying.'], ['c', 'gift', 'Gift card created', 'Sent when you issue a gift card.'],
   ['s', 'neworder', 'New order', 'Sent to staff when a new order comes in.'], ['s', 'lowstock', 'Low stock', 'Sent to staff when a product falls below 10 in stock.']];
@@ -1508,7 +1539,8 @@ function vSet(sec) {
       <section class="card"><h2>Connect a custom domain</h2><p class="sm mute">Saving a domain records it for the demo; no DNS changes are made.</p><div style="max-width:420px"><label for="s8">Domain</label><input id="s8" name="domain" value="${esc(st.domain)}" placeholder="shop.yourbrand.in"></div></section></form>`, saveBtn('xf')],
     notifications: () => ['Notifications', ['c', 's'].map(g => `<div class="card np"><h2 style="padding:16px 16px 4px">${g === 'c' ? 'Customer notifications' : 'Staff notifications'}</h2><p class="sm mute" style="padding:0 16px 8px;margin:0">${g === 'c' ? 'Emails sent to customers about their orders.' : `Sent to ${esc(st.email)}.`}</p>${NOTIFS.filter(n => n[0] === g).map(([, k, t, d]) => { const on = !C.notifOff.includes(k); return `<div class="nrow"><div style="flex:1"><b>${t}</b><div class="sm mute">${d}</div></div><button class="btn sm ghost" data-act="npreview" data-id="${k}">Preview</button><button class="btn sm ghost" data-act="ntoggle" data-id="${k}" aria-label="Turn ${on ? 'off' : 'on'} ${t}">${on ? '<span class="pill ok">On</span>' : '<span class="pill">Off</span>'}</button></div>`; }).join('')}</div>`).join('') + '<p class="sm mute" style="text-align:center">Emails are not really sent in this demo.</p>'],
     policies: () => ['Policies', `<form id="xf" data-form="xpol" class="setcards" novalidate>${Object.entries(POLICY).map(([k, t]) => `<section class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0"><label for="pol-${k}" style="font:inherit;margin:0">${t}</label></h2><button type="button" class="btn sm" data-act="poltpl" data-id="${k}">Create from template</button></div><textarea id="pol-${k}" name="${k}" maxlength="20000" style="min-height:120px;margin-top:10px" placeholder="Write your ${t.toLowerCase()} or create one from a template.">${esc(C.policies[k] || '')}</textarea></section>`).join('')}<p class="sm mute" style="text-align:center">Templates are a starting point, not legal advice. Review them before you publish.</p></form>`, saveBtn('xf')],
-    demo: () => ['Demo data', `<div class="card"><h2>Reset demo data</h2><p class="sm mute">Put back the sample store, orders, customers and content. This can’t be undone.</p><button type="button" class="btn red" data-act="reset">Reset demo data</button></div>`]
+    demo: () => ['Backup and data', `<div class="card"><h2>Back up your store</h2><p class="sm mute">Your store is kept in this browser only. Save a backup file now and then, so you can bring everything back on a new device or after clearing the browser. Last backup: <b>${lastBackup() ? fdate(lastBackup()) : 'never'}</b>.</p><div class="row"><button type="button" class="btn acc" data-act="bkup">Download backup</button><label class="btn" for="bkfile" style="cursor:pointer">Restore from a backup</label><input id="bkfile" type="file" accept="application/json,.json" hidden></div></div>
+    <div class="card"><h2>Reset demo data</h2><p class="sm mute">Put back the sample store, orders, customers and content. This can’t be undone.</p><button type="button" class="btn red" data-act="reset">Reset demo data</button></div>`]
   };
   const [t, body, sv] = P[sec]();
   if (sv) ui.form = 'xf';
@@ -1755,6 +1787,14 @@ document.addEventListener('change', e => {
   }
   if (t.dataset.ch === 'range') { ui.range = +t.value; render(); return; }
   if (t.dataset.ch === 'sort') { ui.sort = t.value; render(); return; }
+  if (t.id === 'bkfile' && t.files[0]) {
+    const fl = t.files[0]; t.value = ''; if (fl.size > 40 * 1024 * 1024) return toast('That file is too big to be a Haat backup', true);
+    fl.text().then(txt => { const r = readBackup(txt); if (r.err) return toast(r.err, true);
+      confirmBox('Restore this backup?', `Everything in this store is replaced with the backup${r.saved ? ' from ' + fdate(r.saved) : ''}: ${r.counts[0]} products, ${r.counts[1]} orders and ${r.counts[2]} customers. Save a backup of what you have now first if you might want it back.`, 'Restore', () => {
+        const before = backupText(), err = restoreData(r.data); if (err) return toast(err, true);
+        try { render(); toast('Backup restored'); } catch (e) { restoreData(readBackup(before).data); render(); toast('That backup could not be opened, so nothing changed', true); }
+      }); }, () => toast('Could not read that file', true)); return;
+  }
   if (t.id === 'pimg' && t.files[0]) {
     shrinkImage(t.files[0]).then(d => { ui.pimg = d; pformLive(); showSave(); }, e => { toast(e.message, true); t.value = ''; }); return;
   }
@@ -1805,6 +1845,6 @@ window.addEventListener('hashchange', () => { if (!ov.hidden) closeOv(); render(
 
 S = load();
 /* the phone app (app.html) loads this file in data-only mode and shares the same store */
-if (window.HAAT_DATA_ONLY) window.HAAT = { get S() { return S; }, reset() { S = fill(seed()); save(); }, reload() { S = load(); }, save, totals, money, shrinkImage, waLink, orderMsg, custCheck, fdate, sdate, tm, sod, DAY, stats, custStats, cust, prod, stockOf, takeStock, restock, nextNo, art, esc, ic, I, initials, itemsCount, alertsList, KEY, csv, fmtd };
+if (window.HAAT_DATA_ONLY) window.HAAT = { get S() { return S; }, reset() { S = fill(seed()); save(); }, reload() { S = load(); }, save, totals, money, shrinkImage, backupText, backupName, readBackup, restoreData, lastBackup, markBackup, downloadText, waLink, orderMsg, custCheck, fdate, sdate, tm, sod, DAY, stats, custStats, cust, prod, stockOf, takeStock, restock, nextNo, art, esc, ic, I, initials, itemsCount, alertsList, KEY, csv, fmtd };
 else render();
 }

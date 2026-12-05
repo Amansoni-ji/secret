@@ -23,6 +23,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -30,7 +31,8 @@ import java.util.Map;
    storage, fonts and secure-context features work as they do on the web. */
 public class MainActivity extends Activity {
   static final String HOST = "appassets.local", ORIGIN = "https://" + HOST + "/";
-  static final int PICK_PHOTO = 7;
+  static final int PICK_PHOTO = 7, SAVE_FILE = 8;
+  String pendingSave;
   WebView web;
   ValueCallback<Uri[]> fileCb;
 
@@ -89,14 +91,18 @@ public class MainActivity extends Activity {
       }
     });
     web.setWebChromeClient(new WebChromeClient() {
-      /* <input type="file"> does nothing in a WebView unless the app opens a picker itself. Only images are offered. */
+      /* <input type="file"> does nothing in a WebView unless the app opens a picker itself.
+         Photo inputs offer images only; anything else (a backup file) offers all files. */
       @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
         if (fileCb != null) fileCb.onReceiveValue(null);
         fileCb = cb;
         Intent i = new Intent(Intent.ACTION_GET_CONTENT);
         i.addCategory(Intent.CATEGORY_OPENABLE);
-        i.setType("image/*");
-        try { startActivityForResult(Intent.createChooser(i, "Choose a photo"), PICK_PHOTO); }
+        boolean images = true;
+        String[] acc = p != null ? p.getAcceptTypes() : null;
+        if (acc != null) for (String a : acc) if (a != null && !a.trim().isEmpty()) for (String one : a.split(",")) if (!one.trim().startsWith("image/")) images = false;
+        i.setType(images ? "image/*" : "*/*");
+        try { startActivityForResult(Intent.createChooser(i, images ? "Choose a photo" : "Choose a file"), PICK_PHOTO); }
         catch (Exception e) { fileCb = null; cb.onReceiveValue(null); Toast.makeText(MainActivity.this, "No app can pick a photo", Toast.LENGTH_SHORT).show(); }
         return true;
       }
@@ -149,6 +155,17 @@ public class MainActivity extends Activity {
       }
       return;
     }
+    if (req == SAVE_FILE) {
+      boolean ok = false;
+      Uri u = res == RESULT_OK && data != null ? data.getData() : null;
+      if (u != null && pendingSave != null) {
+        try (OutputStream os = getContentResolver().openOutputStream(u)) { if (os != null) { os.write(pendingSave.getBytes("UTF-8")); ok = true; } }
+        catch (Exception e) { ok = false; }
+      }
+      pendingSave = null;
+      web.evaluateJavascript("window.onSaved && window.onSaved(" + ok + ")", null);
+      return;
+    }
     super.onActivityResult(req, res, data);
   }
 
@@ -168,6 +185,19 @@ public class MainActivity extends Activity {
     @JavascriptInterface public void tick() {
       runOnUiThread(new Runnable() { @Override public void run() {
         web.performHapticFeedback(android.os.Build.VERSION.SDK_INT >= 30 ? 16 /* CONFIRM */ : android.view.HapticFeedbackConstants.VIRTUAL_KEY);
+      } });
+    }
+    /* Save a backup: the person picks where (phone, Drive, ...) in the system dialog; the page hears back through window.onSaved. */
+    @JavascriptInterface public void saveFile(final String name, final String text) {
+      if (name == null || text == null || text.length() > 40000000 || !name.matches("[A-Za-z0-9._-]{1,80}")) return;
+      runOnUiThread(new Runnable() { @Override public void run() {
+        pendingSave = text;
+        Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("application/json");
+        i.putExtra(Intent.EXTRA_TITLE, name);
+        try { startActivityForResult(i, SAVE_FILE); }
+        catch (Exception e) { pendingSave = null; web.evaluateJavascript("window.onSaved && window.onSaved(false)", null); }
       } });
     }
     @JavascriptInterface public void copy(String text) {

@@ -35,7 +35,7 @@ function undoable(fn) {
     H.reload(); save.n = (save.n || 0) + 1; u.pd = null; toast('Undone'); draw();
   };
 }
-function save(m) { save.n = (save.n || 0) + 1; if (!H.save()) { toast('Not saved — phone storage is full. Remove some product photos and try again.', true); return false; } if (m) toast(m); return true; }
+function save(m) { save.n = (save.n || 0) + 1; if (!H.save()) { toast('Not saved — phone storage is full. Remove some product photos and try again.', true); return false; } if (!save.warned && H.storeUse().pct >= 80) { save.warned = true; toast(H.FULL_MSG, true); } else if (m) toast(m); return true; }
 const thumb = (p, cls = '') => `<span class="th ${cls}">${H.art(p)}</span>`;
 const payBd = o => o.cancelled ? '<span class="bd">Cancelled</span>' : o.voided ? '<span class="bd">Voided</span>' : o.payment === 'paid' ? (o.refundedAmt ? '<span class="bd">Partially refunded</span>' : '<span class="bd">Paid</span>') : o.payment === 'refunded' ? '<span class="bd">Refunded</span>' : '<span class="bd or">Payment pending</span>';
 const fulBd = o => o.cancelled ? '' : o.fulfill === 'fulfilled' ? '<span class="bd">Fulfilled</span>' : '<span class="bd y">Unfulfilled</span>';
@@ -570,6 +570,7 @@ const A = {
   settheme: k => { if (!THEMES.some(x => x[0] === k)) return; try { localStorage.setItem(THEME, k); } catch (e) {} applyTheme(); closeSheet(); draw(); },
   backup: () => openSheet(sheetHead('Back up and restore') + `<div class="pb2"><p style="margin:2px 0 14px;color:var(--mute)">Your store is kept on this phone only. If the app is removed, everything in it goes too. Save a backup file to your phone, Drive or a chat now and then, and you can bring it all back.</p>
     <div class="kv"><span>Last backup</span><span>${H.lastBackup() ? dayLabel(H.lastBackup()) + ' at ' + tm(H.lastBackup()) : 'Never'}</span></div>
+    ${H.storeMeter()}
     <button class="big" data-a="bksave" style="margin-top:14px">${ic('dl', 18)}Save a backup</button>
     <label class="big wh" style="margin-top:10px" tabindex="0" data-kbclick>${ic('ul', 18)}Restore from a backup<input type="file" accept="application/json,.json" data-restore hidden></label>
     <p style="font-size:13px;color:var(--mute);margin:12px 0 0">Restoring replaces everything in the app with what is in the backup file.</p></div>`),

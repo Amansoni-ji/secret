@@ -23,6 +23,7 @@ run "backup and restore" node round6.js "$OUT"
 run "print slips, share, large text" node round7.js "$OUT"
 run "dark mode and appearance" node round8.js "$OUT"
 run "big shops: paging, search, speed" node round9.js "$OUT"
+run "website big shop, storage meter" node round10.js "$OUT"
 echo "== large text (130%) at 360px"; node large-text.js "" 360 1.3
 [ -d ../haat-android/app/assets ] && run "apk csp" node csp.js
 echo "== button crawler (lists dead or erroring buttons; links that open the web admin are expected)"

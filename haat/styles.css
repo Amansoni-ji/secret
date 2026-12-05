@@ -365,6 +365,7 @@ label.line.pick:hover{background:#f7f7f7}
 .sf .fchip.on{background:var(--i);color:var(--b);border-color:var(--i)}
 .sf .cbar{margin-bottom:22px;font-size:14px}.sf .cbar .cnt{opacity:.7}.sf .cbar .sl{margin:0;color:inherit;opacity:.7;font-size:14px}
 .sf .cbar select{width:auto;min-height:38px;font-size:14px}
+.sf .cmore{display:grid;justify-items:center;gap:12px;margin-top:32px}.sf .cmore p{margin:0;opacity:.7;font-size:14px}.sf .cmore .sbtn{min-width:200px}
 .sf .post{display:block;text-decoration:none;padding:24px 0;border-bottom:1px solid color-mix(in srgb,var(--i) 12%,transparent)}
 .sf .post h3{font-size:26px;margin:6px 0 8px;letter-spacing:-.02em}.sf .post p{margin:0;opacity:.75}
 .sf .post:hover h3{text-decoration:underline;text-underline-offset:4px}
@@ -599,7 +600,8 @@ label.line.pick:hover{background:#f7f7f7}
 @media (max-width:900px){.pos-mbar{display:flex}.pos-r{padding-bottom:72px}}
 /* round 7: narrow-screen polish */
 @media (max-width:1000px){.two,form.two{grid-template-columns:1fr!important}}
-@media (max-width:700px){#app:has(.backpill){padding-bottom:64px}.backpill{padding:8px 14px}}
+#app:has(.backpill){padding-bottom:64px}
+@media (max-width:700px){.backpill{padding:8px 14px}}
 @media (max-width:900px){.setx-body{grid-template-rows:auto minmax(0,1fr);align-content:start}.setx-main{padding:16px 12px 48px}}
 /* design pass: detail pages in a centered column, crisp card edges, tighter rows */
 .pg.nar{max-width:1064px}
@@ -610,3 +612,4 @@ td{height:40px}
 #toast.bad{background:#8e1f0b;color:#fff}
 #toast.act{pointer-events:auto;display:flex;align-items:center;gap:6px}
 #toast .undo{border:0;background:none;color:#9be0bb;font:inherit;font-weight:650;padding:2px 2px 2px 10px;margin-left:6px;border-left:1px solid #555;cursor:pointer}
+.smeter{margin:12px 0 4px;font-size:14px}.smeter .smrow{display:flex;justify-content:space-between;gap:12px;margin-bottom:6px}.smeter .smrow span:last-child{color:var(--mute)}.smbar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}.smbar span{display:block;height:100%;border-radius:99px;background:var(--okt)}.smeter.warn .smbar span{background:var(--badt)}.smeter.warn p{margin:8px 0 0;color:var(--badt);font-weight:600;font-size:13px}

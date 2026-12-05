@@ -56,7 +56,7 @@ const art = (p, cls = '') => p.img && SAFE_IMG.test(p.img)
 
 /* ---------- state ---------- */
 let S;
-const ui = { ordTab: 'all', ordQ: '', prodTab: 'all', prodQ: '', custQ: '', sel: new Set(), range: 30, metric: 'sales', step: null, draft: null, device: 'desk', teSel: 'hero', teTab: 'sections', tePage: 'home', tdirty: false, pimg: null, form: null, code: '', gift: '', ckid: '', palI: 0, dform: false, sort: 'new', col: '', variant: {}, qty: 1, last: '', dd: null, gcform: false, newgc: '', bill: 'month' };
+const ui = { ordTab: 'all', ordQ: '', prodTab: 'all', prodQ: '', custQ: '', invQ: '', invPage: 0, catN: 24, sel: new Set(), range: 30, metric: 'sales', step: null, draft: null, device: 'desk', teSel: 'hero', teTab: 'sections', tePage: 'home', tdirty: false, pimg: null, form: null, code: '', gift: '', ckid: '', palI: 0, dform: false, sort: 'new', col: '', variant: {}, qty: 1, last: '', dd: null, gcform: false, newgc: '', bill: 'month' };
 const KINDS = ['jar', 'tee', 'mug', 'bag', 'bottle', 'candle'];
 const PRESETS = { Monochrome: ['#121212', '#ffffff', '#121212'], Marigold: ['#e2700b', '#fff8ee', '#2a1a0c'], Indigo: ['#2f4ac4', '#f5f6fb', '#141833'], Rose: ['#d23c6a', '#fff4f6', '#2b1019'], Forest: ['#1f6b45', '#f4f7f2', '#13261b'], Sand: ['#1d1d1d', '#f3efe7', '#141414'] };
 const FONTS = ['Inter', 'Sora', 'Fraunces', 'DM Sans', 'Space Grotesk'];
@@ -202,7 +202,11 @@ function load() {
   return fill(seed());
 }
 /* Returns false when the browser refuses to store the data (usually storage full); the warning then stays up instead of being replaced by a success message */
-function save() { save.n = (save.n || 0) + 1; freshen(); try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { toast('Could not save — storage is full. Remove some product photos and try again.', true); return false; } }
+const QUOTA = 5242880; let SLEN = 0;
+function storeUse() { if (!SLEN) try { SLEN = (localStorage.getItem(KEY) || '').length; } catch (e) { /* storage blocked */ } return { n: SLEN, pct: Math.min(100, Math.round(SLEN / QUOTA * 100)), mb: (SLEN / 1048576).toFixed(1), of: (QUOTA / 1048576).toFixed(0) }; }
+const FULL_MSG = 'Storage is almost full. Save a backup, then remove product photos you do not need.';
+function storeMeter() { const u = storeUse(), warn = u.pct >= 80; return `<div class="smeter${warn ? ' warn' : ''}"><div class="smrow"><span>Storage used</span><span>${u.mb} MB of ${u.of} MB (${u.pct}%)</span></div><div class="smbar" role="progressbar" aria-label="Storage used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${u.pct}"><span style="width:${Math.max(2, u.pct)}%"></span></div>${warn ? `<p>${FULL_MSG}</p>` : ''}</div>`; }
+function save() { save.n = (save.n || 0) + 1; freshen(); try { const t = JSON.stringify(S); localStorage.setItem(KEY, t); SLEN = t.length; if (!window.HAAT_DATA_ONLY && !save.warned && storeUse().pct >= 80) { save.warned = true; setTimeout(() => toast(FULL_MSG, true), 1200); } return true; } catch (e) { toast('Could not save — storage is full. Remove some product photos and try again.', true); return false; } }
 
 /* ---------- helpers ---------- */
 /* WhatsApp: Indian 10-digit numbers get the 91 country code; anything that is not 11-15 digits gets no link */
@@ -756,7 +760,7 @@ function catalogBody() {
   return `<section class="sec"><h1 class="ctitle">${c ? esc(c.title) : 'Products'}</h1>${c && c.desc ? `<p class="cdesc">${esc(c.desc)}</p>` : ''}
   ${S.collections.length ? `<div class="chipsr" role="group" aria-label="Collections"><button class="fchip ${c ? '' : 'on'}" data-act="col" data-id="" aria-pressed="${!c}">All</button>${S.collections.map(x => `<button class="fchip ${c && c.id === x.id ? 'on' : ''}" data-act="col" data-id="${x.id}" aria-pressed="${!!(c && c.id === x.id)}">${esc(x.title)}</button>`).join('')}</div>` : ''}
   <div class="row cbar"><span class="cnt">${ps.length} product${ps.length === 1 ? '' : 's'}</span><div class="sp"></div><label class="sl" for="sortsel">Sort by</label><select id="sortsel" data-ch="sort"><option value="new" ${ui.sort === 'new' ? 'selected' : ''}>Date, new to old</option><option value="low" ${ui.sort === 'low' ? 'selected' : ''}>Price, low to high</option><option value="high" ${ui.sort === 'high' ? 'selected' : ''}>Price, high to low</option></select></div>
-  <div class="grid">${ps.map(pcard).join('') || '<p>No products in this collection yet.</p>'}</div></section>`;
+  <div class="grid">${ps.slice(0, ui.catN).map(pcard).join('') || '<p>No products in this collection yet.</p>'}</div>${ps.length > ui.catN ? `<div class="cmore"><p>Showing ${ui.catN} of ${ps.length} products</p><button class="sbtn o" data-act="catmore">Load more</button></div>` : ''}</section>`;
 }
 function vCatalog() { return [sf(S.theme, { body: catalogBody() }) + back()]; }
 function itemBody(p, vn, qty) {
@@ -1136,10 +1140,18 @@ function vCollection(id) {
 }
 
 /* inventory */
-function committed(pid, vn) { return S.orders.filter(o => o.fulfill === 'unfulfilled' && o.payment !== 'refunded').reduce((a, o) => a + o.items.filter(i => i.pid === pid && (i.variant || '') === (vn || '')).reduce((x, i) => x + i.qty, 0), 0); }
+function committedMap() { const m = new Map(); for (const o of S.orders) if (o.fulfill === 'unfulfilled' && o.payment !== 'refunded') for (const i of o.items) { const k = i.pid + '|' + (i.variant || ''); m.set(k, (m.get(k) || 0) + i.qty); } return m; }
+const INV_PER = 50;
+function invTable() {
+  const q = ui.invQ.trim().toLowerCase(), cmm = committedMap();
+  const all = S.products.flatMap(p => p.variants.length ? p.variants.map(v => ({ p, v })) : [{ p, v: null }]).filter(({ p, v }) => !q || [p.title, p.sku, v && v.name, p.vendor].join(' ').toLowerCase().includes(q));
+  const pages = Math.max(1, Math.ceil(all.length / INV_PER)); ui.invPage = Math.min(Math.max(0, ui.invPage), pages - 1);
+  const a = ui.invPage * INV_PER, rows = all.slice(a, a + INV_PER);
+  const pager = all.length > INV_PER ? `<div class="pager"><button class="btn sm" data-act="invpg" data-id="-1" ${ui.invPage === 0 ? 'disabled' : ''} aria-label="Previous page">${ic('back', 16)}</button><button class="btn sm" data-act="invpg" data-id="1" ${ui.invPage >= pages - 1 ? 'disabled' : ''} aria-label="Next page">${ic('fwd', 16)}</button><span class="sm mute">${a + 1}–${a + rows.length} of ${all.length}</span></div>` : '';
+  return `<div class="scroll"><table><thead><tr><th>Product</th><th>SKU</th><th class="num">Committed</th><th class="num">Available</th><th class="num">On hand</th></tr></thead><tbody>${rows.map(({ p, v }) => { const av = v ? +v.stock : +p.stock, cm = cmm.get(p.id + '|' + (v ? v.name : '')) || 0; return `<tr><td><div class="pc">${art(p, 'th')}<div><a href="#edit-${p.id}" style="color:inherit">${esc(p.title)}</a>${v ? `<div class="sm mute" style="font-weight:400">${esc(p.option || 'Option')}: ${esc(v.name)}</div>` : ''}</div></div></td><td class="mute">${esc(p.sku || '—')}${v && p.sku ? '-' + esc(v.name) : ''}</td><td class="num">${cm}</td><td class="num"><input type="number" min="0" step="1" value="${av}" data-inv="${p.id}|${v ? esc(v.name) : ''}" data-cm="${cm}" aria-label="Available, ${esc(p.title)}${v ? ' ' + esc(v.name) : ''}" style="width:96px;text-align:right"></td><td class="num">${av + cm}</td></tr>`; }).join('') || `<tr><td colspan="5"><div class="empty">No products match “${esc(ui.invQ.trim())}”.</div></td></tr>`}</tbody></table></div>${pager}`;
+}
 function vInventory() {
-  const rows = S.products.flatMap(p => p.variants.length ? p.variants.map(v => ({ p, v })) : [{ p, v: null }]);
-  return [shell('admin-inventory', subHead('box', 'Inventory', '<span class="mute sm">Edits save automatically</span>') + `<div class="card np"><div class="scroll"><table><thead><tr><th>Product</th><th>SKU</th><th class="num">Committed</th><th class="num">Available</th><th class="num">On hand</th></tr></thead><tbody>${rows.map(({ p, v }) => { const av = v ? +v.stock : +p.stock, cm = committed(p.id, v ? v.name : ''); return `<tr><td><div class="pc">${art(p, 'th')}<div><a href="#edit-${p.id}" style="color:inherit">${esc(p.title)}</a>${v ? `<div class="sm mute" style="font-weight:400">${esc(p.option || 'Option')}: ${esc(v.name)}</div>` : ''}</div></div></td><td class="mute">${esc(p.sku || '—')}${v && p.sku ? '-' + esc(v.name) : ''}</td><td class="num">${cm}</td><td class="num"><input type="number" min="0" step="1" value="${av}" data-inv="${p.id}|${v ? esc(v.name) : ''}" data-cm="${cm}" aria-label="Available, ${esc(p.title)}${v ? ' ' + esc(v.name) : ''}" style="width:96px;text-align:right"></td><td class="num">${av + cm}</td></tr>`; }).join('')}</tbody></table></div></div><p class="sm mute">Committed means units in unfulfilled orders. On hand is available plus committed.</p>`)];
+  return [shell('admin-inventory', subHead('box', 'Inventory', '<span class="mute sm">Edits save automatically</span>') + `<div class="card np"><div class="tabs"><span class="tab on">All locations</span><label class="q">${ic('search', 16)}<input data-q="inv" value="${esc(ui.invQ)}" placeholder="Search product, SKU or vendor" aria-label="Search inventory"></label></div><div id="itbl">${invTable()}</div></div><p class="sm mute">Committed means units in unfulfilled orders. On hand is available plus committed.</p>`)];
 }
 
 /* gift cards */
@@ -1199,7 +1211,8 @@ Object.assign(ACT, {
   'dd-del': id => confirmBox('Delete this draft?', 'You can undo this for a few seconds.', 'Delete', () => undoable(() => { S.drafts = S.drafts.filter(x => x.id !== id); save(); go('admin-drafts'); toast('Draft deleted'); })),
   ck: id => { const c = S.checkouts.find(x => x.id === id); if (!c) return; modal(`<div class="row"><h2>Checkout #${esc(c.id)}</h2><div class="sp"></div><button class="btn sm ghost" data-act="close" aria-label="Close">${ic('x', 16)}</button></div><p class="mute" style="margin:0;overflow-wrap:anywhere">${esc(c.name || 'No name')} · ${esc(c.email)} · ${fdate(c.date)}</p>${c.items.map(i => `<div class="line">${art(i, 'th')}<div style="flex:1"><b>${esc(i.title)}</b>${i.variant ? ' · ' + esc(i.variant) : ''} × ${i.qty}</div><b>${money(i.price * i.qty)}</b></div>`).join('')}<div class="sumrow t"><span>Total</span><span class="v">${money(c.total)}</span></div><div class="row" style="justify-content:flex-end"><button class="btn acc" data-act="ckcopy" data-id="${esc(c.id)}">${ic('copy', 16)}Copy reminder message</button></div>`); },
   ckcopy: id => { const c = S.checkouts.find(x => x.id === id); copyText(`Hi ${(c.name || '').split(' ')[0] || 'there'}, you left ${c.items.map(i => i.title).join(', ')} in your cart at ${S.store.name} (total ${money(c.total)}). Reply to this message and we'll hold it for you.`, 'Reminder message'); },
-  col: id => { ui.col = id || ''; if (location.hash === '#catalog') render(); },
+  col: id => { ui.col = id || ''; ui.catN = 24; if (location.hash === '#catalog') render(); },
+  catmore: () => { const n = ui.catN; ui.catN += 24; render(); const c = document.querySelectorAll('.sf .grid .pcard')[n]; if (c) c.focus({ preventScroll: true }); },
   delcol: id => confirmBox('Delete this collection?', 'Products stay in your store; only the grouping is removed.', 'Delete', () => { S.collections = S.collections.filter(x => x.id !== id); save(); go('admin-collections'); }),
   gcform: () => { ui.gcform = !ui.gcform; ui.newgc = ''; render(); },
   gccopy: c => copyText(c, 'Gift card code'),
@@ -1574,7 +1587,7 @@ function vSet(sec) {
       <section class="card"><h2>Connect a custom domain</h2><p class="sm mute">Saving a domain records it for the demo; no DNS changes are made.</p><div style="max-width:420px"><label for="s8">Domain</label><input id="s8" name="domain" value="${esc(st.domain)}" placeholder="shop.yourbrand.in"></div></section></form>`, saveBtn('xf')],
     notifications: () => ['Notifications', ['c', 's'].map(g => `<div class="card np"><h2 style="padding:16px 16px 4px">${g === 'c' ? 'Customer notifications' : 'Staff notifications'}</h2><p class="sm mute" style="padding:0 16px 8px;margin:0">${g === 'c' ? 'Emails sent to customers about their orders.' : `Sent to ${esc(st.email)}.`}</p>${NOTIFS.filter(n => n[0] === g).map(([, k, t, d]) => { const on = !C.notifOff.includes(k); return `<div class="nrow"><div style="flex:1"><b>${t}</b><div class="sm mute">${d}</div></div><button class="btn sm ghost" data-act="npreview" data-id="${k}">Preview</button><button class="btn sm ghost" data-act="ntoggle" data-id="${k}" aria-label="Turn ${on ? 'off' : 'on'} ${t}">${on ? '<span class="pill ok">On</span>' : '<span class="pill">Off</span>'}</button></div>`; }).join('')}</div>`).join('') + '<p class="sm mute" style="text-align:center">Emails are not really sent in this demo.</p>'],
     policies: () => ['Policies', `<form id="xf" data-form="xpol" class="setcards" novalidate>${Object.entries(POLICY).map(([k, t]) => `<section class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0"><label for="pol-${k}" style="font:inherit;margin:0">${t}</label></h2><button type="button" class="btn sm" data-act="poltpl" data-id="${k}">Create from template</button></div><textarea id="pol-${k}" name="${k}" maxlength="20000" style="min-height:120px;margin-top:10px" placeholder="Write your ${t.toLowerCase()} or create one from a template.">${esc(C.policies[k] || '')}</textarea></section>`).join('')}<p class="sm mute" style="text-align:center">Templates are a starting point, not legal advice. Review them before you publish.</p></form>`, saveBtn('xf')],
-    demo: () => ['Backup and data', `<div class="card"><h2>Back up your store</h2><p class="sm mute">Your store is kept in this browser only. Save a backup file now and then, so you can bring everything back on a new device or after clearing the browser. Last backup: <b>${lastBackup() ? fdate(lastBackup()) : 'never'}</b>.</p><div class="row"><button type="button" class="btn acc" data-act="bkup">Download backup</button><label class="btn" for="bkfile" style="cursor:pointer">Restore from a backup</label><input id="bkfile" type="file" accept="application/json,.json" hidden></div></div>
+    demo: () => ['Backup and data', `<div class="card"><h2>Back up your store</h2><p class="sm mute">Your store is kept in this browser only. Save a backup file now and then, so you can bring everything back on a new device or after clearing the browser. Last backup: <b>${lastBackup() ? fdate(lastBackup()) : 'never'}</b>.</p>${storeMeter()}<div class="row"><button type="button" class="btn acc" data-act="bkup">Download backup</button><label class="btn" for="bkfile" style="cursor:pointer">Restore from a backup</label><input id="bkfile" type="file" accept="application/json,.json" hidden></div></div>
     <div class="card"><h2>Reset demo data</h2><p class="sm mute">Put back the sample store, orders, customers and content. This can’t be undone.</p><button type="button" class="btn red" data-act="reset">Reset demo data</button></div>`]
   };
   const [t, body, sv] = P[sec]();
@@ -1690,6 +1703,7 @@ function idxRefresh(k, reopen) {
   if (reopen) { const p = $(`.pop[data-k="${reopen}"]`); if (p) p.hidden = false; }
 }
 Object.assign(ACT, {
+  invpg: v => { ui.invPage += +v; $('#itbl').innerHTML = invTable(); $('#itbl').closest('.card')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); },
   pg: v => { const [k, d] = v.split('|'); IX[k].page = Math.max(0, IX[k].page + +d); ui.sel.clear(); idxRefresh(k); $(IXBOX[k])?.closest('.card')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); },
   fclr: v => { const [k, fk] = v.split('|'); if (fk) IX[k].f[fk] = []; else IX[k].f = {}; IX[k].page = 0; ui.sel.clear(); idxRefresh(k); }
 });
@@ -1821,7 +1835,7 @@ document.addEventListener('change', e => {
     return;
   }
   if (t.dataset.ch === 'range') { ui.range = +t.value; render(); return; }
-  if (t.dataset.ch === 'sort') { ui.sort = t.value; render(); return; }
+  if (t.dataset.ch === 'sort') { ui.sort = t.value; ui.catN = 24; render(); return; }
   if (t.id === 'bkfile' && t.files[0]) {
     const fl = t.files[0]; t.value = ''; if (fl.size > 40 * 1024 * 1024) return toast('That file is too big to be a Haat backup', true);
     fl.text().then(txt => { const r = readBackup(txt); if (r.err) return toast(r.err, true);
@@ -1843,6 +1857,7 @@ document.addEventListener('input', e => {
   if (t.dataset.q === 'ord') { ui.ordQ = t.value; IX.ord.page = 0; ui.sel.clear(); $('#otbl').innerHTML = ordTable(); return; }
   if (t.dataset.q === 'prod') { ui.prodQ = t.value; IX.prod.page = 0; ui.sel.clear(); $('#ptbl').innerHTML = prodTable(); return; }
   if (posInput(t)) return;
+  if (t.dataset.q === 'inv') { ui.invQ = t.value; ui.invPage = 0; $('#itbl').innerHTML = invTable(); return; }
   if (t.dataset.q === 'cust') { ui.custQ = t.value; IX.cust.page = 0; $('#ctbl').innerHTML = custTable(); return; }
   if (t.closest('#mform')) { campLive(); return; }
   if (t.closest('#kform')) { mkLive(); return; }
@@ -1880,6 +1895,6 @@ window.addEventListener('hashchange', () => { if (!ov.hidden) closeOv(); render(
 
 S = load();
 /* the phone app (app.html) loads this file in data-only mode and shares the same store */
-if (window.HAAT_DATA_ONLY) window.HAAT = { get S() { return S; }, reset() { S = fill(seed()); save(); }, reload() { S = load(); }, save, totals, money, freshen, shrinkImage, slipHtml, orderText, printPage, backupText, backupName, readBackup, restoreData, lastBackup, markBackup, downloadText, waLink, orderMsg, custCheck, fdate, sdate, tm, sod, DAY, stats, custStats, cust, prod, stockOf, takeStock, restock, nextNo, art, esc, ic, I, initials, itemsCount, alertsList, KEY, csv, fmtd };
+if (window.HAAT_DATA_ONLY) window.HAAT = { get S() { return S; }, reset() { S = fill(seed()); save(); }, reload() { S = load(); }, save, totals, money, freshen, storeUse, storeMeter, FULL_MSG, shrinkImage, slipHtml, orderText, printPage, backupText, backupName, readBackup, restoreData, lastBackup, markBackup, downloadText, waLink, orderMsg, custCheck, fdate, sdate, tm, sod, DAY, stats, custStats, cust, prod, stockOf, takeStock, restock, nextNo, art, esc, ic, I, initials, itemsCount, alertsList, KEY, csv, fmtd };
 else render();
 }

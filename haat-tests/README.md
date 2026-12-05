@@ -16,6 +16,7 @@ They use Playwright with the preinstalled Chromium and expect the site on `http:
 | fuzz.js / fuzzctl.js | Puts script payloads in every stored text field and opens every page; must report 0 hits. fuzzctl proves the detector works |
 | urlfuzz.js | Payloads in URL ids on web and app |
 | storage-full-app.js / -web.js | Fill storage; the app and website must say the change was not saved |
+| round4.js | Edit customer contact and address, order notes (app and website), Undo after delete, archive, cancel and mark-as-paid in the app |
 | round3.js | App search (SKU, phone, tracking, codes, pages, recent searches, Enter), WhatsApp links on app and website, stricter add-customer, discount and product checks |
 | desc.js | Product description editor saves |
 | perf.js | Screen draw times with the CPU slowed 4x (not pass/fail; watch for jumps) |

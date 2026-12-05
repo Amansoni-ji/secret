@@ -5,7 +5,7 @@ const routes = (process.argv[3] || 'home,orders,order/1086,order/1050,fulfil/108
   const b = await chromium.launch(), res = [], errs = [];
   for (const r of routes) {
     const ctx = await b.newContext({ ...devices['iPhone 13'] }), p = await ctx.newPage(); let pe = [];
-    p.on('pageerror', e => pe.push(e.message)); await ctx.route(/index\.html/, x => x.fulfill({ body: 'ext' }));
+    p.on('pageerror', e => pe.push(e.message)); await ctx.route(/index\.html/, x => x.fulfill({ body: 'ext' })); await ctx.route(u => u.hostname === 'wa.me', x => x.fulfill({ body: 'wa' }));
     await p.goto(B + '#/' + r); await p.waitForTimeout(300);
     const n = await p.evaluate(() => document.querySelectorAll('#phone [data-a], #phone a[href]').length);
     for (let i = 0; i < n; i++) {

@@ -347,3 +347,5 @@ button.alrt:not(.un) b{font-weight:500;color:#4a4a4a}
 input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none}
 .btns .ob{min-width:0;padding:11px 6px;gap:6px}
 .btns .ob svg{flex:none}
+#mtoast.act{pointer-events:auto}
+#mtoast .undo{border:0;background:none;color:#9be0bb;font:inherit;font-weight:650;padding:4px 2px 4px 10px;margin-left:2px;cursor:pointer;border-left:1px solid #555}

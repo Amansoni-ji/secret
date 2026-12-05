@@ -169,6 +169,14 @@ function orderMsg(o, c) {
   if (o.fulfill === 'fulfilled') return `${hi}your order #${o.no} from ${st} is on its way${o.carrier ? ' with ' + o.carrier : ''}.${o.trackUrl ? ' Track it here: ' + o.trackUrl : o.tracking ? ' Tracking number: ' + o.tracking : ''}`;
   return `${hi}thank you for your order #${o.no} of ${money(o.total)} from ${st}. We will message you when it ships.`;
 }
+/* one set of rules for adding or editing a customer, used by the website and the app */
+function custCheck(c, selfId) {
+  if (!c.name) return 'Add a name';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email)) return 'Enter a valid email';
+  if (S.customers.some(x => x.id !== selfId && String(x.email).toLowerCase() === c.email.toLowerCase())) return 'A customer with this email already exists';
+  if (c.phone && !/^\+?[\d\s()-]{7,20}$/.test(c.phone)) return 'Enter a phone number using digits only';
+  return '';
+}
 const contactHtml = (c, msg) => { const t = telNum(c.phone), w = waLink(c.phone, msg); return `<a class="lnk" href="mailto:${esc(c.email)}">${esc(c.email)}</a>${t ? `<br><a class="lnk" href="tel:${esc(t)}">${esc(c.phone)}</a>` : ''}${w ? `<br><a class="btn sm" style="margin-top:8px" href="${esc(w)}" target="_blank" rel="noopener">Message on WhatsApp</a>` : ''}`; };
 function money(n) { const v = Math.round(n * 100) / 100, f = v % 1 ? 2 : 0; return ((S && S.settings.cur) || '₹') + v.toLocaleString('en-IN', { minimumFractionDigits: f, maximumFractionDigits: f }); }
 /* Date formatters are built once and reused: building one per call made long lists slow on phones */
@@ -425,7 +433,7 @@ function vOrder(no) {
   <div><div class="card"><h2>Customer</h2>${c ? `<a href="#customer-${c.id}" style="font-weight:600">${esc(c.name)}</a><p class="sm mute" style="margin:4px 0 12px">${cOrders} order${cOrders > 1 ? 's' : ''}</p>
   <h2 style="font-size:14px;margin-bottom:4px">Contact</h2><p class="sm" style="margin:0 0 12px;overflow-wrap:anywhere">${contactHtml(c, orderMsg(o, c))}</p>
   <h2 style="font-size:14px;margin-bottom:4px">Shipping address</h2><p class="sm" style="margin:0">${esc(c.name)}<br>${esc(c.address)}<br>${esc(c.city)}${c.pin ? ' ' + esc(c.pin) : ''}, India</p>` : '<p class="mute">Guest checkout</p>'}</div>
-  <div class="card"><h2>Notes</h2><p class="sm mute" style="margin:0">${o.note ? esc(o.note) : 'No notes from the customer.'}</p></div>
+  <div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Notes</h2><button class="btn sm" data-act="onote" data-id="${o.no}">Edit</button></div><p class="sm ${o.note ? '' : 'mute'}" style="margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere">${o.note ? esc(o.note) : 'No notes from the customer.'}</p></div>
   ${convCard(o)}${tagsCard('otags', o.no, o.tags)}${riskCard(o)}</div></div>`)];
 }
 
@@ -506,7 +514,7 @@ function vCustomer(id) {
   <div class="card np"><div class="scroll"><table><thead><tr><th>Order</th><th>Date</th><th class="num">Total</th><th>Payment</th><th>Fulfillment</th></tr></thead><tbody>${os.length ? os.map(o => `<tr class="lk" data-act="go" data-id="order-${o.no}"><td><b>#${o.no}</b></td><td>${fdate(o.date)}</td><td class="num">${money(o.total)}</td><td>${payPill(o)}</td><td>${fulPill(o)}</td></tr>`).join('') : '<tr><td colspan="5"><div class="empty">No orders yet.</div></td></tr>'}</tbody></table></div></div>
   <div class="card"><h2>Timeline</h2><form class="row" data-form="ccomment" data-id="${c.id}"><input name="m" placeholder="Leave a comment about this customer" style="flex:1;min-width:180px" maxlength="300" aria-label="Comment"><button class="btn">Post</button></form>
   <div class="tl" style="margin-top:16px">${custEvents(c).map(e => `<div>${e.h ? `<a href="#${e.h}" class="lnk">${esc(e.m)}</a>` : esc(e.m)}<small>${fdate(e.t)}</small></div>`).join('')}</div></div></div>
-  <div><div class="card"><h2>Contact</h2><p style="margin:0;overflow-wrap:anywhere">${contactHtml(c, 'Hi ' + c.name.split(' ')[0] + ', ')}</p><h2 style="margin-top:14px">Address</h2><p style="margin:0">${esc(c.address)}<br>${esc(c.city)}${c.pin ? ' ' + esc(c.pin) : ''}, India</p>
+  <div><div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Contact</h2><button class="btn sm" data-act="cedit" data-id="${c.id}">Edit</button></div><p style="margin:8px 0 0;overflow-wrap:anywhere">${contactHtml(c, 'Hi ' + c.name.split(' ')[0] + ', ')}</p><h2 style="margin-top:14px">Address</h2><p style="margin:0">${esc(c.address)}<br>${esc(c.city)}${c.pin ? ' ' + esc(c.pin) : ''}, India</p>
   <h2 style="margin-top:14px">Marketing</h2><label class="tg"><input type="checkbox" data-csub="${c.id}" ${c.unsub ? '' : 'checked'}>Subscribed to email</label></div>
   ${tagsCard('ctags', c.id, c.tags)}
   <form class="card" data-form="cnote" data-id="${c.id}"><h2>Notes</h2><textarea name="note" maxlength="1000" placeholder="Add a note about this customer" aria-label="Customer note" style="min-height:80px">${esc(c.note || '')}</textarea><div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn sm">Save note</button></div></form></div></div>`)];
@@ -816,6 +824,8 @@ const ACT = {
   delprod: id => confirmBox('Delete this product?', 'Past orders keep their line items. This cannot be undone.', 'Delete', () => { S.products = S.products.filter(p => p.id !== id); S.cart = S.cart.filter(l => l.pid !== id); S.collections.forEach(c => c.pids = c.pids.filter(x => x !== id)); save(); go('admin-products'); toast('Product deleted'); }),
   discard: () => { render(); },
   savebar: () => { const f = ui.form && document.getElementById(ui.form); if (f) f.requestSubmit(); },
+  cedit: id => { const c = cust(id); if (!c) return; modal(`<h2>Edit customer</h2><form data-form="cedit" data-id="${c.id}" style="display:grid;gap:12px" novalidate><div class="grid2"><div><label for="ce1">Full name</label><input id="ce1" name="name" value="${esc(c.name)}" maxlength="80" required></div><div><label for="ce2">Email</label><input id="ce2" name="email" type="email" value="${esc(c.email)}" maxlength="120" required></div><div><label for="ce3">Phone</label><input id="ce3" name="phone" inputmode="tel" value="${esc(c.phone || '')}" maxlength="20"></div><div><label for="ce4">City</label><input id="ce4" name="city" value="${esc(c.city || '')}" maxlength="60"></div></div><div><label for="ce5">Address</label><input id="ce5" name="address" value="${esc(c.address || '')}" maxlength="160"></div><p class="err" id="ceerr" role="alert"></p><div class="row" style="justify-content:flex-end"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn acc">Save</button></div></form>`); },
+  onote: no => { const o = S.orders.find(x => x.no === +no); if (!o) return; modal(`<h2>Order notes</h2><form data-form="onote" data-id="${o.no}" style="display:grid;gap:12px"><div><label for="on1">Notes</label><textarea id="on1" name="note" maxlength="500" style="min-height:100px">${esc(o.note || '')}</textarea></div><div class="row" style="justify-content:flex-end"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn acc">Save</button></div></form>`); },
   'new-cust': () => modal(`<h2>Add customer</h2><form data-form="cust" style="display:grid;gap:12px" novalidate><div class="grid2"><div><label for="nc1">Full name</label><input id="nc1" name="name" required></div><div><label for="nc2">Email</label><input id="nc2" name="email" type="email" required></div><div><label for="nc3">Phone</label><input id="nc3" name="phone" inputmode="numeric"></div><div><label for="nc4">City</label><input id="nc4" name="city"></div></div><div><label for="nc5">Address</label><input id="nc5" name="address"></div><p class="err" id="ncerr"></p><div class="row" style="justify-content:flex-end"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn acc">Save customer</button></div></form>`),
   dform: () => { ui.dform = !ui.dform; render(); },
   dtoggle: c => { const d = S.discounts.find(x => x.code === c); d.active = !d.active; save(); render(); toast(`${c} ${d.active ? 'activated' : 'paused'}`); },
@@ -870,11 +880,21 @@ const SUB = {
     const cols = fd.getAll('cols'); S.collections.forEach(c => { const has = c.pids.includes(id), want = cols.includes(c.id); if (want && !has) c.pids.push(id); if (!want && has) c.pids = c.pids.filter(x => x !== id); });
     S.flags.product = true; save(); toast('Product saved'); go('edit-' + id);
   },
+  cedit: (fd, f) => {
+    const c = cust(f.dataset.id); if (!c) return closeOv();
+    const n = { name: String(fd.get('name')).trim(), email: String(fd.get('email')).trim(), phone: String(fd.get('phone')).trim(), city: String(fd.get('city')).trim(), address: String(fd.get('address')).trim() };
+    const err = custCheck(n, c.id); if (err) return $('#ceerr').textContent = err + '.';
+    Object.assign(c, n, { city: n.city || '—' }); c.events = [...(c.events || []), { t: Date.now(), m: 'Contact information updated' }];
+    save(); closeOv(); render(); toast('Customer updated');
+  },
+  onote: (fd, f) => {
+    const o = S.orders.find(x => x.no === +f.dataset.id); if (!o) return closeOv();
+    o.note = String(fd.get('note')).trim().slice(0, 500); o.events.push({ t: Date.now(), m: o.note ? 'Order note updated' : 'Order note removed' });
+    save(); closeOv(); render(); toast('Notes saved');
+  },
   cust: fd => {
     const name = String(fd.get('name')).trim(), email = String(fd.get('email')).trim();
-    if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return $('#ncerr').textContent = 'Add a name and a valid email.';
-    if (S.customers.some(c => c.email.toLowerCase() === email.toLowerCase())) return $('#ncerr').textContent = 'A customer with this email already exists.';
-    const phone = String(fd.get('phone') || '').trim(); if (phone && !/^\+?[\d\s()-]{7,20}$/.test(phone)) return $('#ncerr').textContent = 'Enter a phone number using digits only.';
+    const err = custCheck({ name, email, phone: String(fd.get('phone') || '').trim() }); if (err) return $('#ncerr').textContent = err + '.';
     S.customers.push({ id: 'c' + Date.now().toString(36), name, email, phone: String(fd.get('phone')).trim(), city: String(fd.get('city')).trim() || '—', address: String(fd.get('address')).trim(), created: Date.now() });
     save(); closeOv(); render(); toast('Customer added');
   },
@@ -1754,6 +1774,6 @@ window.addEventListener('hashchange', () => { if (!ov.hidden) closeOv(); render(
 
 S = load();
 /* the phone app (app.html) loads this file in data-only mode and shares the same store */
-if (window.HAAT_DATA_ONLY) window.HAAT = { get S() { return S; }, reset() { S = fill(seed()); save(); }, reload() { S = load(); }, save, totals, money, waLink, orderMsg, fdate, sdate, tm, sod, DAY, stats, custStats, cust, prod, stockOf, takeStock, restock, nextNo, art, esc, ic, I, initials, itemsCount, alertsList, KEY, csv, fmtd };
+if (window.HAAT_DATA_ONLY) window.HAAT = { get S() { return S; }, reset() { S = fill(seed()); save(); }, reload() { S = load(); }, save, totals, money, waLink, orderMsg, custCheck, fdate, sdate, tm, sod, DAY, stats, custStats, cust, prod, stockOf, takeStock, restock, nextNo, art, esc, ic, I, initials, itemsCount, alertsList, KEY, csv, fmtd };
 else render();
 }

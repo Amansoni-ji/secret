@@ -4,7 +4,7 @@
    COLOUR: black #000 chrome, white sheets, grey #f1f1f1 bands, status colours from the web admin
    TYPE: Inter, 26px bold titles, 15px body, 13px meta
    LAYOUT: laptop = note left, 390x844 phone right; phone = full screen, safe-area aware */
-:root{color-scheme:light;--bk:#000;--ink:#1a1a1a;--mute:#616161;--faint:#8a8a8a;--line:#ebebeb;--band:#f1f1f1;--soft:#f3f3f3;--link:#005bd3;
+:root{color-scheme:light;--surf:#fff;--bk:#000;--ink:#1a1a1a;--mute:#616161;--faint:#8a8a8a;--line:#ebebeb;--band:#f1f1f1;--soft:#f3f3f3;--link:#005bd3;
   --ok:#cdfee1;--okt:#0c5132;--warn:#ffeb78;--warnt:#4f4700;--ora:#ffd6a4;--orat:#5e4200;--bad:#fedad9;--badt:#8e1f0b;--info:#e0f0ff;--infot:#00527c;
   --ui:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -355,3 +355,54 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none}
 /* packing slip: only shown when printing */
 #pslip{display:none}
 @media print{body.printing>*:not(#pslip){display:none!important}body.printing{background:#fff!important}body.printing #pslip{display:block;padding:24px;font-family:Inter,system-ui,sans-serif}}
+
+/* ---------- dark mode: follows the phone, or Menu > Appearance ---------- */
+html[data-theme=dark]{color-scheme:dark;--surf:#1f1f1f;--ink:#e6e6e6;--mute:#a6a6a6;--faint:#8c8c8c;--line:#333;--band:#0f0f0f;--soft:#2c2c2c;--link:#6fb3ff;
+  --ok:#0f3d24;--okt:#9ff0c3;--warn:#4a3f00;--warnt:#ffe36b;--ora:#4d2f00;--orat:#ffc98a;--bad:#4d1410;--badt:#ffb3ab;--info:#0b3350;--infot:#9fd3ff}
+html[data-theme=dark] :is(#scr.wh,.sh,.drop,.li,.pr,.tb,.ob,.big.wh,.fld,.media .addm,.pan,.fopts button){background:var(--surf)}
+html[data-theme=dark] :is(.nc,.np){background:#2a2a2a;box-shadow:0 8px 24px -6px #000a,0 0 0 1px #ffffff14}
+html[data-theme=dark] .nc{color:var(--ink)}
+html[data-theme=dark] .nc.dk{background:#e6e6e6;color:#111}
+html[data-theme=dark] :is(.li .m,.li .s,.chips button,.grp,.empty .ic,.np a,.pill,.met span,.tile span,.tile .ic,.step button,.mg .row .ic:first-child,.lcard small,button.alrt:not(.un) b){color:#cfcfcf}
+html[data-theme=dark] .descrow small{color:#cfcfcf!important}
+html[data-theme=dark] .np a.on{color:#fff}
+html[data-theme=dark] :is(.cbtn .n,.np a .n){background:#e6e6e6;color:#111}
+html[data-theme=dark] .bd{background:#3a3a3a;color:#e6e6e6}
+html[data-theme=dark] .big,html[data-theme=dark] .pb.dk,html[data-theme=dark] .fopts button.on{background:#e6e6e6;color:#111}
+html[data-theme=dark] .big:active{background:#fff}
+html[data-theme=dark] .big[disabled],html[data-theme=dark] .big:disabled{background:#3a3a3a;color:#8c8c8c}
+html[data-theme=dark] .big.wh{color:var(--ink);box-shadow:inset 0 0 0 1px #444}
+html[data-theme=dark] .big.red{background:#e5484d;color:#fff}
+html[data-theme=dark] :is(.cbtn:active,.cb:active){background:#3a3a3a}
+html[data-theme=dark] :is(.li:active,.pr:active,.ob:active,.acts button:active,.acts a:active){background:#262626}
+html[data-theme=dark] :is(.ob,.fopts button){box-shadow:inset 0 0 0 1px #444}
+html[data-theme=dark] .fld:focus-within{border-color:#e6e6e6;box-shadow:0 0 0 1px #e6e6e6}
+html[data-theme=dark] .fld.sel::after{border-color:#bbb}
+html[data-theme=dark] .ttin:focus-visible{border-bottom-color:#e6e6e6}
+html[data-theme=dark] .tog i{background:#4a4a4a}
+html[data-theme=dark] .tog input:checked+i{background:#4ade80}
+html[data-theme=dark] .ck input{accent-color:#e6e6e6}
+html[data-theme=dark] :is(.tl div::after,.risk i,.pan .grab::after){background:#444}
+html[data-theme=dark] .tl div::before{background:#8c8c8c}
+html[data-theme=dark] .th{box-shadow:inset 0 0 0 1px #ffffff14}
+html[data-theme=dark] :is(.media .addm){border-color:#555}
+html[data-theme=dark] .step button[disabled]{color:#555}
+html[data-theme=dark] :is(.row>.ic:last-child,button.alrt .ic){color:#777}
+html[data-theme=dark] .rchips button{background:var(--soft);color:var(--ink)}
+html[data-theme=dark] #sres mark{background:#6b5500;color:#fff}
+html[data-theme=dark] .up{color:#5fd38d}
+html[data-theme=dark] :is(.dn,.acts .red,.big.red-t,.pr .m.zero,.ck .warn){color:#ff8f87}
+html[data-theme=dark] .pr .m.low{color:#e8b33a}
+html[data-theme=dark] :is(.chart .yl,.chart .xl){color:#a0a0a0}
+html[data-theme=dark] :focus-visible{outline-color:#6fb3ff}
+html[data-theme=dark] .sbar.dk{color:#fff}
+html[data-theme=dark] #mtoast{background:#e6e6e6;color:#111}
+html[data-theme=dark] #mtoast .undo{color:#0c5132;border-left-color:#aaa}
+html[data-theme=dark] #mtoast.err{background:#ffb3ab;color:#4d1410}
+html[data-theme=dark] #mtoast .ok.bad{background:#4d1410;color:#ffb3ab}
+html[data-theme=dark] .fchips button{background:#e6e6e6;color:#111}
+html[data-theme=dark] .media .addp{color:var(--ink)}
+html[data-theme=dark] input,html[data-theme=dark] textarea,html[data-theme=dark] select{color:var(--ink)}
+html[data-theme=dark] .ttin{background:transparent;color:var(--ink)}
+/* text-style buttons (Edit, Remove photo) wherever they sit, not only in section headings */
+button.lnk{background:none;border:0;padding:0;font:inherit;font-weight:550;color:var(--link);cursor:pointer}

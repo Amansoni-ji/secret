@@ -237,6 +237,10 @@ public class MainActivity extends Activity {
         catch (Exception e) { Toast.makeText(MainActivity.this, "No app can share this", Toast.LENGTH_SHORT).show(); }
       } });
     }
+    /* Whether the phone is in dark mode (Settings > Display), so the app can match it. */
+    @JavascriptInterface public boolean isNight() {
+      return (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+    }
     @JavascriptInterface public void copy(String text) {
       if (text == null || text.length() > 100000) return;
       ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);

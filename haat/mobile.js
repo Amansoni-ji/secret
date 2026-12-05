@@ -6,7 +6,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = H.esc, money = H.money, DAY = H.DAY;
 const phone = $('#phone'), scr = $('#scr'), nav = $('#nav'), sheet = $('#sheet'), mtoast = $('#mtoast');
 const MI = { chev: 'M9 6l6 6-6 6', chevd: 'M6 9l6 6 6-6', chevu: 'M6 15l6-6 6 6', dots: 'M5 12h.01M12 12h.01M19 12h.01', print: 'M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z',
-  mail: 'M3 5h18v14H3zM3 6l9 7 9-7', share: 'M4 13v7h16v-7M12 3v12M7 8l5-5 5 5', dl: 'M12 4v11M7 10l5 5 5-5M5 20h14', ul: 'M12 16V5M7 10l5-5 5 5M5 20h14', wa: 'M4.5 20l1.3-3.9A8.5 8.5 0 1 1 8.6 19z', call: 'M5 3h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2z', clip: 'M9 4h6v3H9zM7 5H5v16h14V5h-2', plusc: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 8v8M8 12h8',
+  mail: 'M3 5h18v14H3zM3 6l9 7 9-7', moon: 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z', sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4', share: 'M4 13v7h16v-7M12 3v12M7 8l5-5 5 5', dl: 'M12 4v11M7 10l5 5 5-5M5 20h14', ul: 'M12 16V5M7 10l5-5 5 5M5 20h14', wa: 'M4.5 20l1.3-3.9A8.5 8.5 0 1 1 8.6 19z', call: 'M5 3h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2z', clip: 'M9 4h6v3H9zM7 5H5v16h14V5h-2', plusc: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 8v8M8 12h8',
   hash: 'M5 9h14M5 15h14M10 4L8 20M16 4l-2 16', live: 'M12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM8.5 15.5a5 5 0 0 1 0-7M15.5 8.5a5 5 0 0 1 0 7M5.6 18.4a9 9 0 0 1 0-12.8M18.4 5.6a9 9 0 0 1 0 12.8',
   inv: 'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10', disc: 'M6.5 4a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM17.5 15a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM19 5L5 19', chart: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
   inbox: 'M3 13l3-8h12l3 8v6H3zM3 13h5l1 3h6l1-3h5', web: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18', reset: 'M4 4v6h6M20 20v-6h-6M5 15a8 8 0 0 0 14 3M19 9A8 8 0 0 0 5 6',
@@ -50,7 +50,7 @@ const prodBd = p => p.status === 'active' ? '<span class="bd ok">Active</span>' 
 function line(vals, prev, h = 150) {
   const all = [...vals, ...(prev || [])], mx = Math.max(1, ...all), n = vals.length, X = i => n > 1 ? i / (n - 1) * 100 : 50, Y = v => h - v / mx * (h - 6);
   const pts = a => a.map((v, i) => `${X(i).toFixed(2)},${Y(v).toFixed(1)}`).join(' ');
-  return { mx, svg: `<svg viewBox="0 0 100 ${h}" preserveAspectRatio="none" aria-hidden="true">${[0, .5, 1].map(f => `<line x1="0" x2="100" y1="${Y(mx * f)}" y2="${Y(mx * f)}" stroke="#ebebeb" vector-effect="non-scaling-stroke"/>`).join('')}
+  return { mx, svg: `<svg viewBox="0 0 100 ${h}" preserveAspectRatio="none" aria-hidden="true">${[0, .5, 1].map(f => `<line x1="0" x2="100" y1="${Y(mx * f)}" y2="${Y(mx * f)}" style="stroke:var(--line)" vector-effect="non-scaling-stroke"/>`).join('')}
     <polygon points="0,${h} ${pts(vals)} 100,${h}" fill="#2c9cf0" opacity=".09"/>
     ${prev ? `<polyline points="${pts(prev)}" fill="none" stroke="#a9d3f5" stroke-width="1.6" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>` : ''}
     <polyline points="${pts(vals)}" fill="none" stroke="#2c9cf0" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>` };
@@ -297,7 +297,7 @@ const stepper = (k, v) => `<span class="step"><button type="button" data-a="stp"
 function vInventory() {
   const rows = []; S().products.filter(p => p.status !== 'archived').forEach(p => p.variants.length ? p.variants.forEach((v, k) => rows.push([p, v, k])) : rows.push([p, null, -1]));
   return tabPage('inventory', 'Inventory', '', `<div class="tools"><label class="srch">${ic('search', 18)}<input data-in="invQ" value="${esc(u.invQ || '')}" placeholder="Search" aria-label="Search inventory"></label></div>
-  ${rows.filter(([p]) => !u.invQ || p.title.toLowerCase().includes(u.invQ.toLowerCase())).map(([p, v, k]) => { const n = v ? +v.stock : +p.stock; return `<div class="pr" style="cursor:default">${thumb(p)}<span><b>${esc(p.title)}</b><span class="m ${n === 0 ? 'zero' : n < 10 ? 'low' : ''}">${v ? esc(v.name) + ' · ' : ''}${esc(p.sku)}</span></span><span class="step"><input value="${n}" data-inv="${p.id}|${k}" inputmode="numeric" aria-label="Available for ${esc(p.title)}${v ? ' ' + esc(v.name) : ''}" style="width:72px;background:#fff;box-shadow:inset 0 0 0 1px #d4d4d4"></span></div>`; }).join('')}
+  ${rows.filter(([p]) => !u.invQ || p.title.toLowerCase().includes(u.invQ.toLowerCase())).map(([p, v, k]) => { const n = v ? +v.stock : +p.stock; return `<div class="pr" style="cursor:default">${thumb(p)}<span><b>${esc(p.title)}</b><span class="m ${n === 0 ? 'zero' : n < 10 ? 'low' : ''}">${v ? esc(v.name) + ' · ' : ''}${esc(p.sku)}</span></span><span class="step"><input value="${n}" data-inv="${p.id}|${k}" inputmode="numeric" aria-label="Available for ${esc(p.title)}${v ? ' ' + esc(v.name) : ''}" style="width:72px;background:var(--surf);box-shadow:inset 0 0 0 1px #d4d4d4"></span></div>`; }).join('')}
   <p style="padding:12px;color:var(--mute);font-size:13px;margin:0">Type a new count and it saves when you leave the box.</p>`);
 }
 
@@ -333,7 +333,7 @@ function vMenu() {
   return tabPage('menu', 'Menu', '', g('', [['user', 'Customers', 'customers', plural(S().customers.length, 'customer')], ['chart', 'Analytics', 'analytics', 'Sales, sessions and channels'], ['disc', 'Discounts', 'discounts', disc + ' active'], ['inv', 'Inventory', 'inventory'], ['draft', 'Draft orders', 'drafts'], ['cart', 'Abandoned checkouts', 'checkouts']])
     + g('Sales channels', [['store', 'Online Store', 'index.html#shop', 'Open your store', 1], ['regi', 'Point of Sale', 'index.html#pos', 'Open the register', 1]])
     + g('Store', [['gear', 'Settings', 'index.html#settings-general', '', 1], ['desk', 'Web admin', 'index.html#admin', 'Everything else, on a bigger screen', 1]])
-    + `<div class="mg"><button class="row" data-a="backup">${ic('dl', 20)}<span class="x">Back up and restore<small>${H.lastBackup() ? 'Last backup ' + dayLabel(H.lastBackup()) : 'Not backed up yet'}</small></span>${ic('chev', 16)}</button></div>`
+    + `<div class="mg"><button class="row" data-a="theme">${ic('eye', 20)}<span class="x">Appearance<small>${THEMES.find(x => x[0] === themePref())[1]}</small></span>${ic('chev', 16)}</button><button class="row" data-a="backup">${ic('dl', 20)}<span class="x">Back up and restore<small>${H.lastBackup() ? 'Last backup ' + dayLabel(H.lastBackup()) : 'Not backed up yet'}</small></span>${ic('chev', 16)}</button></div>`
     + `<div class="mg" style="border:0"><button class="row" data-a="reset">${ic('reset', 20)}<span class="x">Reset demo data<small>Put back the sample store and orders</small></span></button></div>`);
 }
 const liveNow = () => 2 + (Math.floor(Date.now() / 6e4) % 5);
@@ -545,6 +545,8 @@ const A = {
   cnote: id => { const c = H.cust(id); u.ffn = fd => { c.note = fd.note.trim(); save('Note saved'); draw(); }; openSheet(sheetHead('Note', '<button class="pb dk" form="sf">Save</button>') + `<div class="pb2"><form id="sf" data-f="sheet"><label class="fld"><span>Note</span><textarea name="note" autofocus>${esc(c.note || '')}</textarea></label><p style="font-size:13px;color:var(--mute);margin:0">Only staff can see this note.</p></form></div>`); },
   cmore: id => { const c = H.cust(id); openSheet(`<div class="pb2"><div class="acts"><h3>${esc(c.name)}</h3><button data-a="custorder" data-id="${c.id}">${ic('inbox', 20)}Create order</button><button data-a="cedit" data-id="${c.id}">${ic('user', 20)}Edit contact information</button><button data-a="caddr" data-id="${c.id}">${ic('clip', 20)}Edit address</button><button data-a="copy" data-id="${esc(c.email)}">${ic('mail', 20)}Copy email</button><a href="index.html#customer-${c.id}" target="_blank" rel="noopener">${ic('eye', 20)}View on web admin</a></div></div>`); },
   custorder: id => { closeSheet(); u.no = { items: [], cid: id, code: '', ship: 'standard', later: false }; go('neworder'); },
+  theme: () => openSheet(sheetHead('Appearance') + `<div class="pb2"><div class="acts" role="radiogroup" aria-label="Appearance">${THEMES.map(([k, l]) => `<button role="radio" aria-checked="${themePref() === k}" data-a="settheme" data-id="${k}">${ic(k === 'dark' ? 'moon' : k === 'light' ? 'sun' : 'phone', 20)}${l}${themePref() === k ? `<span style="margin-left:auto">${ic('check', 18)}</span>` : ''}</button>`).join('')}</div></div>`),
+  settheme: k => { if (!THEMES.some(x => x[0] === k)) return; try { localStorage.setItem(THEME, k); } catch (e) {} applyTheme(); closeSheet(); draw(); },
   backup: () => openSheet(sheetHead('Back up and restore') + `<div class="pb2"><p style="margin:2px 0 14px;color:var(--mute)">Your store is kept on this phone only. If the app is removed, everything in it goes too. Save a backup file to your phone, Drive or a chat now and then, and you can bring it all back.</p>
     <div class="kv"><span>Last backup</span><span>${H.lastBackup() ? dayLabel(H.lastBackup()) + ' at ' + tm(H.lastBackup()) : 'Never'}</span></div>
     <button class="big" data-a="bksave" style="margin-top:14px">${ic('dl', 18)}Save a backup</button>
@@ -671,6 +673,12 @@ phone.addEventListener('change', e => {
 });
 document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && (e.target.classList.contains('addp') || e.target.hasAttribute('data-kbclick'))) { e.preventDefault(); const i = e.target.querySelector('input'); if (i) i.click(); return; } if (e.key === 'Enter' && e.target.dataset && e.target.dataset.in === 'sq') { e.preventDefault(); const a = $('#sres a.row'); if (a) a.click(); return; } if (e.key === 'Escape') { if (sheet.classList.contains('on')) closeSheet(); else if (u.drop) { u.drop = false; draw(); } } });
 window.addEventListener('hashchange', () => { closeSheet(); draw(); });
+/* ---------- appearance: follow the phone, or the choice in Menu > Appearance ---------- */
+const THEME = 'haat-app-theme', THEMES = [['system', 'Same as phone'], ['light', 'Light'], ['dark', 'Dark']];
+const themePref = () => { try { const t = localStorage.getItem(THEME); return THEMES.some(x => x[0] === t) ? t : 'system'; } catch (e) { return 'system'; } };
+const sysDark = () => { try { if (window.Android && window.Android.isNight) return window.Android.isNight() === true; } catch (e) {} return !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches); };
+function applyTheme() { const p = themePref(); document.documentElement.dataset.theme = p === 'dark' || (p === 'system' && sysDark()) ? 'dark' : 'light'; }
+applyTheme(); if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
 /* the Android shell reports back after the save-file dialog */
 window.onSaved = ok => { if (ok) { H.markBackup(); toast('Backup saved'); if (cur().r === 'menu') draw(); } else toast('Backup not saved'); };
 /* Android back button: close what is open first; the app shell then goes back a screen */

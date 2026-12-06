@@ -423,10 +423,11 @@ function searchSheet() {
 }
 
 /* ---------- sheets ---------- */
+function nameSheet(el) { if (!el) return; if (el.querySelector('[data-in=sq]')) { el.removeAttribute('aria-labelledby'); el.setAttribute('aria-label', 'Search'); } else H.nameDialog(el, 'Options'); }
 function openSheet(html, full) { const pan = sheet.classList.contains('on') && sheet.querySelector('.pan'), sc = pan && pan.querySelector('.pb2')?.scrollTop;
-  if (pan && pan.classList.contains('full') === !!full) { pan.innerHTML = `<div class="grab" aria-hidden="true"></div>${html}`; const b = pan.querySelector('.pb2'); if (b && sc) b.scrollTop = sc; return; }
-  sheet.innerHTML = `<div class="scrim" data-a="close"></div><div class="pan ${full ? 'full' : ''}" role="dialog" aria-modal="true"><div class="grab" aria-hidden="true"></div>${html}</div>`; sheet.classList.add('on'); const f = sheet.querySelector('[autofocus]'); if (f) setTimeout(() => f.focus(), 60); }
-function closeSheet() { sheet.classList.remove('on'); sheet.innerHTML = ''; }
+  if (pan && pan.classList.contains('full') === !!full) { pan.innerHTML = `<div class="grab" aria-hidden="true"></div>${html}`; nameSheet(pan); const b = pan.querySelector('.pb2'); if (b && sc) b.scrollTop = sc; return; }
+  if (!sheet.classList.contains('on')) openSheet.ret = document.activeElement; sheet.innerHTML = `<div class="scrim" data-a="close"></div><div class="pan ${full ? 'full' : ''}" role="dialog" aria-modal="true"><div class="grab" aria-hidden="true"></div>${html}</div>`; nameSheet(sheet.querySelector('.pan')); sheet.classList.add('on'); const f = sheet.querySelector('[autofocus]'), pn = sheet.querySelector('.pan'); setTimeout(() => { if (f) f.focus(); else if (pn && pn.isConnected) { pn.setAttribute('tabindex', '-1'); pn.focus({ preventScroll: true }); } }, 60); }
+function closeSheet() { const was = sheet.classList.contains('on'); sheet.classList.remove('on'); sheet.innerHTML = ''; if (was) H.focusBack(openSheet.ret); openSheet.ret = null; }
 const sheetHead = (t, r = '') => `<div class="ph"><span><button class="cb" data-a="close" aria-label="Close">${H.ic('x', 18)}</button></span><span class="c">${t}</span><span class="r">${r}</span></div>`;
 function confirmSheet(title, text, ok, fn, red) { u.cfn = fn; closeSheet(); openSheet(`<div class="pb2"><div class="confirm" style="padding-top:12px"><h3>${esc(title)}</h3><p>${esc(text)}</p><button class="big ${red ? 'red' : ''}" data-a="cfok">${esc(ok)}</button><button class="big wh" data-a="close">Cancel</button></div></div>`); }
 function formSheet(title, fields, fn, okLabel = 'Save') { u.ffn = fn; openSheet(sheetHead(title, `<button class="pb dk" form="sf">${okLabel}</button>`) + `<div class="pb2"><form id="sf" data-f="sheet">${fields}</form></div>`); }
@@ -697,7 +698,7 @@ phone.addEventListener('change', e => {
   if (t.dataset.inv) { const [pid, k] = t.dataset.inv.split('|'), p = H.prod(pid), v = Math.max(0, Math.round(+t.value || 0)); if (+k >= 0) p.variants[+k].stock = v; else p.stock = v; p.stock = H.stockOf(p); save('Changes saved'); }
   if (t.dataset.pf) readForm();
 });
-document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && (e.target.classList.contains('addp') || e.target.hasAttribute('data-kbclick'))) { e.preventDefault(); const i = e.target.querySelector('input'); if (i) i.click(); return; } if (e.key === 'Enter' && e.target.dataset && e.target.dataset.in === 'sq') { e.preventDefault(); const a = $('#sres a.row'); if (a) a.click(); return; } if (e.key === 'Escape') { if (sheet.classList.contains('on')) closeSheet(); else if (u.drop) { u.drop = false; draw(); } } });
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && (e.target.classList.contains('addp') || e.target.hasAttribute('data-kbclick'))) { e.preventDefault(); const i = e.target.querySelector('input'); if (i) i.click(); return; } if (e.key === 'Enter' && e.target.dataset && e.target.dataset.in === 'sq') { e.preventDefault(); const a = $('#sres a.row'); if (a) a.click(); return; } if (e.key === 'Tab' && sheet.classList.contains('on')) { H.trapTab(e, sheet.querySelector('.pan')); return; } if (e.key === 'Escape') { if (sheet.classList.contains('on')) closeSheet(); else if (u.drop) { u.drop = false; draw(); } } });
 window.addEventListener('hashchange', () => { closeSheet(); draw(); });
 /* ---------- appearance: follow the phone, or the choice in Menu > Appearance ---------- */
 const THEME = 'haat-app-theme', THEMES = [['system', 'Same as phone'], ['light', 'Light'], ['dark', 'Dark']];

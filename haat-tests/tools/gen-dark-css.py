@@ -16,7 +16,7 @@ if GS in css:
     head, rest = css.split(GS, 1); gen_old, rest = rest.split(HS, 1); hand, tail = rest.split(END, 1)
 else:
     head, hand, tail = css, '\n', '\n'
-SKIP_SEL = re.compile(r'(^|[\s,>+~(])\.sf\b|#pslip|\.lp|\.band|\.lpft|\.shero|^\.tb\b|^\.tsrch|^\.tbic|^\.tbacc|\.av\b|^\.savebar|^\.setx-tb|\.setx-t\b')
+SKIP_SEL = re.compile(r'(^|[\s,>+~(])\.sf\b|#pslip|\.lp|\.band|\.lpft|\.shero|\.auth\b|\.acard|^\.tb\b|^\.tsrch|^\.tbic|^\.tbacc|\.av\b|^\.savebar|^\.setx-tb|\.setx-t\b')
 KEEP = {'--top', '--brand', '--viz', '--viz2', '--hd', '--bd', '--r'}
 HEX = re.compile(r'#([0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b')
 

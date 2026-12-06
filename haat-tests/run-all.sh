@@ -27,9 +27,10 @@ run "website big shop, storage meter" node round10.js "$OUT"
 run "website dark mode" node round11.js "$OUT"
 run "accessibility: dialogs, focus, landmarks" node round12.js "$OUT"
 run "motion, press states, haptics" node round13.js "$OUT"
+run "menu, quick sale, back" node round14.js "$OUT"
 echo "== large text (130%) at 360px"; node large-text.js "" 360 1.3
 [ -d ../haat-android/app/assets ] && run "apk csp" node csp.js
 echo "== button crawler (lists dead or erroring buttons; links that open the web admin are expected)"
-timeout 590 node crawl.js "$OUT" home,orders,order/1086,order/1050,fulfil/1086,refund/1050,neworder,drafts,draft/D1,checkouts,products,product/p2,product/new,inventory,menu,customers,customer/c1,analytics,live,discounts > "$OUT/crawl.log" 2>&1
+timeout 590 node crawl.js "$OUT" home,orders,order/1086,order/1050,fulfil/1086,refund/1050,neworder,drafts,draft/D1,checkouts,products,product/p2,product/new,inventory,menu,sale,customers,customer/c1,analytics,live,discounts > "$OUT/crawl.log" 2>&1
 grep -E "ERROR" "$OUT/crawl.log" || echo "no button errors"
 echo "logs in $OUT"

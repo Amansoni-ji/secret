@@ -45,7 +45,8 @@ function artInner(kind, c) {
     mug: `${sh}<path d="M66 42h6a10 10 0 0 1 0 20h-6" fill="none" stroke="${c}" stroke-width="7"/><path d="M66 42h6a10 10 0 0 1 0 20h-6" fill="none" stroke="#000" stroke-opacity=".2" stroke-width="7"/><rect x="22" y="29" width="46" height="56" rx="7" fill="${c}"/><ellipse cx="45" cy="30" rx="23" ry="4" fill="#000" opacity=".28"/>${hl(28, 37, 40)}<rect x="22" y="58" width="46" height="5" fill="#fff" opacity=".4"/>`,
     bag: `${sh}<path d="M37 36V27a13 13 0 0 1 26 0v9" fill="none" stroke="${c}" stroke-width="4.5"/><path d="M37 36V27a13 13 0 0 1 26 0v9" fill="none" stroke="#000" stroke-opacity=".22" stroke-width="4.5"/><path d="M21 35h58l-5 52H26z" fill="${c}"/><path d="M21 47h58M22 59h56M23 71h54" stroke="#000" stroke-opacity=".08" stroke-width="2"/><rect x="38" y="54" width="24" height="16" rx="2" fill="#fff" opacity=".8"/>`,
     bottle: `${sh}<rect x="42" y="11" width="16" height="9" rx="2" fill="#2a2230"/><rect x="41" y="19" width="18" height="12" fill="${c}"/><rect x="41" y="19" width="18" height="12" fill="#000" opacity=".15"/><path d="M41 31q-14 6-14 19v34a4 4 0 0 0 4 4h38a4 4 0 0 0 4-4V50q0-13-14-19z" fill="${c}"/>${hl(32, 50, 30)}<rect x="27" y="54" width="46" height="22" fill="#fff" opacity=".82"/><rect x="37" y="62" width="26" height="3.4" rx="1.7" fill="${c}"/>`,
-    candle: `${sh}<path d="M50 14q8 10 0 18q-8-8 0-18z" fill="#ffb020"/><path d="M50 22q3 4 0 8q-3-4 0-8z" fill="#fff" opacity=".7"/><line x1="50" y1="31" x2="50" y2="37" stroke="#2a2230" stroke-width="1.6"/><rect x="26" y="36" width="48" height="51" rx="7" fill="${c}"/><ellipse cx="50" cy="38" rx="23" ry="4" fill="#fff" opacity=".5"/>${hl(31, 44, 36)}<rect x="34" y="56" width="32" height="15" rx="2" fill="#fff" opacity=".78"/>`
+    candle: `${sh}<path d="M50 14q8 10 0 18q-8-8 0-18z" fill="#ffb020"/><path d="M50 22q3 4 0 8q-3-4 0-8z" fill="#fff" opacity=".7"/><line x1="50" y1="31" x2="50" y2="37" stroke="#2a2230" stroke-width="1.6"/><rect x="26" y="36" width="48" height="51" rx="7" fill="${c}"/><ellipse cx="50" cy="38" rx="23" ry="4" fill="#fff" opacity=".5"/>${hl(31, 44, 36)}<rect x="34" y="56" width="32" height="15" rx="2" fill="#fff" opacity=".78"/>`,
+    custom: `${sh}<path d="M28 12h44v74l-5.5-4-5.5 4-5.5-4-5.5 4-5.5-4-5.5 4-5.5-4-5.5 4z" fill="${c}"/><path d="M37 27h26M37 37h26M37 47h16" stroke="#fff" stroke-opacity=".7" stroke-width="4" stroke-linecap="round"/><path d="M37 66h26" stroke="#fff" stroke-width="5" stroke-linecap="round"/>` // a custom amount rung up in Quick sale
   };
   return A[kind] || A.jar;
 }
@@ -493,7 +494,7 @@ function vDash() {
   () => chart($('#dchart'), cur.byDay.map(METRICS[ui.metric][2]), prev.byDay.map(METRICS[ui.metric][2]), cur.byDay.map(d => sdate(d.ds)), m[3])];
 }
 function topProducts(os) {
-  const t = {}; os.filter(o => o.payment !== 'refunded').forEach(o => o.items.forEach(i => { t[i.pid] = t[i.pid] || { title: i.title, sales: 0, qty: 0 }; t[i.pid].sales += i.price * i.qty; t[i.pid].qty += i.qty; }));
+  const t = {}; os.filter(o => o.payment !== 'refunded').forEach(o => o.items.forEach(i => { const k = i.pid || 'custom:' + i.title; t[k] = t[k] || { title: i.title, sales: 0, qty: 0 }; t[k].sales += i.price * i.qty; t[k].qty += i.qty; }));
   return Object.values(t).sort((a, b) => b.sales - a.sales);
 }
 

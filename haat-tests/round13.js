@@ -112,7 +112,7 @@ const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) +
       }
       await q.evaluate(() => document.querySelectorAll('[data-pi]').forEach(e => e.removeAttribute('data-pi'))); };
     const qg = async h => { await q.keyboard.press('Escape'); await q.goto(B + 'app.html#/' + h); await W(q, 250); };
-    for (const h of ['home', 'orders', 'order/1081', 'products', 'product/p1', 'customers', 'customer/c1', 'menu', 'analytics', 'discounts', 'inventory', 'checkouts', 'neworder']) { await qg(h); await audit(h); }
+    for (const h of ['home', 'orders', 'order/1081', 'products', 'product/p1', 'customers', 'customer/c1', 'menu', 'analytics', 'discounts', 'inventory', 'checkouts', 'neworder', 'sale']) { await qg(h); await audit(h); }
     await qg('orders'); await q.click('[data-a=ordfilt]'); await W(q); await q.click('#sheet [data-a=setof] >> nth=0'); await audit('filter sheet');
     await qg('home'); await q.click('[data-a=alerts]'); await audit('alerts');
     await qg('home'); await q.click('#nav [data-a=search]'); await W(q); await q.fill('#sheet [data-in=sq]', 'a'); await audit('search');

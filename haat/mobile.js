@@ -246,6 +246,72 @@ function vNewOrder() {
     <div class="tgrow"><span>Payment due later</span><label class="tog"><input type="checkbox" data-chg="later" ${D.later ? 'checked' : ''} aria-label="Payment due later"><i></i></label></div></div>
   <div class="sec"><button class="big" data-a="nocreate" ${D.items.length ? '' : 'disabled'}>${D.later ? 'Create order' : 'Collect payment · ' + money(T.total)}</button></div>`);
 }
+/* ---------- quick sale: ring up a sale at the counter ---------- */
+const PAYM = { cash: ['Cash', 'cash'], upi: ['UPI', 'qr'], card: ['Card', 'card'] };
+const qsNew = () => ({ items: [], cid: '', code: '', off: 0, pct: false, note: '', method: 'cash', tendered: '', step: 'sell', q: '', lim: 60, last: 0, y: 0 });
+const qsO = () => u.qs || (u.qs = qsNew());
+/* the register's totals, plus a discount given by hand at the counter (a code and a hand discount never both apply) */
+function qsTotals() { const Q = qsO(), T = H.totals(Q.items, Q.code, 'free');
+  if (T.code || !(Q.off > 0) || !T.sub) return { ...T, manual: 0 };
+  const disc = Math.min(T.sub, Q.pct ? Math.round(T.sub * Math.min(100, Q.off) / 100) : Math.round(Q.off * 100) / 100), tax = Math.round((T.sub - disc) * S().settings.tax) / 100;
+  return { ...T, disc, tax, total: Math.round((T.sub - disc + tax) * 100) / 100, manual: disc }; }
+const qsLeft = (p, v) => v ? Math.max(0, +v.stock || 0) : H.stockOf(p);
+function qsAdd(p, v) { const Q = qsO(), name = v ? v.name : '', st = qsLeft(p, v), l = Q.items.find(i => i.pid === p.id && i.variant === name);
+  if ((l ? l.qty : 0) + 1 > st) { toast(st ? `Only ${st} in stock` : `${p.title}${name ? ' (' + name + ')' : ''} is sold out`, true); return false; }
+  if (l) l.qty++; else Q.items.push({ pid: p.id, title: p.title, kind: p.kind, color: p.color, img: p.img || '', variant: name, price: +(v && v.price) || p.price, qty: 1 });
+  buzz('tick'); return true; }
+function qsRows() { const Q = qsO(), q = Q.q.trim().toLowerCase();
+  return S().products.filter(p => p.status === 'active' && (!q || [p.title, p.sku, p.type, p.vendor, ...(p.variants || []).map(v => v.name)].join(' ').toLowerCase().includes(q))); }
+function qsList() {
+  const Q = qsO(), all = qsRows(), show = all.slice(0, Q.lim);
+  if (!all.length) return `<div class="empty">${ic('tag', 28)}<b>No products match</b>Try another word, or ring it up as a custom amount.</div>`;
+  return show.map(p => { const st = H.stockOf(p), n = Q.items.filter(i => i.pid === p.id).reduce((a, i) => a + i.qty, 0);
+    return `<button class="pr qp" data-a="qsadd" data-id="${esc(p.id)}" ${st ? '' : 'disabled'}>${thumb(p)}<span><b>${esc(p.title)}</b><span class="m">${money(p.price)}${p.variants.length ? ' · ' + plural(p.variants.length, 'option') : ''} · ${st ? st + ' in stock' : 'Sold out'}</span></span>${n ? `<span class="qn">${n}<span class="sro"> in this sale</span></span>` : ic('plusc', 22)}</button>`; }).join('')
+    + (all.length > show.length ? `<div class="more"><button class="big wh" data-a="qsmore">Show more products <span style="color:var(--mute);font-weight:500">· ${all.length - show.length} more</span></button></div>` : '');
+}
+function vSale() {
+  const Q = qsO(); if (Q.step === 'done') return qsDoneV(); if (Q.step === 'cart' && Q.items.length) return qsCartV(); Q.step = 'sell';
+  const T = qsTotals(), n = Q.items.reduce((a, i) => a + i.qty, 0);
+  return push('Quick sale', `<button class="cb" data-a="qsclose" aria-label="Close">${ic('x', 20)}</button>`, n ? '<button class="pb" data-a="qsclear">Clear</button>' : '', `
+  <div class="qtop"><label class="srch">${ic('search', 18)}<input data-in="qsQ" type="search" enterkeyhint="search" value="${esc(Q.q)}" placeholder="Search products or SKU" aria-label="Search products" autocomplete="off"></label>
+  <button class="row qcus" data-a="qscustom"><span class="qci">₹</span><span class="x">Custom amount<small>For anything that isn’t one of your products</small></span>${ic('plusc', 22)}</button></div>
+  <div id="qslist">${qsList()}</div>
+  ${n ? `<div class="qsbar"><button class="big" data-a="qsreview"><span>Review sale · ${plural(n, 'item')}</span><span class="sp"></span><span>${money(T.total)}</span></button></div>` : ''}`);
+}
+function qsCartV() {
+  const Q = qsO(), T = qsTotals(), c = Q.cid && H.cust(Q.cid), n = Q.items.reduce((a, i) => a + i.qty, 0), cash = Q.method === 'cash', ten = +Q.tendered || 0;
+  const quick = [...new Set([10, 50, 100, 500, 1000].map(s => Math.ceil(T.total / s) * s).filter(v => v > T.total))].slice(0, 3);
+  return push('Review sale', `<button class="cb" data-a="qsback" aria-label="Back to products">${ic('back', 20)}</button>`, '<button class="pb" data-a="qsclear">Clear</button>', `
+  <div class="sec" style="border-top:0"><h2>Items<span class="sp"></span><button class="lnk" data-a="qsback">Add more</button></h2>
+    ${Q.items.map((i, k) => `<div class="line">${thumb(i)}<div><b style="font-weight:600">${esc(i.title)}</b>${i.variant ? ` <span class="bd">${esc(i.variant)}</span>` : ''}<div class="sub"><span>${money(i.price)}</span><span class="step"><button type="button" data-a="qsq" data-id="${k}|-1" aria-label="One less ${esc(i.title)}">${H.ic('minus', 16)}</button><input value="${i.qty}" data-qsq="${k}" inputmode="numeric" aria-label="How many ${esc(i.title)}"><button type="button" data-a="qsq" data-id="${k}|1" aria-label="One more ${esc(i.title)}">${H.ic('plus', 16)}</button></span></div></div><button class="rm" data-a="qsrm" data-id="${k}" aria-label="Remove ${esc(i.title)}">${H.ic('x', 18)}</button></div>`).join('')}</div>
+  <div class="sec"><h2>Customer</h2><button class="row" data-a="qspickc" style="padding:4px 0">${ic(c ? 'user' : 'plusc', 20)}<span class="x">${c ? `<span style="color:var(--link)">${esc(c.name)}</span><small>${esc(c.phone || c.email)}</small>` : 'Walk-in customer<small>Add a customer to keep the sale on their record</small>'}</span>${ic('chev', 18)}</button></div>
+  <div class="sec"><h2>Discount and note</h2><button class="row" data-a="qsdisc" style="padding-top:4px">${ic('disc', 20)}<span class="x">${T.disc ? `${T.code ? esc(T.code) : 'Discount at the counter'}<small>−${money(T.disc)}${!T.code && Q.pct ? ' · ' + Q.off + '% off' : ''}</small>` : Q.code ? `Add discount<small class="warn">${esc(Q.code)} doesn’t apply to this sale</small>` : 'Add discount'}</span>${ic('chev', 18)}</button>
+    <button class="row" data-a="qsnote" style="border-bottom:0">${ic('doc', 20)}<span class="x">${Q.note ? `Note<small class="qnote">${esc(Q.note)}</small>` : 'Add note'}</span>${ic('chev', 18)}</button></div>
+  <div class="sec"><h2>Payment</h2><div class="kv"><span>Subtotal <span style="color:var(--mute)">· ${plural(n, 'item')}</span></span><span>${money(T.sub)}</span></div>
+    ${T.disc ? `<div class="kv"><span>Discount</span><span>−${money(T.disc)}</span></div>` : ''}<div class="kv"><span>GST ${S().settings.tax}%</span><span>${money(T.tax)}</span></div><div class="kv tot"><span>Total</span><span>${money(T.total)}</span></div>
+    <div class="seg" role="radiogroup" aria-label="Paid by">${Object.entries(PAYM).map(([k, [l, i]]) => `<button type="button" role="radio" aria-checked="${Q.method === k}" data-a="qsm" data-id="${k}">${H.ic(i, 18)}${l}</button>`).join('')}</div>
+    ${cash ? `<label class="fld" style="margin-top:12px"><span>Cash received</span><input data-in="qsten" type="number" inputmode="decimal" min="0" step="any" value="${esc(Q.tendered)}" autocomplete="off"></label>
+      <div class="qk">${[T.total, ...quick].map((v, k) => `<button type="button" data-a="qsten" data-id="${v}">${k ? money(v) : 'Exact'}</button>`).join('')}</div>
+      <div class="kv tot"><span>Change to give</span><span id="qschg">${money(Math.max(0, ten - T.total))}</span></div>`
+    : `<p class="hint qhint">${Q.method === 'upi' ? 'Check the money has reached your UPI app, then record the sale.' : 'Take the payment on your card machine, then record the sale.'}</p>`}</div>
+  <div class="qsbar"><button class="big" id="qsdo" data-a="qsdone">${cash ? 'Complete sale' : 'Record ' + PAYM[Q.method][0] + ' payment'} · ${money(T.total)}</button></div>`);
+}
+function qsDoneV() {
+  const Q = qsO(), o = S().orders.find(x => x.no === Q.last); if (!o) { u.qs = qsNew(); return vSale(); }
+  const P = o.pos || {}, cash = P.method === 'cash';
+  return push('Quick sale', `<button class="cb" data-a="qsclose" aria-label="Close">${ic('x', 20)}</button>`, '', `<div class="qsdone"><span class="ok">${ic('check', 30, 2.4)}</span><h1>Sale complete</h1><p>Order #${o.no} · ${(PAYM[P.method] || ['Paid'])[0]} · ${tm(o.date)}</p>
+    <div class="qamt"><small>${cash ? 'Change to give' : 'Total paid'}</small><b>${money(cash ? P.change : o.total)}</b></div>
+    ${cash ? `<div class="kv"><span>Total</span><span>${money(o.total)}</span></div><div class="kv" style="border-bottom:0"><span>Cash received</span><span>${money(P.tendered)}</span></div>` : ''}
+    <button class="big" data-a="qsnew">New sale</button><a class="big wh" href="#/order/${o.no}">View order</a></div>`);
+}
+/* Enter in the search: an exact SKU, or the only product left in the list, goes into the sale and the search clears for the next one */
+function qsEnter(inp) { const Q = qsO(), q = Q.q.trim().toLowerCase(); if (!q) return;
+  const act = S().products.filter(p => p.status === 'active'), sku = act.filter(p => (p.sku || '').toLowerCase() === q), rows = sku.length ? sku : qsRows();
+  if (rows.length !== 1) { if (!rows.length) toast('No product matches ' + Q.q.trim(), true); return; }
+  const p = rows[0]; if (p.variants.length) { A.qsadd(p.id); return; }
+  if (qsAdd(p)) { Q.q = ''; draw(); const n = $('[data-in="qsQ"]'); if (n) n.focus(); } }
+/* pick between the product list and the review screen without leaving Quick sale: a quick fade, and each keeps its place */
+function qsStep(step) { const Q = qsO(); if (Q.step === 'sell') Q.y = scr.scrollTop; coverOld(true); Q.step = step; draw(); scr.scrollTop = step === 'sell' ? Q.y : 0; }
 function pickSheet() {
   const q = (u.pq || '').toLowerCase(), sel = u.pick, ps = S().products.filter(p => p.status === 'active' && (!q || p.title.toLowerCase().includes(q)));
   const row = (p, v) => { const key = p.id + '|' + (v ? v.name : ''), st = v ? +v.stock : H.stockOf(p), on = sel.has(key);
@@ -353,15 +419,36 @@ function vCustomer(id) {
     <div class="tl">${[...(c.events || []), ...os.map(o => ({ t: o.date, m: 'Placed order #' + o.no + ' for ' + money(o.total) })), ...(c.created ? [{ t: c.created, m: 'Customer was created' }] : [])].sort((a, b) => b.t - a.t).slice(0, 25).map(e => `<div>${esc(e.m)}<small>${H.fdate(e.t)}</small></div>`).join('')}</div></div>`);
 }
 
-/* ---------- menu, analytics, discounts ---------- */
+/* ---------- menu: a full-screen dark page that fades in over the app ---------- */
+const MOPEN = 'haat-app-menu'; // the menu sections left open, kept on this phone
+const menuOpen = () => { try { const a = JSON.parse(localStorage.getItem(MOPEN)); return Array.isArray(a) ? a.filter(x => typeof x === 'string').slice(0, 8) : []; } catch (e) { return []; } };
 function vMenu() {
-  const g = (h, rows) => `<div class="mg">${h ? `<h3>${h}</h3>` : ''}${rows.map(([i, l, to, sm, ext]) => `<a class="row" href="${ext ? to : '#/' + to}" ${ext ? 'target="_blank" rel="noopener"' : ''}>${ic(i, 20)}<span class="x">${l}${sm ? `<small>${sm}</small>` : ''}</span>${ic(ext ? 'ext' : 'chev', 16)}</a>`).join('')}</div>`;
-  const disc = S().discounts.filter(d => d.active).length;
-  return tabPage('menu', 'Menu', '', g('', [['user', 'Customers', 'customers', plural(S().customers.length, 'customer')], ['chart', 'Analytics', 'analytics', 'Sales, sessions and channels'], ['disc', 'Discounts', 'discounts', disc + ' active'], ['inv', 'Inventory', 'inventory'], ['draft', 'Draft orders', 'drafts'], ['cart', 'Abandoned checkouts', 'checkouts']])
-    + g('Sales channels', [['store', 'Online Store', 'index.html#shop', 'Open your store', 1], ['regi', 'Point of Sale', 'index.html#pos', 'Open the register', 1]])
-    + g('Store', [['gear', 'Settings', 'index.html#settings-general', '', 1], ['desk', 'Web admin', 'index.html#admin', 'Everything else, on a bigger screen', 1]])
-    + `<div class="mg"><button class="row" data-a="theme">${ic('eye', 20)}<span class="x">Appearance<small>${THEMES.find(x => x[0] === themePref())[1]}</small></span>${ic('chev', 16)}</button><button class="row" data-a="backup">${ic('dl', 20)}<span class="x">Back up and restore<small>${H.lastBackup() ? 'Last backup ' + dayLabel(H.lastBackup()) : 'Not backed up yet'}</small></span>${ic('chev', 16)}</button></div>`
-    + `<div class="mg" style="border:0"><button class="row" data-a="reset">${ic('reset', 20)}<span class="x">Reset demo data<small>Put back the sample store and orders</small></span></button></div>`);
+  const open = menuOpen(), st = S().store, unf = S().orders.filter(o => o.fulfill === 'unfulfilled' && o.payment !== 'refunded' && !o.cancelled).length;
+  const low = S().products.filter(x => x.status === 'active' && H.stockOf(x) < 10).length, disc = S().discounts.filter(d => d.active).length;
+  const ext = 'target="_blank" rel="noopener"', lb = H.lastBackup(), stale = !lb || Date.now() - lb > 7 * H.DAY;
+  const row = (to, i, l, meta) => `<a class="mi" href="#/${to}">${ic(i, 22)}<span class="x">${l}</span>${meta ? `<small>${meta}</small>` : ''}</a>`;
+  const one = (to, i, l, meta) => `<div class="ms">${row(to, i, l, meta)}<i class="mxs"></i></div>`; // lines up with the rows that open
+  const kid = (to, l, out) => `<a href="${out ? to : '#/' + to}" ${out ? ext : ''}>${l}${out ? ic('ext', 15) : ''}</a>`;
+  const kids = (id, on, list) => `<div class="msub${on ? ' on' : ''}" id="ms-${id}"><div>${list}</div></div>`;
+  const sec = (id, to, i, l, meta, list) => { const on = open.includes(id); return `<div class="ms">${row(to, i, l, meta)}<button class="mx" data-a="msec" data-id="${id}" aria-expanded="${on}" aria-controls="ms-${id}" aria-label="More in ${l}">${ic('chevd', 20)}</button></div>${kids(id, on, list)}`; };
+  const grp = (id, i, l, list) => { const on = open.includes(id); return `<button class="mi" data-a="msec" data-id="${id}" aria-expanded="${on}" aria-controls="ms-${id}">${ic(i, 22)}<span class="x">${l}</span><span class="mx">${ic('chevd', 20)}</span></button>${kids(id, on, list)}`; };
+  return `<div class="mtop"><button class="store" data-a="acct"><span class="av">${esc(H.initials(st.name))}</span>${esc(st.name)}</button><span class="sp"></span><button class="hic" data-a="search" aria-label="Search">${ic('search', 22)}</button></div>
+  <h1 class="sro">Menu</h1><nav class="ml" aria-label="Store">${one('home', 'home', 'Home')}
+  ${sec('orders', 'orders', 'inbox', 'Orders', unf ? unf + ' to fulfil' : '', kid('drafts', 'Draft orders') + kid('checkouts', 'Abandoned checkouts'))}
+  ${sec('products', 'products', 'tag', 'Products', low ? low + ' low on stock' : '', kid('inventory', 'Inventory'))}
+  ${one('customers', 'user', 'Customers', S().customers.length)}
+  ${sec('analytics', 'analytics', 'chart', 'Analytics', '', kid('live', 'Live View'))}
+  ${one('discounts', 'disc', 'Discounts', disc ? disc + ' active' : '')}
+  <i class="mdiv"></i>${grp('channels', 'store', 'Sales channels', kid('index.html#shop', 'Online Store', 1) + kid('index.html#pos', 'Point of Sale register', 1))}
+  <a class="mi" href="index.html#admin" ${ext}>${ic('desk', 22)}<span class="x">Web admin<small class="sub">Everything else, on a bigger screen</small></span>${ic('ext', 16)}</a>
+  <button class="mi${stale ? ' mwarn' : ''}" data-a="backup">${ic('dl', 22)}<span class="x">Back up and restore<small class="sub">${lb ? 'Last backup ' + dayLabel(lb) : 'Not backed up yet'}${stale ? '. Your store is only on this phone.' : ''}</small></span></button></nav>
+  <div class="mbar"><button class="mc" data-a="msettings" aria-label="Settings">${ic('gear', 22)}</button><a class="mq" href="#/sale">${ic('regi', 20)}Quick sale</a><button class="mc" data-a="mclose" aria-label="Close menu">${ic('x', 22)}</button></div>`;
+}
+/* open or close one menu section; it slides open and stays that way next time */
+function menuSec(id) {
+  const b = scr.querySelector(`[aria-controls="ms-${id}"]`), s = document.getElementById('ms-' + id); if (!b || !s) return;
+  const on = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', String(on)); s.classList.toggle('on', on);
+  const a = menuOpen().filter(x => x !== id); if (on) a.push(id); try { localStorage.setItem(MOPEN, JSON.stringify(a)); } catch (e) { /* stays open for now only */ }
 }
 const liveNow = () => 2 + (Math.floor(Date.now() / 6e4) % 5);
 function vLive() {
@@ -440,13 +527,14 @@ function openSheet(html, full) { const pan = sheet.classList.contains('on') && s
 function closeSheet(v) { const was = sheet.classList.contains('on'); if (was) ghostSheet(typeof v === 'number' ? v : 0); sheet.classList.remove('on'); sheet.innerHTML = ''; if (was) H.focusBack(openSheet.ret); openSheet.ret = null; }
 /* The sheet itself is emptied at once, so what is open and where focus goes stay exactly as before. A copy that cannot be
    tapped, focused or read aloud then slides down (about 150 ms, speeding up) while the dark backdrop fades. */
+/* a copy that only looks like the original: nothing in it can be tapped, focused, found or read aloud */
+function lifeless(el) { const c = el.cloneNode(true); [c, ...c.querySelectorAll('*')].forEach(x => { for (const a of Array.from(x.attributes)) if (/^(id|name|for|form|href|role|tabindex|autofocus|data-.+|aria-.+)$/.test(a.name)) x.removeAttribute(a.name); }); return c; }
 function ghostSheet(v) { try {
   const pan = sheet.querySelector('.pan'), scrim = sheet.querySelector('.scrim');
   if (!pan || !pan.animate || calm()) return;
   const h = pan.offsetHeight, m = getComputedStyle(pan).transform, y0 = m && m !== 'none' ? new DOMMatrixReadOnly(m).m42 : 0, o0 = scrim ? +getComputedStyle(scrim).opacity : 0;
   const g = document.createElement('div'); g.className = 'sghost'; g.setAttribute('aria-hidden', 'true'); g.inert = true;
-  const gp = pan.cloneNode(true);
-  [gp, ...gp.querySelectorAll('*')].forEach(el => { for (const a of Array.from(el.attributes)) if (/^(id|name|for|form|href|role|tabindex|autofocus|data-.+|aria-.+)$/.test(a.name)) el.removeAttribute(a.name); });
+  const gp = lifeless(pan);
   if (scrim) { const gs = document.createElement('div'); gs.className = 'scrim'; g.appendChild(gs); }
   g.appendChild(gp); phone.appendChild(g);
   const b = pan.querySelector('.pb2'), gb = gp.querySelector('.pb2'); if (b && gb) gb.scrollTop = b.scrollTop;
@@ -462,7 +550,7 @@ function growSheet(pan, top) { const h = pan.offsetHeight; buzz('tick');
   if (!pan.animate || calm()) return fin();
   try { var a = pan.animate([{ height: h + 'px' }, { height: top + 'px' }], { duration: 220, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'forwards' }); } catch (e) { return fin(); } a.onfinish = () => { fin(); a.cancel(); }; }
 const sheetHead = (t, r = '') => `<div class="ph"><span><button class="cb" data-a="close" aria-label="Close">${H.ic('x', 18)}</button></span><span class="c">${t}</span><span class="r">${r}</span></div>`;
-function confirmSheet(title, text, ok, fn, red) { u.cfn = fn; closeSheet(); openSheet(`<div class="pb2"><div class="confirm" style="padding-top:12px"><h3>${esc(title)}</h3><p>${esc(text)}</p><button class="big ${red ? 'red' : ''}" data-a="cfok">${esc(ok)}</button><button class="big wh" data-a="close">Cancel</button></div></div>`); }
+function confirmSheet(title, text, ok, fn, red, keep = 'Cancel') { u.cfn = fn; closeSheet(); openSheet(`<div class="pb2"><div class="confirm" style="padding-top:12px"><h3>${esc(title)}</h3><p>${esc(text)}</p><button class="big ${red ? 'red' : ''}" data-a="cfok">${esc(ok)}</button><button class="big wh" data-a="close">${esc(keep)}</button></div></div>`); }
 function formSheet(title, fields, fn, okLabel = 'Save') { u.ffn = fn; openSheet(sheetHead(title, `<button class="pb dk" form="sf">${okLabel}</button>`) + `<div class="pb2"><form id="sf" data-f="sheet">${fields}</form></div>`); }
 function sortSheet(map, k, desc, act) { openSheet(sheetHead('Sort by') + `<div class="pb2"><div class="acts">${Object.entries(map).map(([key, [l]]) => `<button data-a="${act}" data-id="${key}" class="${key === k ? 'sel' : ''}"><span style="flex:1">${l}</span>${key === k ? `<span class="sdir">${desc ? (key === 'date' || key === 'created' || key === 'last' ? 'Newest first' : /name|title|type|vendor|city/.test(key) ? 'Z to A' : 'Highest first') : (key === 'date' || key === 'created' || key === 'last' ? 'Oldest first' : /name|title|type|vendor|city/.test(key) ? 'A to Z' : 'Lowest first')}</span>${ic(desc ? 'arr' : 'arru', 18)}` : ''}</button>`).join('')}</div><p class="hint">Tap the selected option again to switch direction.</p></div>`); }
 function filterSheet(defs, F, act, count) { openSheet(sheetHead('Filters', fCount(F) ? `<button class="lnk2" data-a="${act}" data-id="reset">Reset</button>` : '') + `<div class="pb2">${Object.keys(defs).map(k => { const o = optsOf(defs, k); return o.length ? `<div class="fgrp"><h3>${defs[k][0]}</h3><div class="fopts">${o.map(([v, t]) => `<button class="${F[k] === v ? 'on' : ''}" data-a="${act}" data-id="${k}|${esc(v)}" aria-pressed="${F[k] === v}">${F[k] === v ? ic('check', 14, 2.6) : ''}${esc(t)}</button>`).join('')}</div></div>` : ''; }).join('')}</div><div class="pf"><span>${count()}</span><button class="pb dk" data-a="close">Show results</button></div>`); }
@@ -506,7 +594,59 @@ const A = {
   sclear: () => { try { localStorage.removeItem(RECENT); } catch (e) {} $('#sres').innerHTML = searchSheet(); const n = $('[data-in="sq"]'); if (n) n.focus(); },
   sdisc: code => { remember(u.sq); closeSheet(); if (cur().r !== 'discounts') go('discounts'); setTimeout(() => A.disc(code), 80); },
   search: () => { u.sq = ''; openSheet(`<div class="ph" style="grid-template-columns:minmax(0,1fr) auto;gap:8px"><label class="srch">${ic('search', 18)}<input data-in="sq" type="search" enterkeyhint="search" placeholder="Search orders, products, customers" aria-label="Search everything" autocomplete="off" autofocus></label><button class="pb" data-a="close">Cancel</button></div><div class="pb2" id="sres">${searchSheet()}</div>`, true); },
-  create: () => openSheet(`<div class="pb2"><div class="acts"><h3>Create</h3><button data-a="neworder">${ic('inbox', 20)}Order</button><button data-a="newprod">${ic('tag', 20)}Product</button><button data-a="newcust">${ic('user', 20)}Customer</button><button data-a="newdisc">${ic('disc', 20)}Discount code</button><a href="index.html#pos" target="_blank" rel="noopener">${ic('regi', 20)}Sale in person (register)</a></div></div>`),
+  create: () => openSheet(`<div class="pb2"><div class="acts"><h3>Create</h3><button data-a="neworder">${ic('inbox', 20)}Order</button><button data-a="newprod">${ic('tag', 20)}Product</button><button data-a="newcust">${ic('user', 20)}Customer</button><button data-a="newdisc">${ic('disc', 20)}Discount code</button><button data-a="qsale">${ic('regi', 20)}Quick sale</button></div></div>`),
+  qsale: () => { closeSheet(); go('sale'); },
+  qsadd: id => { const p = H.prod(id); if (!p) return; if (!p.variants.length) { if (qsAdd(p)) draw(); return; }
+    openSheet(sheetHead(esc(p.title)) + `<div class="pb2"><p class="hint" style="margin:0 0 4px">Choose ${esc((p.option || 'an option').toLowerCase())}</p>${p.variants.map((v, k) => { const st = qsLeft(p, v); return `<button class="row" data-a="qsvar" data-id="${esc(p.id)}|${k}" ${st ? '' : 'disabled'}><span class="x">${esc(v.name)}<small>${st ? st + ' in stock' : 'Sold out'}</small></span><b style="font-weight:600">${money(+v.price || p.price)}</b></button>`; }).join('')}</div>`); },
+  qsvar: k => { const [id, i] = k.split('|'), p = H.prod(id), v = p && p.variants[+i]; if (!v) return; if (qsAdd(p, v)) { closeSheet(); draw(); } },
+  qsmore: () => { qsO().lim += 60; $('#qslist').innerHTML = qsList(); },
+  qscustom: () => formSheet('Custom amount', fld('amt', 'Amount (₹)', '', 'type="number" inputmode="decimal" min="0" step="any" autocomplete="off" autofocus') + fld('what', 'What it’s for (optional)', '', 'maxlength="60" autocomplete="off"'), fd => {
+    const a = Math.round((+fd.amt || 0) * 100) / 100; if (!(a > 0)) return 'Enter an amount above zero'; if (a > 1e7) return 'That amount is too large for one line';
+    qsO().items.push({ pid: '', title: String(fd.what || '').trim().slice(0, 60) || 'Custom amount', kind: 'custom', color: '#8a8a8a', img: '', variant: '', price: a, qty: 1, custom: true }); buzz('tick'); draw(); }, 'Add'),
+  qsreview: () => { if (qsO().items.length) qsStep('cart'); },
+  qsback: () => qsStep('sell'),
+  qsclear: () => confirmSheet('Clear this sale?', 'Everything in it is taken out. This can’t be undone.', 'Clear sale', () => { u.qs = qsNew(); draw(); scr.scrollTop = 0; }, 1, 'Keep sale'),
+  qsclose: () => { const Q = qsO(); if (Q.step === 'done' || !Q.items.length) u.qs = null; else toast('Sale kept. Open Quick sale to finish it.'); leave('home'); },
+  qsq: k => { const [i, d] = k.split('|').map(Number), Q = qsO(), l = Q.items[i]; if (!l) return;
+    if (d > 0) { const p = l.pid && H.prod(l.pid), v = p && l.variant ? p.variants.find(x => x.name === l.variant) : null, st = p ? qsLeft(p, v) : Infinity; if (l.qty + 1 > st) return toast(`Only ${st} in stock`, true); }
+    l.qty += d; if (l.qty < 1) Q.items.splice(i, 1); if (!Q.items.length) Q.step = 'sell'; draw(); },
+  qsrm: k => { const Q = qsO(); Q.items.splice(+k, 1); if (!Q.items.length) Q.step = 'sell'; draw(); },
+  qspickc: () => { u.cq = ''; u.cpAct = 'qssetc'; openSheet(sheetHead('Customer') + `<div class="pb2"><label class="srch" style="margin-bottom:6px">${ic('search', 18)}<input data-in="cq" placeholder="Search customers" aria-label="Search customers" autocomplete="off" autofocus></label><div id="cpl">${custPick()}</div></div>`, true); },
+  qssetc: id => { qsO().cid = id === '-' ? '' : id; closeSheet(); draw(); },
+  qsdisc: () => { const Q = qsO(), T = qsTotals(), codes = S().discounts.filter(d => d.active && d.type !== 'ship');
+    formSheet('Discount', `<div class="seg" role="radiogroup" aria-label="Kind of discount" style="margin:0 0 10px">${[[false, '₹ Amount'], [true, '% Percent']].map(([k, l]) => `<button type="button" role="radio" aria-checked="${Q.pct === k}" data-a="qspct" data-id="${k ? 1 : 0}">${l}</button>`).join('')}</div>
+      ${fld('off', Q.pct ? 'Percent off' : 'Amount off (₹)', Q.off && !Q.code ? Q.off : '', 'type="number" inputmode="decimal" min="0" step="any" autocomplete="off" id="qsoff"')}
+      ${codes.length ? `<h3 class="sgh">Or use a discount code</h3>${codes.map(d => { const ok = T.sub >= (d.min || 0); return `<button type="button" class="row" data-a="qscode" data-id="${esc(d.code)}" ${ok ? '' : 'disabled'}>${ic('disc', 20)}<span class="x">${esc(d.code)}<small>${ok ? discTxt(d) : 'Needs a sale of ' + money(d.min) + ' or more'}</small></span>${Q.code === d.code ? ic('check', 18) : ''}</button>`; }).join('')}` : ''}
+      ${T.disc || Q.code ? '<button type="button" class="big wh" data-a="qsnodisc" style="margin-top:14px">Remove discount</button>' : ''}`, fd => {
+      const v = Math.round((+fd.off || 0) * 100) / 100, Q2 = qsO(), sub = qsTotals().sub; if (v < 0) return 'Enter a discount of zero or more';
+      if (Q2.pct && v > 100) return 'A discount can’t be more than 100%'; if (!Q2.pct && v > sub) return 'The discount can’t be more than the subtotal, ' + money(sub);
+      Q2.off = v; if (v) Q2.code = ''; draw(); }, 'Apply'); },
+  qspct: k => { const Q = qsO(); Q.pct = k === '1'; sheet.querySelectorAll('[data-a=qspct]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.id === k))); const f = $('#qsoff'), l = f && f.closest('.fld').querySelector('span'); if (l) l.textContent = Q.pct ? 'Percent off' : 'Amount off (₹)'; if (f) f.focus(); },
+  qscode: code => { const Q = qsO(); Q.code = code; Q.off = 0; closeSheet(); draw(); toast(code + ' applied'); },
+  qsnodisc: () => { const Q = qsO(); Q.code = ''; Q.off = 0; closeSheet(); draw(); },
+  qsnote: () => formSheet('Note', `<label class="fld"><span>Note for this sale</span><textarea name="note" maxlength="500" rows="3" autofocus>${esc(qsO().note)}</textarea></label>`, fd => { qsO().note = String(fd.note || '').trim().slice(0, 500); draw(); }, 'Done'),
+  qsm: k => { if (!PAYM[k]) return; qsO().method = k; draw(); },
+  qsten: v => { qsO().tendered = String(v); draw(); },
+  qsdone: () => { const Q = qsO(), T = qsTotals(); if (!Q.items.length) return;
+    const ten = Q.method === 'cash' ? Math.round((+Q.tendered || 0) * 100) / 100 : T.total;
+    if (ten < T.total) { const f = $('[data-in="qsten"]'); if (f) { f.scrollIntoView({ block: 'center' }); f.focus(); } return toast(Q.tendered ? 'Cash received is less than the total' : 'Enter the cash received, or tap Exact', true); }
+    for (const i of Q.items) { if (!i.pid) continue; const p = H.prod(i.pid), v = p && i.variant ? p.variants.find(x => x.name === i.variant) : null;
+      if (!p || (i.variant && !v)) return toast(`${i.title} is no longer one of your products. Take it out to finish the sale.`, true);
+      const st = qsLeft(p, v); if (i.qty > st) return toast(st ? `Only ${st} of ${i.title}${i.variant ? ' (' + i.variant + ')' : ''} left in stock` : `${i.title} is sold out`, true); }
+    const no = H.nextNo(), now = Date.now(), items = Q.items.map(i => ({ ...i })), change = Math.round((ten - T.total) * 100) / 100, how = PAYM[Q.method][0], { manual, ...tot } = T;
+    H.takeStock(items);
+    S().orders.push({ date: now, cid: Q.cid, items, ...tot, channel: 'Point of Sale', no, payment: 'paid', fulfill: 'fulfilled', ship: 'pickup', tracking: '', note: Q.note, tags: [],
+      events: [{ t: now, m: 'Sold in person with Quick sale in the Haat app' }, ...(manual ? [{ t: now, m: `Discount of ${money(manual)} given at the counter` }] : []), { t: now + 1, m: `Payment of ${money(T.total)} received by ${how}${Q.method === 'cash' ? ` (change ${money(change)})` : ''}` }],
+      pos: { method: Q.method, tendered: ten, change } });
+    if (!save(`Sale #${no} complete`)) { S().orders.pop(); H.restock(items); return; } // nothing is half-saved when the phone is full
+    u.qs = { ...qsNew(), step: 'done', last: no }; coverOld(true); draw(); scr.scrollTop = 0; },
+  qsnew: () => { u.qs = qsNew(); coverOld(true); draw(); scr.scrollTop = 0; },
+  msec: id => menuSec(id),
+  mclose: () => leave('home'),
+  msettings: () => openSheet(sheetHead('Settings') + `<div class="pb2"><div class="mg" style="border:0;padding-top:0">
+    <a class="row" href="index.html#settings-general" target="_blank" rel="noopener">${ic('gear', 20)}<span class="x">Store settings<small>Payments, shipping, taxes and staff, in the web admin</small></span>${ic('ext', 16)}</a>
+    <button class="row" data-a="theme">${ic('eye', 20)}<span class="x">Appearance<small>${THEMES.find(x => x[0] === themePref())[1]}</small></span>${ic('chev', 16)}</button>
+    <button class="row" data-a="reset" style="border-bottom:0">${ic('reset', 20)}<span class="x">Reset demo data<small>Put back the sample store and orders</small></span></button></div></div>`),
   neworder: () => { closeSheet(); u.no = null; go('neworder'); },
   newprod: () => { closeSheet(); u.pd = null; go('product/new'); },
   newcust: () => formSheet('Add customer', fld('name', 'Full name', '', 'required autocomplete="name"') + fld('email', 'Email', '', 'type="email" required autocomplete="email"') + fld('phone', 'Phone', '', 'inputmode="tel" autocomplete="tel"') + fld('city', 'City', '', 'required') + fld('address', 'Address', '', 'autocomplete="street-address"'), fd => {
@@ -614,13 +754,13 @@ const A = {
     H.downloadText(name, t); H.markBackup(); closeSheet(); toast('Backup saved'); draw(); },
   reset: () => confirmSheet('Reset demo data?', 'Puts back the sample store, orders, customers and content, here and in the web admin. This can’t be undone.', 'Reset demo data', () => { H.reset(); u.pd = null; u.no = null; toast('Demo data reset'); go('home'); }, 1),
   /* new order */
-  nocancel: () => { u.no = null; go('orders'); },
+  nocancel: () => { u.no = null; leave('orders'); },
   pick: () => { u.pick = new Set(); u.pq = ''; openSheet(pickSheet(), true); },
   pickdone: () => { const D = newOrder(); u.pick.forEach(k => { const [pid, vn] = k.split('|'), p = H.prod(pid), v = vn && p.variants.find(x => x.name === vn); const ex = D.items.find(i => i.pid === pid && i.variant === (vn || ''));
     if (ex) ex.qty++; else D.items.push({ pid, title: p.title, kind: p.kind, color: p.color, img: p.img || '', variant: vn || '', price: v ? (v.price ?? p.price) : p.price, qty: 1 }); }); closeSheet(); draw(); },
   noq: id => { const [k, d] = id.split('|'), it = newOrder().items[+k]; it.qty = Math.max(1, it.qty + +d); draw(); },
   norm: k => { newOrder().items.splice(+k, 1); draw(); },
-  pickc: () => { u.cq = ''; openSheet(sheetHead('Customer') + `<div class="pb2"><label class="srch" style="margin-bottom:6px">${ic('search', 18)}<input data-in="cq" placeholder="Search customers" aria-label="Search customers" autofocus></label><div id="cpl">${custPick()}</div></div>`, true); },
+  pickc: () => { u.cq = ''; u.cpAct = 'setc'; openSheet(sheetHead('Customer') + `<div class="pb2"><label class="srch" style="margin-bottom:6px">${ic('search', 18)}<input data-in="cq" placeholder="Search customers" aria-label="Search customers" autofocus></label><div id="cpl">${custPick()}</div></div>`, true); },
   setc: id => { newOrder().cid = id; closeSheet(); draw(); },
   nodisc: () => { const D = newOrder(); formSheet('Discount', fld('code', 'Discount code', D.code, 'autofocus autocapitalize="characters" autocomplete="off"') + `<p style="font-size:13px;color:var(--mute);margin:0">Active codes: ${S().discounts.filter(d => d.active).map(d => esc(d.code)).join(', ') || 'none'}</p>`, fd => { D.code = fd.code.trim().toUpperCase(); draw(); }, 'Apply'); },
   noship: () => openSheet(sheetHead('Shipping') + `<div class="pb2"><div class="acts">${[['standard', 'Standard', '4–6 days'], ['express', 'Express', '1–2 days'], ['free', 'Free shipping', ''], ['pickup', 'Pickup in store', 'Pune studio']].map(([k, l, s]) => `<button data-a="setship" data-id="${k}"><span style="flex:1">${l}${s ? `<small style="display:block;color:var(--mute);font-size:12px">${s}</small>` : ''}</span>${newOrder().ship === k ? ic('check', 18) : ''}</button>`).join('')}</div></div>`),
@@ -629,7 +769,7 @@ const A = {
     const T = H.totals(D.items, D.code, D.ship), no = H.nextNo(), now = Date.now();
     const ev = [{ t: now, m: 'Order created in the Haat app' }]; if (!D.later) ev.push({ t: now + 1000, m: `Payment of ${money(T.total)} collected in person` });
     S().orders.push({ no, date: now, cid: D.cid, items: D.items.map(i => ({ ...i })), ...T, channel: 'Haat app', ship: D.ship, payment: D.later ? 'pending' : 'paid', fulfill: D.ship === 'pickup' && !D.later ? 'fulfilled' : 'unfulfilled', tracking: '', note: '', tags: [], events: ev });
-    H.takeStock(D.items); u.no = null; save(D.later ? 'Order created' : 'Payment collected'); go('order/' + no); },
+    H.takeStock(D.items); u.no = null; save(D.later ? 'Order created' : 'Payment collected'); go('order/' + no, true); },
   /* product edit */
   stp: id => { const [k, d] = id.split('|'); setStock(k, readStock(k) + +d); draw(); },
   pkind: k => { readForm(); u.pd.p.kind = k; draw(); },
@@ -649,7 +789,9 @@ const A = {
     tgt.stock = H.stockOf(tgt); S().collections.forEach(c => { const has = c.pids.includes(tgt.id), want = d.cols.includes(c.id); if (want && !has) c.pids.push(tgt.id); if (!want && has) c.pids = c.pids.filter(x => x !== tgt.id); });
     u.pd = null; save('Changes saved'); go('product/' + tgt.id, true); }
 };
-function custPick() { const q = (u.cq || '').toLowerCase(); return S().customers.filter(c => !q || (c.name + c.email + c.city).toLowerCase().includes(q)).map(c => `<button class="row" data-a="setc" data-id="${c.id}">${ic('user', 20)}<span class="x">${esc(c.name)}<small>${esc(c.email)} • ${esc(c.city)}</small></span></button>`).join('') || '<div class="empty">No customers match</div>'; }
+function custPick() { const q = (u.cq || '').toLowerCase(), act = u.cpAct === 'qssetc' ? 'qssetc' : 'setc';
+  return (act === 'qssetc' && !q ? `<button class="row" data-a="qssetc" data-id="-">${ic('user', 20)}<span class="x">Walk-in customer<small>No customer record for this sale</small></span>${qsO().cid ? '' : ic('check', 18)}</button>` : '')
+    + S().customers.filter(c => !q || (c.name + c.email + c.city + (c.phone || '')).toLowerCase().includes(q)).map(c => `<button class="row" data-a="${act}" data-id="${c.id}">${ic('user', 20)}<span class="x">${esc(c.name)}<small>${esc(c.email)} • ${esc(c.city)}</small></span></button>`).join('') || '<div class="empty">No customers match</div>'; }
 function readStock(k) { const p = u.pd.p; return k === 'ps' ? +p.stock || 0 : +p.variants[+k.slice(2)].stock || 0; }
 function setStock(k, v) { const p = u.pd.p; v = Math.max(0, Math.round(+v || 0)); if (k === 'ps') p.stock = v; else p.variants[+k.slice(2)].stock = v; }
 function readForm() { const p = u.pd && u.pd.p, f = $('#pf'); if (!p || !f) return; f.querySelectorAll('[data-pf]').forEach(el => { const k = el.dataset.pf; p[k] = ['price', 'compare', 'cost'].includes(k) ? Math.max(0, +el.value || 0) : el.value; }); }
@@ -657,9 +799,17 @@ async function copy(t, m) { try { if (window.Android && window.Android.copy) { w
 
 /* ---------- router ---------- */
 const cur = () => { const [r, id] = (location.hash.replace(/^#\/?/, '') || 'home').split('/'); return { r, id }; };
-function go(h, replace) { const url = '#/' + h; if (replace) history.replaceState(null, '', url); else location.hash = url; if (replace) draw(); }
-const TABOF = { home: 'home', orders: 'orders', order: 'orders', fulfil: 'orders', neworder: 'orders', draft: 'orders', refund: 'orders', live: 'menu', drafts: 'orders', checkouts: 'orders', products: 'products', product: 'products', inventory: 'products', menu: 'menu', customers: 'menu', customer: 'menu', analytics: 'menu', discounts: 'menu' };
-const VIEWS = { draft: vDraft, refund: vRefund, live: vLive, home: vHome, orders: vOrders, drafts: vDrafts, checkouts: vCheckouts, order: vOrder, fulfil: vFulfil, neworder: vNewOrder, products: vProducts, product: vProduct, inventory: vInventory, customers: vCustomers, customer: vCustomer, menu: vMenu, analytics: vAnalytics, discounts: vDiscounts };
+const keyOf = h => { const [r, id] = String(h).replace(/^#?\/?/, '').split('/'); return r + '/' + (id || ''); };
+/* Is h the screen just before this one? Then going there is going back, so the phone's Back button never returns to the screen just left */
+const isPrev = h => trail.length > 1 && trail[trail.length - 2] === keyOf(h);
+function go(h, replace) { const url = '#/' + h;
+  if (isPrev(h) && keyOf(h) !== lastR) { history.back(); return; }
+  if (location.hash === url) { draw(); return; } // already here (say, after adding a discount on the discounts screen): just show the change
+  if (replace) { history.replaceState(null, '', url); go.rep = true; draw(); } else location.hash = url; }
+/* Cancel or Close: back to wherever this screen was opened from, or to h when it was the first screen */
+function leave(h) { if (trail.length > 1) history.back(); else go(h, true); }
+const TABOF = { home: 'home', orders: 'orders', order: 'orders', fulfil: 'orders', neworder: 'orders', draft: 'orders', refund: 'orders', live: 'menu', sale: 'menu', drafts: 'orders', checkouts: 'orders', products: 'products', product: 'products', inventory: 'products', menu: 'menu', customers: 'menu', customer: 'menu', analytics: 'menu', discounts: 'menu' };
+const VIEWS = { sale: vSale, draft: vDraft, refund: vRefund, live: vLive, home: vHome, orders: vOrders, drafts: vDrafts, checkouts: vCheckouts, order: vOrder, fulfil: vFulfil, neworder: vNewOrder, products: vProducts, product: vProduct, inventory: vInventory, customers: vCustomers, customer: vCustomer, menu: vMenu, analytics: vAnalytics, discounts: vDiscounts };
 /* Moving between screens: a plain cover in the old screen's colours fades away over the new one, about 120 ms between tabs
    (the header stays put) and 150 ms into or out of a detail screen. It is only colour: nothing in it can be tapped, read or found. */
 function coverOld(full) { try {
@@ -675,6 +825,17 @@ function coverOld(full) { try {
   const ms = full ? 150 : 120, a = c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: 'ease-out', fill: 'forwards' });
   const done = () => c.remove(); a.onfinish = done; setTimeout(done, ms + 150);
 } catch (e) { phone.querySelectorAll('.xf').forEach(x => x.remove()); } }
+/* Into and out of the menu: a lifeless copy of the screen being left fades away over the new one (150 ms), so the dark menu
+   seems to fade in over the app, and back out again. Leaving the menu, the copy also covers the tab bar as it comes back. */
+function fadeCopy(over) { try {
+  if (calm() || !phone.animate) return;
+  const c = document.createElement('div'); c.className = 'xf xc' + (over ? ' up' : ''); c.setAttribute('aria-hidden', 'true'); c.inert = true;
+  const bg = getComputedStyle(scr).backgroundColor; c.style.background = /^(transparent|rgba\(0, 0, 0, 0\))$/.test(bg) ? getComputedStyle(phone).backgroundColor : bg;
+  for (const k of Array.from(scr.children)) c.appendChild(lifeless(k));
+  phone.insertBefore(c, nav); c.scrollTop = scr.scrollTop;
+  const a = c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, easing: 'ease-out', fill: 'forwards' });
+  const done = () => c.remove(); a.onfinish = done; setTimeout(done, 300);
+} catch (e) { phone.querySelectorAll('.xc').forEach(x => x.remove()); } }
 /* Detail screens: once the big title scrolls under the top bar, a small copy of it fades into the bar */
 const mini = { at: 0, tb: null };
 function miniTitle() {
@@ -696,25 +857,31 @@ const marks = {}, trail = []; // where each screen was scrolled to, and the scre
 function draw() {
   H.freshen();
   if (closeDrop.t) { clearTimeout(closeDrop.t); closeDrop.t = 0; u.drop = false; }
-  const { r, id } = cur(), v = VIEWS[r] || vHome, key = r + '/' + (id || ''), pushed = ['order', 'fulfil', 'neworder', 'product', 'customer', 'draft', 'refund'].includes(r);
+  const { r, id } = cur(), v = VIEWS[r] || vHome, key = r + '/' + (id || ''), pushed = ['order', 'fulfil', 'neworder', 'product', 'customer', 'draft', 'refund', 'sale'].includes(r);
   if (r !== 'refund' && u.rf) u.rf = null;
   if (r !== 'product' && u.pd) u.pd = null;
+  if (r !== 'sale' && u.qs && u.qs.step === 'done') u.qs = null;
   if (r === 'product' && u.pd && u.pd.key === id) readForm();
-  const moved = key !== lastR, back = moved && trail[trail.length - 2] === key;
-  if (!lastR) trail.push(key); else if (moved) { marks[lastR] = scr.scrollTop; if (back) trail.pop(); else { trail.push(key); if (trail.length > 40) trail.shift(); } }
+  const moved = key !== lastR, back = moved && trail[trail.length - 2] === key, rep = go.rep; go.rep = false;
+  if (!lastR) trail.push(key); else if (moved) { marks[lastR] = scr.scrollTop; if (back) trail.pop(); else if (rep) trail[trail.length - 1] = key; else { trail.push(key); if (trail.length > 40) trail.shift(); } }
   const keep = !moved ? scr.scrollTop : back ? marks[key] || 0 : 0; if (moved) u.drop = false; // going back returns to the same place in the list
-  if (moved && lastR) coverOld(pushed || scr.classList.contains('wh'));
-  scr.innerHTML = v(id); scr.className = pushed ? 'wh' : ''; $('.sbar').classList.toggle('dk', pushed);
+  if (moved && lastR) { if (r === 'menu' || scr.classList.contains('mn')) fadeCopy(r !== 'menu'); else coverOld(pushed || scr.classList.contains('wh')); }
+  scr.innerHTML = v(id); scr.className = pushed ? 'wh' : r === 'menu' ? 'mn' : ''; $('.sbar').classList.toggle('dk', pushed);
   scr.scrollTop = keep; lastR = key; miniTitle();
-  const t = TABOF[r] || 'home', hideNav = ['fulfil', 'neworder', 'product', 'refund'].includes(r), unf = S().orders.some(o => o.fulfill === 'unfulfilled' && o.payment !== 'refunded' && !o.cancelled);
+  const t = TABOF[r] || 'home', hideNav = ['fulfil', 'neworder', 'product', 'refund', 'menu', 'sale'].includes(r), unf = S().orders.some(o => o.fulfill === 'unfulfilled' && o.payment !== 'refunded' && !o.cancelled);
   nav.hidden = hideNav;
   nav.innerHTML = `<button class="nc" data-a="search" aria-label="Search">${ic('search', 22)}</button><div class="np" role="navigation" aria-label="Main">${[['home', 'home', 'Home'], ['orders', 'inbox', 'Orders'], ['products', 'tag', 'Products'], ['menu', 'menu', 'Menu']].map(([k, i, l]) => `<a href="#/${k}" class="${t === k ? 'on' : ''}" aria-label="${l}" ${t === k ? 'aria-current="page"' : ''}>${ic(i, 22)}${k === 'orders' && unf ? '<i class="n"></i>' : ''}</a>`).join('')}</div><button class="nc dk" data-a="create" aria-label="Create">${H.ic('plus', 22)}</button>`;
-  document.title = (r === 'home' ? '' : (({ order: 'Order', draft: 'Draft', refund: 'Refund', live: 'Live View', fulfil: 'Fulfil', neworder: 'New order', product: 'Product', customer: 'Customer' })[r] || r[0].toUpperCase() + r.slice(1)) + ' · ') + 'Haat app';
+  document.title = (r === 'home' ? '' : (({ order: 'Order', draft: 'Draft', refund: 'Refund', live: 'Live View', sale: 'Quick sale', fulfil: 'Fulfil', neworder: 'New order', product: 'Product', customer: 'Customer' })[r] || r[0].toUpperCase() + r.slice(1)) + ' · ') + 'Haat app';
 }
 
 /* ---------- events ---------- */
 phone.addEventListener('click', e => {
   const na = e.target.closest('#nav a'); if (na && na.getAttribute('href') === location.hash) { e.preventDefault(); scr.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+  // a link to the screen just before this one goes back to it, so history matches what the person did and Back never bounces
+  const ln = e.target.closest('a[href^="#/"]'), lt = ln && ln.dataset.a;
+  if (ln && (!lt || lt === 'close' || lt === 'tab') && isPrev(ln.getAttribute('href')) && keyOf(ln.getAttribute('href')) !== lastR) { e.preventDefault();
+    if (lt === 'close') { if (ln.closest('#sres')) remember(u.sq); closeSheet(); } else if (lt === 'tab') u.ordTab = ln.dataset.id;
+    history.back(); return; }
   const t = e.target.closest('[data-a]'); if (!t || t.tagName === 'INPUT') return;
   if (t.tagName === 'A' && t.dataset.a === 'close') { if (t.closest('#sres')) remember(u.sq); closeSheet(); return; }
   if (t.tagName === 'A' && t.dataset.a === 'tab') { u.ordTab = t.dataset.id; return; }
@@ -738,6 +905,8 @@ phone.addEventListener('input', e => {
   else if (k === 'sq') { u.sq = t.value; $('#sres').innerHTML = searchSheet(); }
   else if (k === 'pq') { u.pq = t.value; $('#pkl').innerHTML = pickList(); }
   else if (k === 'cq') { u.cq = t.value; $('#cpl').innerHTML = custPick(); }
+  else if (k === 'qsQ') { const Q = qsO(); Q.q = t.value; Q.lim = 60; $('#qslist').innerHTML = qsList(); }
+  else if (k === 'qsten') { const Q = qsO(), ten = +t.value || 0, c = $('#qschg'); Q.tendered = t.value; if (c) c.textContent = money(Math.max(0, ten - qsTotals().total)); }
   else if (t.id === 'descEd') { const n = $('#descN'); if (n) n.textContent = t.value.length; }
   else if (k === 'awb') { const tu = $('#turl'); if (tu) tu.value = trackUrl($('[name=carrier]').value, t.value.trim()); }
   if (t.dataset.rfr !== undefined && u.rf) u.rf.reason = t.value;
@@ -757,6 +926,7 @@ phone.addEventListener('change', e => {
       }, 1); }, () => toast('Could not read that file', true)); return; }
   if (t.dataset.pimg !== undefined && t.files && t.files[0]) { const f = t.files[0]; toast('Adding photo…'); H.shrinkImage(f).then(d => { if (!u.pd) return; readForm(); u.pd.p.img = d; draw(); toast('Photo added — save to keep it'); }, e => toast(e.message, true)); t.value = ''; return; }
   if (t.dataset.stp) { setStock(t.dataset.stp, t.value); readForm(); draw(); }
+  if (t.dataset.qsq) { const l = qsO().items[+t.dataset.qsq]; if (l) { const p = l.pid && H.prod(l.pid), v = p && l.variant ? p.variants.find(x => x.name === l.variant) : null, st = p ? qsLeft(p, v) : 9999, n = Math.max(1, Math.round(+t.value || 1)); if (n > st) toast(`Only ${st} in stock`, true); l.qty = Math.min(n, Math.max(1, st)); } draw(); }
   if (t.dataset.noq) { const it = newOrder().items[+t.dataset.noq]; it.qty = Math.max(1, Math.round(+t.value || 1)); draw(); }
   if (t.dataset.chg === 'later') { newOrder().later = t.checked; draw(); }
   if (t.dataset.chg === 'rfrestock') u.rf.restock = t.checked;
@@ -768,7 +938,8 @@ phone.addEventListener('change', e => {
   if (t.dataset.inv) { const [pid, k] = t.dataset.inv.split('|'), p = H.prod(pid), v = Math.max(0, Math.round(+t.value || 0)); if (+k >= 0) p.variants[+k].stock = v; else p.stock = v; p.stock = H.stockOf(p); save('Changes saved'); }
   if (t.dataset.pf) readForm();
 });
-document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && (e.target.classList.contains('addp') || e.target.hasAttribute('data-kbclick'))) { e.preventDefault(); const i = e.target.querySelector('input'); if (i) i.click(); return; } if (e.key === 'Enter' && e.target.dataset && e.target.dataset.in === 'sq') { e.preventDefault(); const a = $('#sres a.row'); if (a) a.click(); return; } if (e.key === 'Tab' && sheet.classList.contains('on')) { H.trapTab(e, sheet.querySelector('.pan')); return; } if (e.key === 'Escape') { if (sheet.classList.contains('on')) closeSheet(); else if (u.drop) closeDrop(); } });
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && (e.target.classList.contains('addp') || e.target.hasAttribute('data-kbclick'))) { e.preventDefault(); const i = e.target.querySelector('input'); if (i) i.click(); return; } if (e.key === 'Enter' && e.target.dataset && e.target.dataset.in === 'sq') { e.preventDefault(); const a = $('#sres a.row'); if (a) a.click(); return; }
+  if (e.key === 'Enter' && e.target.dataset && e.target.dataset.in === 'qsQ') { e.preventDefault(); qsEnter(e.target); return; } if (e.key === 'Tab' && sheet.classList.contains('on')) { H.trapTab(e, sheet.querySelector('.pan')); return; } if (e.key === 'Escape') { if (sheet.classList.contains('on')) closeSheet(); else if (u.drop) closeDrop(); } });
 window.addEventListener('hashchange', () => { closeSheet(); draw(); });
 /* ---------- appearance: follow the phone, or the choice in Menu > Appearance ---------- */
 const THEME = 'haat-app-theme', THEMES = [['system', 'Same as phone'], ['light', 'Light'], ['dark', 'Dark']];
@@ -779,7 +950,7 @@ applyTheme(); if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').
 /* the Android shell reports back after the save-file dialog */
 window.onSaved = ok => { if (ok) { H.markBackup(); toast('Backup saved'); if (cur().r === 'menu') draw(); } else toast('Backup not saved'); };
 /* Android back button: close what is open first; the app shell then goes back a screen */
-window.onBack = () => { if (sheet.classList.contains('on')) { closeSheet(); return true; } if (u.drop) { closeDrop(); return true; } return false; };
+window.onBack = () => { if (sheet.classList.contains('on')) { closeSheet(); return true; } if (u.drop) { closeDrop(); return true; } if (cur().r === 'sale' && u.qs && u.qs.step === 'cart') { qsStep('sell'); return true; } return false; };
 window.addEventListener('storage', e => { if (e.key === H.KEY) { H.reload(); save.n = (save.n || 0) + 1; if (!sheet.classList.contains('on') && !['product', 'neworder'].includes(cur().r)) draw(); } });
 const clock = () => { const n = new Date(); $('.sbar .t').textContent = n.getHours() % 12 + (n.getHours() % 12 ? 0 : 12) + ':' + String(n.getMinutes()).padStart(2, '0'); };
 clock(); setInterval(clock, 30000);

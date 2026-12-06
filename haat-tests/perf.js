@@ -3,7 +3,7 @@ const { chromium, devices } = require('playwright');
   const cdp = await ctx.newCDPSession(p); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
   await p.goto('http://localhost:8765/app.html#/home'); await p.waitForTimeout(800);
   const res = [];
-  for (const r of ['home', 'orders', 'order/1086', 'products', 'product/p2', 'customers', 'customer/c11', 'analytics', 'live', 'inventory', 'menu', 'neworder', 'refund/1050', 'drafts', 'discounts']) {
+  for (const r of ['home', 'orders', 'order/1086', 'products', 'product/p2', 'customers', 'customer/c11', 'analytics', 'live', 'inventory', 'menu', 'neworder', 'sale', 'refund/1050', 'drafts', 'discounts']) {
     const t = await p.evaluate(r => new Promise(res => { const t0 = performance.now(); location.hash = '#/' + r; requestAnimationFrame(() => setTimeout(() => res(performance.now() - t0), 0)); }), r); res.push([r, Math.round(t)]); await p.waitForTimeout(150); }
   // typing in search (per keystroke cost)
   await p.evaluate(() => { location.hash = '#/customers'; }); await p.waitForTimeout(300);

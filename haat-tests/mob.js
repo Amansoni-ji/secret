@@ -7,7 +7,7 @@ const SP = process.argv[2], B = 'http://localhost:8765/app.html';
   await d.goto(B); await d.waitForTimeout(600); await d.screenshot({ path: `${SP}/mob/d-home.png` });
   const m = await b.newPage({ ...devices['iPhone 13'] }); m.on('pageerror', e => errs.push('M ' + e.message));
   const go = async r => { await m.goto(B + '#/' + r); await m.waitForTimeout(350); };
-  for (const r of ['home', 'orders', 'order/1050', 'products', 'product/p2', 'menu', 'customers', 'customer/c1', 'analytics', 'discounts', 'inventory', 'drafts', 'checkouts', 'neworder']) { await go(r); await m.screenshot({ path: `${SP}/mob/m-${r.replace('/', '-')}.png` }); out[r] = await m.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('#scr').scrollWidth <= innerWidth); }
+  for (const r of ['home', 'orders', 'order/1050', 'products', 'product/p2', 'menu', 'customers', 'customer/c1', 'analytics', 'discounts', 'inventory', 'drafts', 'checkouts', 'neworder', 'sale']) { await go(r); await m.screenshot({ path: `${SP}/mob/m-${r.replace('/', '-')}.png` }); out[r] = await m.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('#scr').scrollWidth <= innerWidth); }
   // fulfil flow
   await go('orders'); await m.click('[data-a=tab][data-id=unfulfilled]'); await m.waitForTimeout(150);
   const first = await m.locator('#olist a.li').first().getAttribute('href'); const no = first.split('/').pop();

@@ -193,9 +193,9 @@ label.tgrow{cursor:pointer}
 .xl span:only-child{margin:0 auto}
 
 /* pushed detail page */
-.tb{position:sticky;top:0;z-index:10;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:calc(var(--sat) + 8px) 12px 8px;background:#fff}
+.tb{position:sticky;top:0;z-index:10;display:grid;grid-template-columns:minmax(max-content,1fr) minmax(0,auto) minmax(max-content,1fr);align-items:center;gap:8px;padding:calc(var(--sat) + 8px) 12px 8px;background:#fff}
 .tb .l,.tb .r{display:flex;gap:8px;align-items:center}.tb .r{justify-content:flex-end}
-.tb .c{text-align:center;font-weight:650;font-size:16px;line-height:1.2}
+.tb .c{text-align:center;font-weight:650;font-size:16px;line-height:1.2;min-width:0;overflow-wrap:break-word}
 .tb .c small{display:block;font-weight:400;font-size:12px;color:var(--mute)}
 .cb{width:40px;height:40px;border-radius:50%;border:0;background:var(--soft);display:grid;place-items:center;cursor:pointer;flex:none}
 .cb:active{background:#e3e3e3}
@@ -581,11 +581,11 @@ html[data-theme=dark] #phone .fchips button:active{background:#c8c8c8}
 .li.o{border-bottom:0;padding:10px 12px 12px;gap:4px}
 .li .m.ln{display:flex;align-items:center;white-space:nowrap;color:var(--mute);font-size:14px}
 /* when the line is short for its text size (a narrow phone, large text) the delivery fact goes first, then the name is cut, so the line never spills */
-.li .m.ln{container-type:inline-size}
-.li .m.ln>span{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
-.li .m.ln>span:first-child{flex-shrink:60}
+:is(.li,.pr) .m.ln{container-type:inline-size}
+:is(.li,.pr) .m.ln>span{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+:is(.li,.pr) .m.ln>span:first-child{flex-shrink:60}
 @container (max-width:22em){.li .m.ln>.dv{display:none}}
-.li .m.ln>span+span::before{content:'';display:inline-block;width:1px;height:12px;background:currentColor;opacity:.4;margin:0 8px;vertical-align:-1px}
+:is(.li,.pr) .m.ln>span+span::before{content:'';display:inline-block;width:1px;height:12px;background:currentColor;opacity:.4;margin:0 8px;vertical-align:-1px}
 .hint.lead{padding:14px 12px 0}
 .empty .pb{margin-top:12px;color:var(--ink)}.empty .pb.dk{color:#fff}
 /* detail pages: a heading on the grey page, then a white card */
@@ -649,3 +649,46 @@ html[data-theme=dark] .cmt .send{background:#e6e6e6;color:#111}
 html[data-theme=dark] #phone .ob{background:var(--soft);box-shadow:none}
 html[data-theme=dark] #phone .ob:active{background:#3a3a3a}
 html[data-theme=dark] .empty .pb{color:var(--ink)}html[data-theme=dark] .empty .pb.dk{color:#111}
+
+/* round 17, after the reference app. Products: rows without lines, the name on up to two lines, a line of facts under it;
+   a green dot for an active product and a tag for a draft or archived one, beside the name's first line */
+:is(#plist,#ilist) .pr{border-bottom:0;padding:9px 12px}
+:is(#plist,#ilist) .pr b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:550;overflow-wrap:anywhere}
+.pr .m.ln{display:flex;align-items:center;white-space:nowrap;color:var(--mute);font-size:13px;margin-top:2px}
+.m.ln>.low{color:#8a6500}.m.ln>.zero{color:#8e1f0b}
+.pr>:is(.bd,.sdot){align-self:start;margin-top:1px}
+/* on a narrow line the SKU gives way first (it shortens, and after an option it goes), so the option and the stock word stay whole */
+.pr .m.ln>span:first-child{flex-shrink:1}
+.pr .m.ln:has(>.dv)>span:not(.dv){flex-shrink:0;max-width:60%}
+@container (max-width:10em){.pr .m.ln>.dv:not(:first-child){display:none}.pr .m.ln:has(>.dv)>span:not(.dv){flex-shrink:1;max-width:none}}
+.sdot{width:8px;height:8px;border-radius:50%;background:#29845a;margin:6px 4px 0}
+#plist>.hint,#ilist>.hint{margin:6px 0 14px}
+/* inventory: each count is a box to type over; the row itself is not a link */
+.pr.iv{cursor:default}
+.pr.iv:active{background:#fff}
+.pr.iv .step input{width:72px;border-radius:10px;background:#fff;box-shadow:inset 0 0 0 1px #c4c4c4}
+.pr.iv .step input:focus{box-shadow:inset 0 0 0 2px #303030}
+html[data-theme=dark] .m.ln>.zero{color:#ff8f87}
+html[data-theme=dark] .m.ln>.low{color:#e8b33a}
+html[data-theme=dark] .sdot{background:#3fbf7f}
+html[data-theme=dark] #phone .pr.iv:active{background:var(--surf)}
+html[data-theme=dark] .pr.iv .step input{background:var(--surf);box-shadow:inset 0 0 0 1px #5c5c5c}
+html[data-theme=dark] .pr.iv .step input:focus{box-shadow:inset 0 0 0 2px #e6e6e6}
+/* the product page: status, the name and description, pricing, publishing, stock and details each in their own white card on the grey page */
+.pst .row b{font-weight:600}
+#scr.cards .sec.cd.md{padding-bottom:6px}
+.sec.md .media{padding-bottom:4px}
+.media .th.alt{opacity:.55;border:0;cursor:pointer;width:112px;height:112px;border-radius:14px;padding:0}
+.media .addm input[type=color]{width:44px;height:30px;border:0;background:none;margin-top:6px;padding:0;cursor:pointer}
+.cbox .ttin{font-size:20px;font-weight:500;line-height:1.3;padding:4px 0 10px;margin:0}
+.cbox .descrow{border-top:0;margin-top:0;padding-bottom:6px}
+.cbox>.fld:last-child,.cbox>.two:last-child>.fld{margin-bottom:0}
+.pft{margin:-2px 2px 0;font-size:13px;color:var(--mute)}
+.row.pub{cursor:default;padding:2px 0;border-bottom:0}
+.cdh .cdn{font-size:14px;font-weight:500;color:var(--mute);white-space:nowrap}
+.cbox .vr b{font-weight:600}
+.cbox .vr:first-child{padding-top:0}
+.cbox .fld.sku{margin-top:12px}
+.cdx{padding:10px 12px 0}
+html[data-theme=dark] #phone .pst .row:active{background:none}
+textarea.ttin{resize:none;overflow:hidden;field-sizing:content;min-height:0}

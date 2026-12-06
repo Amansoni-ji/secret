@@ -458,34 +458,47 @@ function prodRows() {
 }
 /* Long lists show 50 rows at a time; "Show more" adds 50. Big shops otherwise wait seconds for thousands of rows. */
 const moreBtn2 = (act, left, what) => left > 0 ? `<div class="more"><button class="big wh" data-a="${act}">Show more ${what} <span style="color:var(--mute);font-weight:500">· ${left} more</span></button></div>` : '';
+/* a product row: two-line title, how many are left (amber when low, red when none) and variants; a green dot for active, a tag for draft or archived */
+const prodMark = p => p.status === 'active' ? '<span class="sdot" aria-hidden="true"></span><span class="sro">Active</span>' : p.status === 'archived' ? '<span class="bd">Archived</span>' : '<span class="bd in">Draft</span>';
+const stockFact = n => [n + ' available', n === 0 ? 'zero' : n < 10 ? 'low' : ''];
+const prodRow = p => `<a class="pr" href="#/product/${p.id}">${thumb(p)}<span><b>${esc(p.title)}</b>${facts(stockFact(H.stockOf(p)), p.variants.length ? plural(p.variants.length, 'variant') : '')}</span>${prodMark(p)}</a>`;
+const PEMPTY = { active: ['No active products', 'Products show here once you make them active, and only active products are on sale in your store.'], draft: ['No draft products', 'A new product starts as a draft, hidden from your store until you make it active.'], archived: ['No archived products', 'Archive a product you no longer sell: it leaves your store and your lists, and its past orders stay as they are.'] };
+function prodEmpty() {
+  if (u.prodQ.trim() || fCount(u.prodF)) return `<div class="empty">${ic('search', 28)}<b>No products match</b>Try another search, or clear the filters.<button class="pb" data-a="prodclear">Clear search and filters</button></div>`;
+  if (!S().products.length) return `<div class="empty">${ic('tag', 28)}<b>Add your first product</b>Give it a photo, a price and how many you have. It goes on sale in your store once it is active.<button class="pb dk" data-a="newprod">Add product</button></div>`;
+  const [t, d] = PEMPTY[u.prodTab] || ['No products here', ''];
+  return `<div class="empty">${ic('tag', 28)}<b>${t}</b>${d}<button class="pb" data-a="ptab" data-id="all">Show all products</button></div>`;
+}
 function prodList(rows = prodRows()) {
   const show = rows.slice(0, u.prodLim || 50);
-  return show.map(p => `<a class="pr" href="#/product/${p.id}">${thumb(p)}<span><b>${esc(p.title)}</b>${stockTxt(p)}</span>${prodBd(p)}</a>`).join('') + moreBtn2('pmoreload', rows.length - show.length, 'products') || `<div class="empty">${ic('tag', 28)}<b>No products found</b>Try another tab or search.</div>`;
+  if (!show.length) return prodEmpty();
+  return show.map(prodRow).join('') + (rows.length > show.length ? moreBtn2('pmoreload', rows.length - show.length, 'products') : `<p class="hint" style="text-align:center">${plural(rows.length, 'product')}</p>`);
 }
 function vProducts() {
   const rows = prodRows();
   return tabPage('products', 'Products', plusBtn('newprod', 'Add product') + moreBtn('prodmore'), `<div class="tools"><label class="srch">${ic('search', 18)}<input data-in="prodQ" value="${esc(u.prodQ)}" placeholder="Search" aria-label="Search products"></label>${toolBtns('prodsort', u.prodSort !== 'created' || !u.prodDesc, 'prodfilt', u.prodF)}</div>
-  <div class="chips">${[['all', 'All'], ['active', 'Active'], ['draft', 'Draft'], ['archived', 'Archived']].map(([k, l]) => `<button class="${k === u.prodTab ? 'on' : ''}" data-a="ptab" data-id="${k}">${l}</button>`).join('')}</div>${fChips(PFILT, u.prodF, 'unpf')}
+  <div class="chips" role="group" aria-label="Show products">${[['all', 'All'], ['active', 'Active'], ['draft', 'Draft'], ['archived', 'Archived']].map(([k, l]) => `<button class="${k === u.prodTab ? 'on' : ''}" data-a="ptab" data-id="${k}" aria-pressed="${k === u.prodTab}">${l}</button>`).join('')}</div>${fChips(PFILT, u.prodF, 'unpf')}
   <div id="plist">${prodList(rows)}</div>`);
 }
 function blankProduct() { return { id: '', title: '', kind: 'jar', color: '#c98b5a', price: 0, compare: 0, cost: 0, stock: 0, sku: '', status: 'draft', type: '', vendor: S().store.name, tags: [], desc: '', img: '', option: '', variants: [], created: Date.now() }; }
 function vProduct(id) {
   if (!u.pd || u.pd.key !== id) { const p = id === 'new' ? blankProduct() : H.prod(id); if (!p) return push('Product', backBtn('products'), '', '<div class="empty"><b>Product not found</b></div>'); u.pd = { key: id, p: JSON.parse(JSON.stringify(p)), cols: S().collections.filter(c => c.pids.includes(p.id)).map(c => c.id) }; u.pd.orig = pSnap(); }
   const p = u.pd.p, KINDS = ['jar', 'tee', 'mug', 'bag', 'bottle', 'candle'], stock = H.stockOf(p);
-  return push(esc(p.title || 'Add product'), pTopL(), pTopR(), `<form id="pf" data-f="psave" onsubmit="return false">
-  <div class="sec" style="border-top:0;padding-top:4px"><button type="button" class="row" data-a="pstatus" style="padding:4px 0 12px"><span class="x"><b style="font-weight:650">Product status</b></span>${prodBd(p)}${ic('chev', 18)}</button>
-    <h2>Media<span class="sp"></span>${p.img ? '<button type="button" class="lnk" data-a="prmimg">Remove photo</button>' : ''}</h2><div class="media">${thumb(p)}<label class="addm addp" tabindex="0">${ic('plus', 22)}<span>${p.img ? 'Change photo' : 'Add photo'}</span><input type="file" accept="image/*" data-pimg hidden></label>${(p.img ? [] : KINDS.filter(k => k !== p.kind).slice(0, 2)).map(k => `<button type="button" class="th" data-a="pkind" data-id="${k}" aria-label="Use ${k} picture" style="opacity:.55;border:0;cursor:pointer;width:112px;height:112px;border-radius:14px">${H.art({ ...p, kind: k })}</button>`).join('')}<label class="addm">Colour<br><input type="color" data-pc value="${esc(p.color)}" style="width:44px;height:30px;border:0;background:none;margin-top:6px"></label></div>
-    <input class="ttin" data-pf="title" value="${esc(p.title)}" placeholder="Product title" aria-label="Product title" style="margin-top:12px">
-    <button type="button" class="row descrow" data-a="pdesc"><span class="x">Description<small class="${p.desc ? '' : 'emp'}">${p.desc ? esc(p.desc) : 'Add a description'}</small></span>${ic('chev', 18)}</button>
-    <div class="two"><label class="fld"><span>Price (${esc(S().settings.cur)})</span><input data-pf="price" inputmode="decimal" value="${p.price || ''}"></label><label class="fld"><span>Compare-at price</span><input data-pf="compare" inputmode="decimal" value="${p.compare || ''}"></label></div>
+  const rows = [['tag', 'Type', p.type || 'Not set', 'ptype'], ['store', 'Vendor', p.vendor || 'Not set', 'pvendor'], ['layers', 'Collections', S().collections.filter(c => u.pd.cols.includes(c.id)).map(c => c.title).join(', ') || 'None', 'pcols'], ['hash', 'Tags', (p.tags || []).join(', ') || 'None', 'ptags']];
+  /* white cards on the grey page, as in the reference app; an existing product's name sits in its own card and moves up into the top bar once it scrolls away */
+  return push(id === 'new' ? 'Add product' : '', pTopL(), pTopR(), `${id !== 'new' ? `<h1 class="sro" id="ptl">${esc(p.title || 'Product')}</h1>` : ''}<form id="pf" data-f="psave" onsubmit="return false">
+  ${cardSec('', `<button type="button" class="row" data-a="pstatus"><span class="x"><b>Product status</b></span>${prodBd(p)}${ic('chev', 18)}</button>`, 'rows pst')}
+  <section class="sec cd md"><div class="cdh"><h2>Media</h2>${p.img ? '<button type="button" class="lnk" data-a="prmimg">Remove photo</button>' : ''}</div><div class="media">${thumb(p)}<label class="addm addp" tabindex="0">${ic('plus', 22)}<span>${p.img ? 'Change photo' : 'Add photo'}</span><input type="file" accept="image/*" data-pimg hidden></label>${(p.img ? [] : KINDS.filter(k => k !== p.kind).slice(0, 2)).map(k => `<button type="button" class="th alt" data-a="pkind" data-id="${k}" aria-label="Use ${k} picture">${H.art({ ...p, kind: k })}</button>`).join('')}<label class="addm">Colour<br><input type="color" data-pc value="${esc(p.color)}"></label></div></section>
+  ${cardSec('', `<textarea class="ttin" data-pf="title" rows="1" placeholder="Product title" aria-label="Product title" enterkeyhint="done">${esc(p.title)}</textarea>
+    <button type="button" class="row descrow" data-a="pdesc"><span class="x">Description<small class="${p.desc ? '' : 'emp'}">${p.desc ? esc(p.desc) : 'Add a description'}</small></span>${ic('chev', 18)}</button>`, 'ptc')}
+  ${cardSec('Pricing', `<div class="two"><label class="fld"><span>Price (${esc(S().settings.cur)})</span><input data-pf="price" inputmode="decimal" value="${p.price || ''}"></label><label class="fld"><span>Compare-at price</span><input data-pf="compare" inputmode="decimal" value="${p.compare || ''}"></label></div>
     <label class="fld"><span>Cost per item</span><input data-pf="cost" inputmode="decimal" value="${p.cost || ''}"></label>
-    ${p.price > 0 && p.cost > 0 ? `<p style="margin:-4px 0 0;font-size:13px;color:var(--mute)">Profit ${money(p.price - p.cost)} per item · margin ${((p.price - p.cost) / p.price * 100).toFixed(1)}%</p>` : ''}</div>
-  <div class="sec"><h2>Publishing<span class="sp"></span></h2><div class="row" style="cursor:default;padding-top:0">${ic('web', 18)}<span class="x">Online Store, Point of Sale<small>${p.status === 'active' ? 'Visible in your store' : 'Hidden until the product is active'}</small></span></div></div>
-  <div class="sec"><h2>${p.variants.length ? 'Variants' : 'Inventory'}<span class="sp"></span><span style="font-size:14px;font-weight:500;color:var(--mute)">${stock} available</span></h2>
-    ${p.variants.length ? p.variants.map((v, k) => `<div class="vr"><span><b style="font-weight:600">${esc(p.option || 'Option')}: ${esc(v.name)}</b><small>${money(v.price ?? p.price)}</small></span>${stepper('pv' + k, v.stock)}</div>`).join('') : `<div class="vr"><span>Available<small>Pune studio</small></span>${stepper('ps', p.stock)}</div>`}
-    <label class="fld" style="margin-top:12px"><span>SKU</span><input data-pf="sku" value="${esc(p.sku)}" autocomplete="off"></label></div>
-  <div class="sec" style="padding-top:4px">${[['tag', 'Type', p.type || 'Not set', 'ptype'], ['store', 'Vendor', p.vendor || 'Not set', 'pvendor'], ['layers', 'Collections', S().collections.filter(c => u.pd.cols.includes(c.id)).map(c => c.title).join(', ') || 'None', 'pcols'], ['hash', 'Tags', (p.tags || []).join(', ') || 'None', 'ptags']].map(([i, l, v, a]) => `<button type="button" class="row" data-a="${a}">${ic(i, 20)}<span class="x">${l}<small>${esc(v)}</small></span>${ic('chev', 18)}</button>`).join('')}</div>
-  ${id !== 'new' ? `<div class="sec"><button type="button" class="big wh red-t" data-a="pdel">${ic('trash', 18)}Delete product</button></div>` : ''}</form>`);
+    ${p.price > 0 && p.cost > 0 ? `<p class="pft">Profit ${money(p.price - p.cost)} per item · margin ${((p.price - p.cost) / p.price * 100).toFixed(1)}%</p>` : ''}`)}
+  ${cardSec('Publishing', `<div class="row pub">${ic('web', 18)}<span class="x">Online Store, Point of Sale<small>${p.status === 'active' ? 'Visible in your store' : 'Hidden until the product is active'}</small></span></div>`)}
+  ${cardSec(p.variants.length ? 'Variants' : 'Inventory', `${p.variants.length ? p.variants.map((v, k) => `<div class="vr"><span><b>${esc(p.option || 'Option')}: ${esc(v.name)}</b><small>${money(v.price ?? p.price)}</small></span>${stepper('pv' + k, v.stock)}</div>`).join('') : `<div class="vr"><span>Available<small>Pune studio</small></span>${stepper('ps', p.stock)}</div>`}
+    <label class="fld sku"><span>SKU</span><input data-pf="sku" value="${esc(p.sku)}" autocomplete="off"></label>`, '', `<span class="cdn">${stock} available</span>`)}
+  ${cardSec('', rows.map(([i, l, v, a]) => `<button type="button" class="row" data-a="${a}">${ic(i, 20)}<span class="x">${l}<small>${esc(v)}</small></span>${ic('chev', 18)}</button>`).join(''), 'rows')}
+  ${id !== 'new' ? `<div class="cdx"><button type="button" class="big wh red-t" data-a="pdel">${ic('trash', 18)}Delete product</button></div>` : ''}</form>`);
 }
 const pSnap = () => JSON.stringify([u.pd.p, [...u.pd.cols].sort()]);
 const pDirty = () => !!u.pd && (u.pd.key === 'new' || pSnap() !== u.pd.orig);
@@ -493,16 +506,21 @@ const pTopL = () => pDirty() ? '<button class="pb" data-a="pcancel">Cancel</butt
 const pTopR = () => pDirty() ? '<button class="pb dk" data-a="psave">Save</button>' : `<button class="cb" data-a="pmore" aria-label="More actions">${ic('dots', 20)}</button>`;
 function pTop() { const l = $('.tb .l'), r = $('.tb .r'); if (u.pd && l && r && cur().r === 'product') { l.innerHTML = pTopL(); r.innerHTML = pTopR(); } }
 const stepper = (k, v) => `<span class="step"><button type="button" data-a="stp" data-id="${k}|-1" aria-label="Less" ${+v > 0 ? '' : 'disabled'}>${H.ic('minus', 16)}</button><input value="${+v || 0}" data-stp="${k}" inputmode="numeric" aria-label="Quantity"><button type="button" data-a="stp" data-id="${k}|1" aria-label="More">${H.ic('plus', 16)}</button></span>`;
+/* inventory: one row per product or option, its option and SKU, a word when stock is low or out, and the count to type over */
+const invFacts = (p, v, n) => facts(v ? esc(v.name) : '', p.sku ? [esc(p.sku), 'dv'] : '', n === 0 ? ['Out of stock', 'zero'] : n < 10 ? ['Low stock', 'low'] : '');
 function invList() {
   const q = (u.invQ || '').trim().toLowerCase(), rows = [];
   S().products.filter(p => p.status !== 'archived' && (!q || (p.title + ' ' + p.sku).toLowerCase().includes(q) || p.variants.some(v => String(v.name).toLowerCase().includes(q)))).forEach(p => p.variants.length ? p.variants.forEach((v, k) => rows.push([p, v, k])) : rows.push([p, null, -1]));
   const show = rows.slice(0, u.invLim || 50);
-  return (show.map(([p, v, k]) => { const n = v ? +v.stock : +p.stock; return `<div class="pr" style="cursor:default">${thumb(p)}<span><b>${esc(p.title)}</b><span class="m ${n === 0 ? 'zero' : n < 10 ? 'low' : ''}">${v ? esc(v.name) + ' · ' : ''}${esc(p.sku)}</span></span><span class="step"><input value="${n}" data-inv="${p.id}|${k}" inputmode="numeric" aria-label="Available for ${esc(p.title)}${v ? ' ' + esc(v.name) : ''}" style="width:72px;background:var(--surf);box-shadow:inset 0 0 0 1px #d4d4d4"></span></div>`; }).join('') || `<div class="empty"><b>Nothing matches</b></div>`) + moreBtn2('imoreload', rows.length - show.length, 'items');
+  if (!show.length) return q ? `<div class="empty">${ic('search', 28)}<b>No stock matches</b>Try another product name, option or SKU.<button class="pb" data-a="invclear">Clear search</button></div>`
+    : `<div class="empty">${ic('inv', 28)}<b>Nothing to count yet</b>Every product you add shows here with how many you have, so you can count stock in one place.<button class="pb dk" data-a="newprod">Add product</button></div>`;
+  return show.map(([p, v, k]) => { const n = v ? +v.stock : +p.stock; return `<div class="pr iv">${thumb(p)}<span><b>${esc(p.title)}</b>${invFacts(p, v, n)}</span><span class="step"><input value="${n}" data-inv="${p.id}|${k}" inputmode="numeric" aria-label="Available for ${esc(p.title)}${v ? ' ' + esc(v.name) : ''}"></span></div>`; }).join('')
+    + (rows.length > show.length ? moreBtn2('imoreload', rows.length - show.length, 'items') : `<p class="hint" style="text-align:center">${plural(rows.length, 'item')}</p>`);
 }
 function vInventory() {
   return tabPage('inventory', 'Inventory', '', `<div class="tools"><label class="srch">${ic('search', 18)}<input data-in="invQ" value="${esc(u.invQ || '')}" placeholder="Search" aria-label="Search inventory"></label></div>
-  <div id="ilist">${invList()}</div>
-  <p style="padding:12px;color:var(--mute);font-size:13px;margin:0">Type a new count and it saves when you leave the box.</p>`);
+  <p class="hint lead">Type a new count over the old one. It saves when you leave the box.</p>
+  <div id="ilist">${invList()}</div>`);
 }
 
 /* ---------- customers ---------- */
@@ -682,15 +700,15 @@ const A = {
   close: () => closeSheet(),
   cfok: () => { const f = u.cfn; if (sheet.querySelector('[data-a=cfok].red')) buzz('heavy'); closeSheet(); f && f(); },
   drop: () => { if (u.drop) closeDrop(); else { u.drop = true; draw(); } },
-  tab: id => { u.ordTab = id; u.ordLim = 50; if (cur().r !== 'orders') return; const l = $('#olist', scr); if (!l) return draw();
-    scr.querySelectorAll('.chips [data-a=tab]').forEach(b => { const on = b.dataset.id === id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
-    l.innerHTML = ordList(); fadeIn(l); chipInView(true); },
+  tab: id => { u.ordTab = id; u.ordLim = 50; if (cur().r === 'orders') tabIn('tab', id, '#olist', ordList); },
   ordclear: () => { u.ordQ = ''; u.ordF = { pay: '', ful: '', ch: '' }; u.ordLim = 50; draw(); fadeIn($('#olist', scr)); const i = $('[data-in=ordQ]', scr); if (i) i.focus({ preventScroll: true }); },
-  pmoreload: () => { u.prodLim = (u.prodLim || 50) + 50; $('#plist').innerHTML = prodList(); },
+  pmoreload: () => moreIn('#plist', '.pr', () => { u.prodLim = (u.prodLim || 50) + 50; return prodList(); }),
+  prodclear: () => { u.prodQ = ''; u.prodF = { type: '', stock: '', vendor: '' }; u.prodLim = 50; draw(); fadeIn($('#plist', scr)); const i = $('[data-in=prodQ]', scr); if (i) i.focus({ preventScroll: true }); },
   cmoreload: () => { u.custLim = (u.custLim || 50) + 50; $('#clist').innerHTML = custList(); },
-  imoreload: () => { u.invLim = (u.invLim || 50) + 50; $('#ilist').innerHTML = invList(); },
-  ordmoreload: () => { const l = $('#olist'), n = l.querySelectorAll('.li').length; u.ordLim = (u.ordLim || 50) + 50; l.innerHTML = ordList(); l.querySelectorAll('.li').forEach((r, i) => { if (i >= n) fadeIn(r, 150); }); },
-  ptab: id => { u.prodTab = id; u.prodLim = 50; draw(); },
+  imoreload: () => moreIn('#ilist', '.pr', () => { u.invLim = (u.invLim || 50) + 50; return invList(); }),
+  invclear: () => { u.invQ = ''; u.invLim = 50; const l = $('#ilist', scr), i = $('[data-in=invQ]', scr); if (l) { l.innerHTML = invList(); fadeIn(l); } if (i) { i.value = ''; i.focus({ preventScroll: true }); } },
+  ordmoreload: () => moreIn('#olist', '.li', () => { u.ordLim = (u.ordLim || 50) + 50; return ordList(); }),
+  ptab: id => { u.prodTab = id; u.prodLim = 50; if (cur().r === 'products') tabIn('ptab', id, '#plist', prodList); },
   dtab: id => { u.dTab = id; draw(); },
   metric: id => { u.metric = id; draw(); },
   dash: () => openSheet(dashSheet()),
@@ -930,7 +948,7 @@ function custPick() { const q = (u.cq || '').toLowerCase(), act = u.cpAct === 'q
     + S().customers.filter(c => !q || (c.name + c.email + c.city + (c.phone || '')).toLowerCase().includes(q)).map(c => `<button class="row" data-a="${act}" data-id="${c.id}">${ic('user', 20)}<span class="x">${esc(c.name)}<small>${esc(c.email)} • ${esc(c.city)}</small></span></button>`).join('') || '<div class="empty">No customers match</div>'; }
 function readStock(k) { const p = u.pd.p; return k === 'ps' ? +p.stock || 0 : +p.variants[+k.slice(2)].stock || 0; }
 function setStock(k, v) { const p = u.pd.p; v = Math.max(0, Math.round(+v || 0)); if (k === 'ps') p.stock = v; else p.variants[+k.slice(2)].stock = v; }
-function readForm() { const p = u.pd && u.pd.p, f = $('#pf'); if (!p || !f) return; f.querySelectorAll('[data-pf]').forEach(el => { const k = el.dataset.pf; p[k] = ['price', 'compare', 'cost'].includes(k) ? Math.max(0, +el.value || 0) : el.value; }); }
+function readForm() { const p = u.pd && u.pd.p, f = $('#pf'); if (!p || !f) return; f.querySelectorAll('[data-pf]').forEach(el => { const k = el.dataset.pf; p[k] = ['price', 'compare', 'cost'].includes(k) ? Math.max(0, +el.value || 0) : k === 'title' ? el.value.replace(/\s*[\r\n]+\s*/g, ' ') : el.value; }); }
 async function copy(t, m) { try { if (window.Android && window.Android.copy) { window.Android.copy(String(t)); toast(m || 'Copied'); return; } await navigator.clipboard.writeText(t); toast(m || 'Copied'); } catch (e) { toast('Copying was blocked here'); } }
 
 /* ---------- router ---------- */
@@ -974,11 +992,16 @@ function fadeCopy(over) { try {
 } catch (e) { phone.querySelectorAll('.xc').forEach(x => x.remove()); } }
 /* Detail screens: once the big title scrolls under the top bar, a small copy of it fades into the bar */
 const mini = { at: 0, tb: null };
+/* a product's name box grows to show the whole name, as in the reference app; a WebView without field-sizing gets its height set by hand */
+const FS = !!(window.CSS && CSS.supports && CSS.supports('field-sizing', 'content'));
+function fitTa(t) { if (FS || !t) return; t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }
+const belowBar = (el, tb) => Math.max(1, el.getBoundingClientRect().bottom - scr.getBoundingClientRect().top + scr.scrollTop - tb.offsetHeight);
 function miniTitle() {
-  const tb = scr.querySelector(':scope > .tb'), h = scr.querySelector(':scope > .dh h1'), c = tb && tb.querySelector('.c');
+  const tb = scr.querySelector(':scope > .tb'), h = scr.querySelector(':scope > .dh h1'), ti = !h && scr.querySelector(':scope > #pf .ttin'), c = tb && tb.querySelector('.c');
   mini.tb = tb; mini.at = 0; if (!tb) return;
   if (h && c && !c.textContent.trim()) { const t = h.cloneNode(true); t.querySelectorAll('.bd').forEach(b => b.remove());
     c.innerHTML = `<span class="mt" aria-hidden="true">${esc(t.textContent.trim())}</span>`; mini.at = Math.max(1, h.offsetTop + h.offsetHeight - tb.offsetHeight); }
+  else if (ti && c && !c.textContent.trim()) { c.innerHTML = `<span class="mt" aria-hidden="true">${esc(ti.value.trim() || 'Product')}</span>`; mini.at = belowBar(ti, tb); }
   onScr();
 }
 function onScr() { const tb = mini.tb; if (!tb || !tb.isConnected) return; const y = scr.scrollTop; tb.classList.toggle('sc', y > 2); if (mini.at) tb.classList.toggle('mini', y > mini.at); }
@@ -1002,8 +1025,8 @@ function draw() {
   if (!lastR) trail.push(key); else if (moved) { marks[lastR] = scr.scrollTop; if (back) trail.pop(); else if (rep) trail[trail.length - 1] = key; else { trail.push(key); if (trail.length > 40) trail.shift(); } }
   const keep = !moved ? scr.scrollTop : back ? marks[key] || 0 : 0; if (moved) u.drop = false; // going back returns to the same place in the list
   if (moved && lastR) { if (r === 'menu' || scr.classList.contains('mn')) fadeCopy(r !== 'menu'); else coverOld(pushed || scr.classList.contains('wh')); }
-  scr.innerHTML = v(id); scr.className = pushed ? (['order', 'draft'].includes(r) ? 'wh cards' : 'wh') : r === 'menu' ? 'mn' : ''; $('.sbar').classList.toggle('dk', pushed);
-  scr.scrollTop = keep; lastR = key; miniTitle();
+  scr.innerHTML = v(id); scr.className = pushed ? (['order', 'draft', 'product'].includes(r) ? 'wh cards' : 'wh') : r === 'menu' ? 'mn' : ''; $('.sbar').classList.toggle('dk', pushed);
+  fitTa($('textarea.ttin', scr)); scr.scrollTop = keep; lastR = key; miniTitle();
   if (r === 'home') { const ms = $('.mets', scr), on = ms && $('.met.on', ms); if (on && on.offsetLeft + on.offsetWidth > ms.clientWidth) ms.scrollLeft = on.offsetLeft + on.offsetWidth - ms.clientWidth + 8; } // the chosen number stays in view
   chipInView(false);
   const t = TABOF[r] || 'home', hideNav = ['fulfil', 'neworder', 'product', 'refund', 'menu', 'sale'].includes(r), unf = S().orders.some(o => o.fulfill === 'unfulfilled' && o.payment !== 'refunded' && !o.cancelled);
@@ -1013,6 +1036,12 @@ function draw() {
 }
 
 /* the chosen tab in a row of tabs stays in view; a tap slides the row along, a fresh screen just starts there */
+/* a list's tabs switch in place: the header, search and scroll stay, only the rows change, with the same short fade */
+function tabIn(act, id, sel, html) { const l = $(sel, scr); if (!l) return draw();
+  scr.querySelectorAll(`.chips [data-a=${act}]`).forEach(b => { const on = b.dataset.id === id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+  l.innerHTML = html(); fadeIn(l); chipInView(true); }
+/* "Show more" adds rows under the ones already there; only the new rows fade in */
+function moreIn(sel, row, html) { const l = $(sel, scr); if (!l) return; const n = l.querySelectorAll(row).length; l.innerHTML = html(); l.querySelectorAll(row).forEach((r, i) => { if (i >= n) fadeIn(r, 150); }); }
 function chipInView(slide) { const on = $('.chips .on', scr), row = on && on.parentElement; if (!row) return;
   const a = row.getBoundingClientRect(), b = on.getBoundingClientRect(), d = b.right > a.right - 12 ? b.right - a.right + 24 : b.left < a.left + 12 ? b.left - a.left - 24 : 0;
   if (d) row.scrollTo({ left: row.scrollLeft + d, behavior: slide && !calm() ? 'smooth' : 'auto' }); }
@@ -1052,7 +1081,7 @@ phone.addEventListener('input', e => {
   else if (t.id === 'descEd') { const n = $('#descN'); if (n) n.textContent = t.value.length; }
   else if (k === 'awb') { const tu = $('#turl'); if (tu) tu.value = trackUrl($('[name=carrier]').value, t.value.trim()); }
   if (t.dataset.rfr !== undefined && u.rf) u.rf.reason = t.value;
-  if (t.dataset.pf !== undefined && u.pd) { readForm(); pTop(); }
+  if (t.dataset.pf !== undefined && u.pd) { readForm(); pTop(); if (t.dataset.pf === 'title') { const m = $('.tb .mt', scr), h = $('#ptl', scr), v = t.value.trim() || 'Product'; fitTa(t); if (m) m.textContent = v; if (h) h.textContent = v; if (m && mini.tb) { mini.at = belowBar(t, mini.tb); onScr(); } } }
   if (t.dataset.pc !== undefined && u.pd) { u.pd.p.color = t.value; readForm(); draw(); }
 });
 phone.addEventListener('change', e => {
@@ -1077,14 +1106,16 @@ phone.addEventListener('change', e => {
   if (t.dataset.col) { const c = u.pd.cols; t.checked ? c.push(t.dataset.col) : c.splice(c.indexOf(t.dataset.col), 1); readForm(); draw(); }
   if (t.dataset.csub) { const c = H.cust(t.dataset.csub); c.unsub = !t.checked; save(t.checked ? 'Subscribed to email' : 'Unsubscribed from email'); draw(); }
   if (t.dataset.dact) { const d = S().discounts.find(x => x.code === t.dataset.dact); d.active = t.checked; save(d.active ? 'Discount activated' : 'Discount paused'); draw(); }
-  if (t.dataset.inv) { const [pid, k] = t.dataset.inv.split('|'), p = H.prod(pid), v = Math.max(0, Math.round(+t.value || 0)); if (+k >= 0) p.variants[+k].stock = v; else p.stock = v; p.stock = H.stockOf(p); save('Changes saved'); }
+  if (t.dataset.inv) { const [pid, k] = t.dataset.inv.split('|'), p = H.prod(pid), v = Math.max(0, Math.round(+t.value || 0)), vr = p && +k >= 0 ? p.variants[+k] : null; if (!p || (+k >= 0 && !vr)) return;
+    if (vr) vr.stock = v; else p.stock = v; p.stock = H.stockOf(p); t.value = v; const m = t.closest('.pr') && t.closest('.pr').querySelector('.m.ln'); if (m) m.outerHTML = invFacts(p, vr, v); save('Changes saved'); }
   if (t.dataset.pf) readForm();
   if (t.dataset.dm) { const D = dash(), k = t.dataset.dm;
     if (k === 'prev') D.prev = t.checked;
     else { const m = new Set(D.m); if (t.checked) m.add(k); else if (m.size > 1) m.delete(k); else { t.checked = true; return toast('Keep at least one number on Home', true); } D.m = Object.keys(DMETS).filter(x => m.has(x)); }
     lsSet(DASH, D); if (cur().r === 'home') draw(); }
 });
-document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && (e.target.classList.contains('addp') || e.target.hasAttribute('data-kbclick'))) { e.preventDefault(); const i = e.target.querySelector('input'); if (i) i.click(); return; } if (e.key === 'Enter' && e.target.dataset && e.target.dataset.in === 'sq') { e.preventDefault(); const a = $('#sres a.row'); if (a) a.click(); return; }
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches && e.target.matches('textarea.ttin')) { e.preventDefault(); e.target.blur(); return; }
+ if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && (e.target.classList.contains('addp') || e.target.hasAttribute('data-kbclick'))) { e.preventDefault(); const i = e.target.querySelector('input'); if (i) i.click(); return; } if (e.key === 'Enter' && e.target.dataset && e.target.dataset.in === 'sq') { e.preventDefault(); const a = $('#sres a.row'); if (a) a.click(); return; }
   if (e.key === 'Enter' && e.target.dataset && e.target.dataset.in === 'qsQ') { e.preventDefault(); qsEnter(e.target); return; } if (e.key === 'Tab' && sheet.classList.contains('on')) { H.trapTab(e, sheet.querySelector('.pan')); return; } if (e.key === 'Escape') { if (sheet.classList.contains('on')) closeSheet(); else if (u.drop) closeDrop(); } });
 window.addEventListener('hashchange', () => { closeSheet(); draw(); });
 /* ---------- appearance: follow the phone, or the choice in Menu > Appearance ---------- */

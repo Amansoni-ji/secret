@@ -460,7 +460,7 @@ function prodRows() {
 const moreBtn2 = (act, left, what) => left > 0 ? `<div class="more"><button class="big wh" data-a="${act}">Show more ${what} <span style="color:var(--mute);font-weight:500">· ${left} more</span></button></div>` : '';
 /* a product row: two-line title, how many are left (amber when low, red when none) and variants; a green dot for active, a tag for draft or archived */
 const prodMark = p => p.status === 'active' ? '<span class="sdot" aria-hidden="true"></span><span class="sro">Active</span>' : p.status === 'archived' ? '<span class="bd">Archived</span>' : '<span class="bd in">Draft</span>';
-const stockFact = n => [n + ' available', n === 0 ? 'zero' : n < 10 ? 'low' : ''];
+const stockFact = n => [whole(n) + ' available', n === 0 ? 'zero' : n < 10 ? 'low' : ''];
 const prodRow = p => `<a class="pr" href="#/product/${p.id}">${thumb(p)}<span><b>${esc(p.title)}</b>${facts(stockFact(H.stockOf(p)), p.variants.length ? plural(p.variants.length, 'variant') : '')}</span>${prodMark(p)}</a>`;
 const PEMPTY = { active: ['No active products', 'Products show here once you make them active, and only active products are on sale in your store.'], draft: ['No draft products', 'A new product starts as a draft, hidden from your store until you make it active.'], archived: ['No archived products', 'Archive a product you no longer sell: it leaves your store and your lists, and its past orders stay as they are.'] };
 function prodEmpty() {
@@ -496,7 +496,7 @@ function vProduct(id) {
     ${p.price > 0 && p.cost > 0 ? `<p class="pft">Profit ${money(p.price - p.cost)} per item · margin ${((p.price - p.cost) / p.price * 100).toFixed(1)}%</p>` : ''}`)}
   ${cardSec('Publishing', `<div class="row pub">${ic('web', 18)}<span class="x">Online Store, Point of Sale<small>${p.status === 'active' ? 'Visible in your store' : 'Hidden until the product is active'}</small></span></div>`)}
   ${cardSec(p.variants.length ? 'Variants' : 'Inventory', `${p.variants.length ? p.variants.map((v, k) => `<div class="vr"><span><b>${esc(p.option || 'Option')}: ${esc(v.name)}</b><small>${money(v.price ?? p.price)}</small></span>${stepper('pv' + k, v.stock)}</div>`).join('') : `<div class="vr"><span>Available<small>Pune studio</small></span>${stepper('ps', p.stock)}</div>`}
-    <label class="fld sku"><span>SKU</span><input data-pf="sku" value="${esc(p.sku)}" autocomplete="off"></label>`, '', `<span class="cdn">${stock} available</span>`)}
+    <label class="fld sku"><span>SKU</span><input data-pf="sku" value="${esc(p.sku)}" autocomplete="off"></label>`, '', `<span class="cdn">${whole(stock)} available</span>`)}
   ${cardSec('', rows.map(([i, l, v, a]) => `<button type="button" class="row" data-a="${a}">${ic(i, 20)}<span class="x">${l}<small>${esc(v)}</small></span>${ic('chev', 18)}</button>`).join(''), 'rows')}
   ${id !== 'new' ? `<div class="cdx"><button type="button" class="big wh red-t" data-a="pdel">${ic('trash', 18)}Delete product</button></div>` : ''}</form>`);
 }

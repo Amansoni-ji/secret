@@ -33,7 +33,7 @@ const J = JSON.stringify;
   // 1. the list: rows without lines, the name on up to two lines, a facts line, a dot or a tag
   await go('products');
   const L = await p.evaluate(() => [...document.querySelectorAll('#plist a.pr')].map(r => { const id = r.getAttribute('href').split('/').pop(), x = HAAT.prod(id), n = HAAT.stockOf(x), sp = [...r.querySelectorAll('.m.ln > span')], v = x.variants.length;
-    return { id, status: x.status, facts: sp.map(s => s.textContent), want: [n + ' available', ...(v ? [v + ' variant' + (v === 1 ? '' : 's')] : [])], cls: sp[0].className, wantCls: n === 0 ? 'zero' : n < 10 ? 'low' : '',
+    return { id, status: x.status, facts: sp.map(s => s.textContent), want: [n.toLocaleString('en-IN') + ' available', ...(v ? [v + ' variant' + (v === 1 ? '' : 's')] : [])], cls: sp[0].className, wantCls: n === 0 ? 'zero' : n < 10 ? 'low' : '',
       mark: r.querySelector('.sdot') ? ['dot', r.querySelector('.sdot').getAttribute('aria-hidden'), (r.querySelector('.sro') || {}).textContent].join(':') : (r.querySelector('.bd') || {}).textContent,
       line: getComputedStyle(r).borderBottomWidth, clamp: getComputedStyle(r.querySelector('b')).webkitLineClamp }; }));
   ok(L.length === 8, 'every product is listed: ' + L.length);
@@ -116,6 +116,12 @@ const J = JSON.stringify;
   await spy(p); await p.click('[data-a=pmoreload]'); await W(p, 300);
   const M = await p.evaluate(() => ({ rows: document.querySelectorAll('#plist a.pr').length, n: HAAT.S.products.length, an: window.__an.filter(a => /\bpr\b/.test(a.el)).map(a => a.ms), foot: (document.querySelector('#plist .hint') || {}).textContent }));
   ok(M.rows === M.n && M.an.length === M.n - 50 && M.an.every(ms => ms === 150) && M.foot === M.n + ' products', 'Show more: only the new rows ease in: ' + J([M.rows, M.n, M.an.length, M.foot]));
+
+  // big counts are grouped the Indian way, on the list and on the product page
+  await edit("HAAT.prod('p1').stock = 330000;", 'products');
+  ok((await p.textContent('#plist a.pr[href$="/p1"] .m.ln > span')) === '3,30,000 available', 'a big count is grouped: ' + (await p.textContent('#plist a.pr[href$="/p1"] .m.ln > span')));
+  await go('product/p1');
+  ok((await p.textContent('#pf .cdh .cdn')) === '3,30,000 available', 'and on the product page');
 
   // 6. the product page: white cards on grey, the name in its own card and in the top bar once it scrolls away
   await fresh(); await go('product/p2');

@@ -34,7 +34,7 @@ await go('fulfil/1086');await p.fill('[name=awb]','BD99887');await p.click('[dat
 await p.click('form[data-f=fulfil] button.big');await W();out.ful=await p.locator('.trk').innerText();
 // customer tags + comment
 await go('customer/c1');await p.click('[data-a=ctags]');await W();await p.fill('#sheet [name=tags]','vip, wholesale');await p.click('#sheet button[form=sf]');await W();out.ctags=await p.locator('.tags').innerText();
-await p.fill('form[data-f=ccomment] input','Called about bulk order');await p.click('form[data-f=ccomment] button');await W();out.ccom=(await p.locator('.tl div').first().innerText()).split('\n')[0];
+await p.fill('form[data-f=ccomment] input','Called about bulk order');await p.click('form[data-f=ccomment] button');await W();out.ccom=await p.locator('.tl .te .tx').first().innerText();
 // last row reachable
 await p.locator('a[href="#/order/1007"]').click({timeout:2000}).then(()=>out.lastRow='ok').catch(e=>out.lastRow='blocked');
 // live view

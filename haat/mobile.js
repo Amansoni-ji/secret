@@ -18,7 +18,7 @@ const MI = { chev: 'M9 6l6 6-6 6', chevd: 'M6 9l6 6 6-6', chevu: 'M6 15l6-6 6 6'
   hash: 'M5 9h14M5 15h14M10 4L8 20M16 4l-2 16', live: 'M12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM8.5 15.5a5 5 0 0 1 0-7M15.5 8.5a5 5 0 0 1 0 7M5.6 18.4a9 9 0 0 1 0-12.8M18.4 5.6a9 9 0 0 1 0 12.8',
   inv: 'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10', disc: 'M6.5 4a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM17.5 15a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM19 5L5 19', chart: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
   inbox: 'M3 13l3-8h12l3 8v6H3zM3 13h5l1 3h6l1-3h5', web: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18', reset: 'M4 4v6h6M20 20v-6h-6M5 15a8 8 0 0 0 14 3M19 9A8 8 0 0 0 5 6',
-  scan: 'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M7 12h10', regi: 'M3 4h18v12H3zM8 20h8M12 16v4M7 8h4M7 11h7', sort: 'M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4', sum: 'M4 6h16M4 12h10M4 18h6', arr: 'M12 5v14M6 13l6 6 6-6', arru: 'M12 19V5M6 11l6-6 6 6', trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13', undo: 'M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3', link: 'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1', pin: 'M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', tune: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4', bulb: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2h5c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3z', lnch: 'M3 3v18h18M7 15l4-4 3 3 6-7' };
+  scan: 'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M7 12h10', regi: 'M3 4h18v12H3zM8 20h8M12 16v4M7 8h4M7 11h7', sort: 'M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4', sum: 'M4 6h16M4 12h10M4 18h6', arr: 'M12 5v14M6 13l6 6 6-6', arru: 'M12 19V5M6 11l6-6 6 6', trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13', undo: 'M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3', link: 'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1', pin: 'M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', tune: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4', bulb: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2h5c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3z', lnch: 'M3 3v18h18M7 15l4-4 3 3 6-7', clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2', cal: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4' };
 const ic = (n, s = 20, w) => MI[n] ? `<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w || (n === 'dots' ? 3.2 : 1.8)}" stroke-linecap="round" stroke-linejoin="round"><path d="${MI[n]}"/></svg>` : H.ic(n, s);
 const u = { ordTab: 'all', ordQ: '', ordSort: 'date', ordDesc: true, ordF: { pay: '', ful: '', ch: '' }, prodSort: 'created', prodDesc: true, prodF: { type: '', stock: '', vendor: '' }, custSort: 'spent', custDesc: true, prodTab: 'all', prodQ: '', custQ: '', range: 30, metric: 'sales', drop: false, pd: null, no: null, pick: null, sq: '' };
 const tm = H.tm, plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
@@ -55,6 +55,25 @@ const dayLabel = t => { const d0 = H.sod(Date.now()); if (t >= d0) return 'Today
 const longDate = t => H.fmtd(t, { day: 'numeric', month: 'short', year: 'numeric' }) + ' at ' + tm(t);
 const stockTxt = p => { const n = H.stockOf(p), v = p.variants.length; return `<span class="m ${n === 0 ? 'zero' : n < 10 ? 'low' : ''}">${n} available${v ? ' · ' + plural(v, 'variant') : ''}</span>`; };
 const prodBd = p => p.status === 'active' ? '<span class="bd ok">Active</span>' : p.status === 'archived' ? '<span class="bd">Archived</span>' : '<span class="bd in">Draft</span>';
+/* lists, after the reference app: one line of facts with thin dividers (only the first, a name, shortens when space runs out),
+   rows under a plain heading for each day, and new rows that fade in over 100 ms when a tab, filter or sort changes */
+/* a row's short facts on one line; a fact given as [text, class] can be styled on its own */
+const facts = (...a) => `<div class="m ln">${a.filter(Boolean).map(x => Array.isArray(x) ? `<span class="${x[1]}">${x[0]}</span>` : `<span>${x}</span>`).join('')}</div>`;
+const shipShort = o => o.ship === 'pickup' ? 'Pickup' : o.ship === 'express' ? 'Express' : 'Shipping';
+const ordRow = (o, when) => `<a class="li o" href="#/order/${o.no}"><div class="t"><b>#${o.no}</b><span>${money(o.total)}</span></div>${facts(esc(custName(o.cid)), plural(H.itemsCount(o), 'item'), when, [shipShort(o), 'dv'])}<div class="bs">${fulBd(o)}${payBd(o)}</div></a>`;
+function byDay(xs, dateOf, row) { let last = ''; return xs.map(x => { const g = dayLabel(dateOf(x)), h = g !== last ? `<div class="grp">${g}</div>` : ''; last = g; return h + row(x); }).join(''); }
+const fadeIn = (el, ms = 100) => { if (el && el.animate && !calm()) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: 'ease-out' }); };
+/* detail pages, after the reference app: a heading on the grey page, then a white card */
+const cardSec = (head, body, cls = '', acts = '') => `<section class="sec cd${cls ? ' ' + cls : ''}">${head ? `<div class="cdh"><h2>${head}</h2>${acts}</div>` : ''}<div class="cbox">${body}</div></section>`;
+const sIco = (n, tone = '') => `<span class="si${tone ? ' ' + tone : ''}">${ic(n, 16)}</span>`;
+const secMore = (a, id, label) => `<button class="cb sm" data-a="${a}" data-id="${id}" aria-label="${label}">${ic('dots', 18)}</button>`;
+const nth = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+const itemRow = i => `<div class="it">${thumb(i, 'lg')}<span><b>${esc(i.title)}</b>${i.variant ? `<span class="bd">${esc(i.variant)}</span>` : ''}<span class="m" style="display:block">${money(i.price)}</span></span><span class="q">× ${i.qty}</span></div>`;
+/* the timeline: newest first, under a heading for each day, comments in a bubble; the comment box stays at the bottom of the screen while the timeline shows */
+function tlHTML(evs) { let last = ''; return [...evs].sort((a, b) => b.t - a.t).map(e => { const g = dayLabel(e.t), h = g !== last ? `<div class="tld">${g}</div>` : ''; last = g;
+  return `${h}<div class="te${e.c ? ' cm' : ''}"><span class="tx">${esc(e.m)}</span><time>${tm(e.t)}</time></div>`; }).join(''); }
+const tlSec = (f, id, evs) => `<section class="sec cd tlsec"><h2>Timeline</h2><p class="tlh">Only you and your staff can see comments.</p><div class="tl" id="tl">${tlHTML(evs)}</div>
+  <form class="cmt" data-f="${f}" data-id="${id}"><input name="m" placeholder="Leave a comment" aria-label="Comment" autocomplete="off" maxlength="500"><button class="send" aria-label="Post comment">${ic('arru', 18)}</button></form></section>`;
 
 function line(vals, prev, h = 150) {
   const all = [...vals, ...(prev || [])], mx = Math.max(1, ...all), n = vals.length, X = i => n > 1 ? i / (n - 1) * 100 : 50, Y = v => h - v / mx * (h - 6);
@@ -211,41 +230,49 @@ function ordRows() {
     .filter(o => (!F.pay || (F.pay === 'partial' ? o.payment === 'paid' && o.refundedAmt > 0 : o.payment === F.pay)) && (!F.ful || o.fulfill === F.ful) && (!F.ch || o.channel === F.ch))
     .filter(o => !q || ('#' + o.no + ' ' + custName(o.cid) + ' ' + o.channel).toLowerCase().includes(q)).sort((a, b) => dir * OSORT[u.ordSort][1](a, b));
 }
+/* an empty list says what would show there, and offers one way on */
+const OEMPTY = { all: ['No orders here', 'Orders from your online store, Instagram and Quick sale show up here.'], unfulfilled: ['Nothing to send', 'Orders that still need packing and sending show up here.'], unpaid: ['No unpaid orders', 'Orders still waiting for payment, like cash on delivery, show up here.'], fulfilled: ['Nothing sent yet', 'Orders you have sent or handed over show up here.'], refunded: ['No refunds', 'Orders you refund show up here.'] };
+function ordEmpty() {
+  if (u.ordQ.trim() || fCount(u.ordF)) return `<div class="empty">${ic('search', 28)}<b>No orders match</b>Try another search, or clear the filters.<button class="pb" data-a="ordclear">Clear search and filters</button></div>`;
+  if (!S().orders.length) return `<div class="empty">${ic('inbox', 28)}<b>No orders yet</b>Orders from your online store, Instagram and Quick sale show up here. You can also make one yourself.<button class="pb dk" data-a="neworder">Create order</button></div>`;
+  const [t, d] = OEMPTY[u.ordTab] || OEMPTY.all;
+  return `<div class="empty">${ic('inbox', 28)}<b>${t}</b>${d}${u.ordTab !== 'all' ? '<button class="pb" data-a="tab" data-id="all">Show all orders</button>' : ''}</div>`;
+}
 function ordList() {
-  const all = ordRows(), rows = all.slice(0, u.ordLim || 50); let last = '';
-  if (!rows.length) return `<div class="empty">${ic('inbox', 28)}<b>No orders found</b>Try another tab, search or filter.</div>`;
-  const byDate = u.ordSort === 'date';
-  return rows.map(o => { const g = dayLabel(o.date), hd = byDate && g !== last ? `<div class="grp">${g}</div>` : ''; last = g;
-    return `${hd}<a class="li" href="#/order/${o.no}"><div class="t"><b>#${o.no}</b><span>${money(o.total)}</span></div><div class="m">${esc(custName(o.cid))} • ${plural(H.itemsCount(o), 'item')} • ${byDate ? tm(o.date) : dayLabel(o.date)}</div><div class="bs">${fulBd(o)}${payBd(o)}</div><div class="s">${shipLbl(o)}</div></a>`; }).join('')
+  const all = ordRows(), rows = all.slice(0, u.ordLim || 50);
+  if (!rows.length) return ordEmpty();
+  return (u.ordSort === 'date' ? byDay(rows, o => o.date, o => ordRow(o, tm(o.date))) : rows.map(o => ordRow(o, dayLabel(o.date))).join(''))
     + (all.length > rows.length ? `<div class="more"><button class="big wh" data-a="ordmoreload">Show more orders <span style="color:var(--mute);font-weight:500">· ${all.length - rows.length} more</span></button></div>` : `<p class="hint" style="text-align:center">${plural(all.length, 'order')}</p>`);
 }
 function vOrders() {
   return tabPage('orders', 'Orders', plusBtn('neworder', 'Create order') + moreBtn('ordmore'), `<div class="tools"><label class="srch">${ic('search', 18)}<input data-in="ordQ" value="${esc(u.ordQ)}" placeholder="Search" aria-label="Search orders"></label>${toolBtns('ordsort', u.ordSort !== 'date' || !u.ordDesc, 'ordfilt', u.ordF)}</div>
-  <div class="chips">${OTABS.map(([k, l]) => `<button class="${k === u.ordTab ? 'on' : ''}" data-a="tab" data-id="${k}">${l}</button>`).join('')}</div>${fChips(OFILT, u.ordF, 'unof')}<div id="olist">${ordList()}</div>`);
+  <div class="chips" role="group" aria-label="Show orders">${OTABS.map(([k, l]) => `<button class="${k === u.ordTab ? 'on' : ''}" data-a="tab" data-id="${k}" aria-pressed="${k === u.ordTab}">${l}</button>`).join('')}</div>${fChips(OFILT, u.ordF, 'unof')}<div id="olist">${ordList()}</div>`);
 }
 function vDrafts() {
   const ds = [...S().drafts].sort((a, b) => b.created - a.created);
-  return tabPage('drafts', 'Draft orders', plusBtn('neworder', 'Create order'), ds.length ? `<div class="grp" style="margin-top:12px">${plural(ds.filter(d => d.status === 'open').length, 'open draft')}</div>` + ds.map(d => { const T = H.totals(d.items, d.code, d.ship); const n = d.items.reduce((a, i) => a + i.qty, 0);
-    return `<a class="li" href="#/${d.status === 'completed' && d.orderNo ? 'order/' + d.orderNo : 'draft/' + esc(d.id)}"><div class="t"><b>#${esc(d.id)} <span class="bd ${d.status === 'open' ? 'or' : ''}">${d.status === 'open' ? 'Open' : 'Completed'}</span></b><span>${money(T.total)}</span></div><div class="m">${esc(custName(d.cid))} • ${plural(n, 'item')} • ${dayLabel(d.created)}</div></a>`; }).join('') : `<div class="empty">${ic('draft', 28)}<b>No draft orders</b>Drafts you start on the web show up here.</div>`);
+  const row = d => { const T = H.totals(d.items, d.code, d.ship), n = d.items.reduce((a, i) => a + i.qty, 0), open = d.status === 'open';
+    return `<a class="li o" href="#/${!open && d.orderNo ? 'order/' + d.orderNo : 'draft/' + esc(d.id)}"><div class="t"><b>#${esc(d.id)}</b><span>${money(T.total)}</span></div>${facts(esc(custName(d.cid)), plural(n, 'item'), tm(d.created))}<div class="bs">${open ? '<span class="bd in">Open</span>' : `<span class="bd">Completed</span>${d.orderNo ? `<span class="bd">Order #${d.orderNo}</span>` : ''}`}</div></a>`; };
+  return tabPage('drafts', 'Draft orders', plusBtn('neworder', 'Create order'), ds.length ? byDay(ds, d => d.created, row) : `<div class="empty">${ic('draft', 28)}<b>No draft orders</b>A draft is an order you start for a customer and finish when they confirm. Drafts you make in the web admin show up here.<a class="pb" href="index.html#draft-new" target="_blank" rel="noopener">Make a draft in the web admin</a></div>`);
 }
 function vCheckouts() {
   const cs = [...S().checkouts].sort((a, b) => b.date - a.date);
-  return tabPage('checkouts', 'Abandoned checkouts', '', `<div style="height:12px"></div>` + cs.map(c => { const T = H.totals(c.items, '', 'standard');
-    return `<button class="li" data-a="chk" data-id="${esc(c.id)}"><div class="t"><b>#${esc(c.id)}</b><span>${money(T.total)}</span></div><div class="m">${esc(c.name)} • ${dayLabel(c.date)}</div><div class="bs">${c.recovered ? '<span class="bd ok">Recovered</span>' : '<span class="bd">Not recovered</span>'}${c.emailed ? '<span class="bd in">Recovery email sent</span>' : ''}</div></button>`; }).join('') + `<p class="hint">Customers who left without paying. Tap one to send a reminder.</p>`);
+  const row = c => { const T = H.totals(c.items, '', 'standard'), n = c.items.reduce((a, i) => a + i.qty, 0);
+    return `<button class="li o" data-a="chk" data-id="${esc(c.id)}"><div class="t"><b>#${esc(c.id)}</b><span>${money(T.total)}</span></div>${facts(esc(c.name), plural(n, 'item'), tm(c.date))}<div class="bs">${c.recovered ? '<span class="bd ok">Recovered</span>' : '<span class="bd">Not recovered</span>'}${c.emailed && !c.recovered ? '<span class="bd in">Reminder sent</span>' : ''}</div></button>`; };
+  return tabPage('checkouts', 'Abandoned checkouts', '', cs.length ? `<p class="hint lead">Customers who reached checkout and left without paying. Tap one to send a reminder.</p>` + byDay(cs, c => c.date, row) : `<div class="empty">${ic('cart', 28)}<b>No abandoned checkouts</b>When a customer leaves your online store at checkout without paying, their cart shows up here, so you can send them a reminder.<a class="pb" href="index.html#shop" target="_blank" rel="noopener">Open your online store</a></div>`);
 }
 function vDraft(id) {
   const d = S().drafts.find(x => x.id === id); if (!d) return push('Draft', backBtn('drafts'), '', '<div class="empty"><b>Draft not found</b></div>');
   if (d.status === 'completed' && d.orderNo) return vOrder(d.orderNo);
   const c = H.cust(d.cid), T = H.totals(d.items, d.code, d.ship), n = d.items.reduce((a, i) => a + i.qty, 0);
   return push('', backBtn('drafts'), `<button class="cb" data-a="dmore" data-id="${esc(d.id)}" aria-label="More actions">${ic('dots', 20)}</button>`,
-  `<div class="dh"><h1>#${esc(d.id)} <span class="bd or">Open</span></h1><p>Created ${longDate(d.created)}</p></div>
-  <div class="sec"><h2>Products<span class="sp"></span><span style="font-size:14px;font-weight:500;color:var(--mute)">${plural(n, 'item')}</span></h2>${d.items.map(i => `<div class="it">${thumb(i, 'lg')}<span><b>${esc(i.title)}</b>${i.variant ? `<span class="bd">${esc(i.variant)}</span>` : ''}<span class="m" style="display:block">${money(i.price)}</span></span><span class="q">× ${i.qty}</span></div>`).join('')}</div>
-  <div class="sec"><h2>Customer</h2>${c ? `<a class="row" href="#/customer/${c.id}" style="padding-top:0"><span class="x"><span>${esc(c.name)}</span><small>${esc(c.email)} • ${esc(c.city)}</small></span>${ic('chev', 18)}</a>` : '<span style="color:var(--mute)">No customer</span>'}
-    ${d.note ? `<div class="note"><small>Notes</small>${esc(d.note)}</div>` : ''}</div>
-  <div class="sec"><h2>Payment</h2><div class="kv"><span>Subtotal <span style="color:var(--mute)">· ${plural(n, 'item')}</span></span><span>${money(T.sub)}</span></div>${T.disc ? `<div class="kv"><span>Discount · ${esc(T.code)}</span><span>−${money(T.disc)}</span></div>` : ''}<div class="kv"><span>Shipping</span><span>${money(T.shipping)}</span></div><div class="kv"><span>GST ${S().settings.tax}%</span><span>${money(T.tax)}</span></div><div class="kv tot"><span>Total</span><span>${money(T.total)}</span></div>
-    <button class="big" data-a="dcollect" data-id="${esc(d.id)}" style="margin-top:12px">Collect payment · ${money(T.total)}</button>
-    <button class="big wh" data-a="dlater" data-id="${esc(d.id)}" style="margin-top:8px">Create order, payment due later</button>
-    <a class="big wh" style="margin-top:8px" href="mailto:${esc(c?.email || '')}?subject=${encodeURIComponent('Invoice for your order ' + d.id)}&body=${encodeURIComponent('Hello ' + (c?.name || '') + ',\n\nYour order comes to ' + money(T.total) + '. Reply to this email to confirm and we will send a payment link.')}">${ic('mail', 18)}Send invoice</a></div>`);
+  `<div class="dh"><h1>#${esc(d.id)} <span class="bd in">Open</span></h1><p>Created ${longDate(d.created)}</p></div>
+  ${cardSec(`${sIco('draft', 'in')}<span>Products</span> <span class="hm">${plural(n, 'item')}</span>`, d.items.map(itemRow).join(''))}
+  ${cardSec('Customer', `${c ? `<a class="row cr" href="#/customer/${c.id}"><span class="x"><span>${esc(c.name)}</span><small>${esc(c.email)} • ${esc(c.city)}</small></span>${ic('chev', 18)}</a>` : '<span style="color:var(--mute)">No customer</span>'}
+    ${d.note ? `<div class="note"><small>Notes</small>${esc(d.note)}</div>` : ''}`)}
+  ${cardSec(`${sIco('card')}<span>Payment</span>`, `<div class="kv"><span><small>${plural(n, 'item')}</small>Subtotal</span><span>${money(T.sub)}</span></div>${T.disc ? `<div class="kv"><span>Discount · ${esc(T.code)}</span><span>−${money(T.disc)}</span></div>` : ''}<div class="kv"><span>Shipping</span><span>${money(T.shipping)}</span></div><div class="kv"><span>GST ${S().settings.tax}%</span><span>${money(T.tax)}</span></div><div class="kv tot"><span>Total</span><span>${money(T.total)}</span></div>
+    <button class="big" data-a="dcollect" data-id="${esc(d.id)}">Collect payment · ${money(T.total)}</button>
+    <button class="big wh" data-a="dlater" data-id="${esc(d.id)}">Create order, payment due later</button>
+    <a class="big wh" href="mailto:${esc(c?.email || '')}?subject=${encodeURIComponent('Invoice for your order ' + d.id)}&body=${encodeURIComponent('Hello ' + (c?.name || '') + ',\n\nYour order comes to ' + money(T.total) + '. Reply to this email to confirm and we will send a payment link.')}">${ic('mail', 18)}Send invoice</a>`)}`);
 }
 function draftToOrder(id, due) {
   const d = S().drafts.find(x => x.id === id); if (!d.cid) return toast('Add a customer on the web admin first');
@@ -256,32 +283,34 @@ function draftToOrder(id, due) {
 
 function vOrder(no) {
   const o = S().orders.find(x => x.no === +no); if (!o) return push('Order', backBtn('orders'), '', `<div class="empty"><b>Order not found</b></div>`);
-  const c = H.cust(o.cid), n = H.itemsCount(o), canFul = o.fulfill === 'unfulfilled' && o.payment !== 'refunded' && !o.cancelled;
-  const risk = o.total > 3000 ? 1 : 0;
+  const c = H.cust(o.cid), n = H.itemsCount(o), canFul = o.fulfill === 'unfulfilled' && o.payment !== 'refunded' && !o.cancelled, ful = o.fulfill === 'fulfilled' && !o.cancelled;
+  const pend = o.payment === 'pending' && !o.cancelled, risk = o.total > 3000 ? 1 : 0;
+  const fev = ful && [...o.events].reverse().find(e => /fulfilled|shipped|picked up|handed/i.test(e.m)); // when it went out
+  const k = c ? S().orders.filter(x => x.cid === c.id).sort((a, b) => a.date - b.date).indexOf(o) + 1 : 0; // the customer's how-manieth order this is
+  const payLbl = o.cancelled ? 'Cancelled' : o.payment === 'paid' ? (o.refundedAmt ? 'Partially refunded' : 'Paid') : o.payment === 'refunded' ? (o.voided ? 'Voided' : 'Refunded') : 'Payment pending';
+  const mail = c && c.email ? `mailto:${esc(c.email)}?subject=${encodeURIComponent('Payment for order #' + o.no)}&body=${encodeURIComponent('Hello ' + c.name.split(' ')[0] + ',\n\nYour order #' + o.no + ' comes to ' + money(o.total) + '. Reply to this email and we will send you a payment link.')}` : '';
   return push('', backBtn('orders'), `<button class="cb" data-a="print" aria-label="Print">${ic('print', 20)}</button><button class="cb" data-a="omore" data-id="${o.no}" aria-label="More actions">${ic('dots', 20)}</button>`,
   `<div class="dh"><h1>#${o.no} ${fulBd(o)}${payBd(o)}</h1><p>${longDate(o.date)} • ${esc(o.channel)}</p></div>
-  <div class="sec"><h2>Customer<span class="sp"></span>${c ? `<button class="cb sm" data-a="ocust" data-id="${o.no}" aria-label="Customer actions">${ic('dots', 18)}</button>` : ''}</h2>${c ? `<a class="row" href="#/customer/${c.id}" style="padding-top:0"><span class="x"><span>${esc(c.name)}</span><small>${plural(H.custStats(c).n, 'order')}</small></span>${ic('chev', 18)}</a>
-    ${contactBtns(c, H.orderMsg(o, c))}
-    ${o.ship === 'pickup' ? '<div class="lbl">Delivery</div>Picked up in store' : `<div class="lbl">Shipping address</div><div class="addr"><span>${esc(c.name)}<br>${esc(c.address || '')}<br>${esc(c.city)}, India</span><button class="cb" data-a="copy" data-id="${esc(c.name + ', ' + (c.address || '') + ', ' + c.city)}" aria-label="Copy address">${ic('clip', 18)}</button></div>`}` : '<p class="m">No customer</p>'}
-</div>
-  <div class="sec"><h2>Notes<span class="sp"></span><button class="lnk" data-a="onote" data-id="${o.no}">Edit</button></h2>${o.note ? `<div style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(o.note)}</div>` : '<span style="color:var(--mute)">No notes</span>'}</div>
-  <div class="sec"><h2>${o.fulfill === 'fulfilled' ? `<span class="bd xl">${ic('inbox', 16)}Fulfilled (${n})</span>` : o.cancelled ? `<span class="bd xl">Cancelled</span>` : `<span class="bd xl y">${ic('inbox', 16)}Unfulfilled (${n})</span>`}<span class="sp"></span><button class="cb sm" data-a="fulmore" data-id="${o.no}" aria-label="Fulfillment actions">${ic('dots', 18)}</button></h2>
-    <p class="m" style="margin:-4px 0 8px;font-size:13px;color:var(--mute)">${shipLbl(o)} • Pune studio</p>
+  ${cardSec('Customer', c ? `<a class="row cr" href="#/customer/${c.id}"><span class="x">${esc(c.name)}</span><span class="rv">${plural(H.custStats(c).n, 'order')}</span>${ic('chev', 18)}</a>
+    ${o.ship === 'pickup' ? '<div class="lbl">Delivery</div><div>Picked up in store</div>' : `<div class="lbl">Shipping address</div><div class="addr"><span>${esc(c.name)}<br>${esc(c.address || '')}<br>${esc(c.city)}, India</span><button class="cb" data-a="copy" data-id="${esc(c.name + ', ' + (c.address || '') + ', ' + c.city)}" aria-label="Copy address">${ic('clip', 18)}</button></div>`}
+    ${contactBtns(c, H.orderMsg(o, c))}` : '<span style="color:var(--mute)">No customer</span>', '', c ? secMore('ocust', o.no, 'Customer actions') : '')}
+  ${cardSec('Notes', o.note ? `<div style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(o.note)}</div>` : '<span style="color:var(--mute)">No notes</span>', '', `<button class="lnk" data-a="onote" data-id="${o.no}">Edit</button>`)}
+  ${cardSec(`${sIco(ful ? 'box' : 'inbox', ful || o.cancelled ? '' : 'y')}<span>${ful ? 'Fulfilled' : o.cancelled ? 'Cancelled' : 'Unfulfilled'} <span class="hm">(${n})</span></span>`,
+    `${fev ? `<div class="irow">${ic('cal', 18)}<span>${longDate(fev.t)}</span></div>` : ''}<div class="irow">${H.ic('truck', 18)}<span>${shipLbl(o)}</span></div><div class="irow">${ic('pin', 18)}<span>Pune studio</span></div>
     ${o.tracking ? `<div class="trk"><span><small>Tracking number</small><a href="${esc(o.trackUrl || trackUrl(o.carrier || 'Delhivery', o.tracking))}" target="_blank" rel="noopener">${esc(o.carrier || 'Delhivery')} • ${esc(o.tracking)}</a></span><button class="cb sm" data-a="copy" data-id="${esc(o.tracking)}" aria-label="Copy tracking number">${ic('clip', 16)}</button></div>` : ''}
-    ${o.items.map(i => `<div class="it">${thumb(i, 'lg')}<span><b>${esc(i.title)}</b>${i.variant ? `<span class="bd">${esc(i.variant)}</span>` : ''}<span class="m" style="display:block">${money(i.price)}</span></span><span class="q">× ${i.qty}</span></div>`).join('')}
-    ${canFul ? `<a class="big" href="#/fulfil/${o.no}" style="margin-top:8px">Mark as fulfilled</a>` : ''}</div>
-  <div class="sec"><h2><span class="bd xl ${o.payment === 'pending' && !o.cancelled ? 'or' : ''}">${o.payment === 'paid' ? (o.refundedAmt ? 'Partially refunded' : 'Paid') : o.payment === 'refunded' ? (o.voided ? 'Voided' : 'Refunded') : 'Payment pending'}</span><span class="sp"></span><button class="cb sm" data-a="paymore" data-id="${o.no}" aria-label="Payment actions">${ic('dots', 18)}</button></h2>
-    <div class="kv"><span>Subtotal <span class="m" style="color:var(--mute)">· ${plural(n, 'item')}</span></span><span>${money(o.sub)}</span></div>
+    ${o.items.map(itemRow).join('')}
+    ${canFul ? `<a class="big" href="#/fulfil/${o.no}">Mark as fulfilled</a>` : ful && !o.tracking && o.ship !== 'pickup' ? `<button class="big" data-a="trk" data-id="${o.no}">Add tracking</button>` : ''}`, '', secMore('fulmore', o.no, 'Fulfillment actions'))}
+  ${cardSec(`${sIco(pend ? 'clock' : 'card', pend ? 'or' : '')}<span>${payLbl}</span>`,
+    `<div class="kv"><span><small>${plural(n, 'item')}</small>Subtotal</span><span>${money(o.sub)}</span></div>
     ${o.disc ? `<div class="kv"><span>Discount${o.code ? ' · ' + esc(o.code) : ''}</span><span>−${money(o.disc)}</span></div>` : ''}
-    <div class="kv"><span>Shipping</span><span>${money(o.shipping)}</span></div><div class="kv"><span>GST ${S().settings.tax}%</span><span>${money(o.tax)}</span></div>
+    <div class="kv"><span><small>${o.ship === 'pickup' ? 'Pickup in store' : o.ship === 'express' ? 'Express' : 'Standard'}</small>Shipping</span><span>${money(o.shipping)}</span></div><div class="kv"><span>GST ${S().settings.tax}%</span><span>${money(o.tax)}</span></div>
     <div class="kv tot"><span>Total</span><span>${money(o.total)}</span></div>
     ${o.refundedAmt && o.payment === 'paid' ? `<div class="kv"><span>Paid</span><span>${money(o.total)}</span></div><div class="kv"><span>Refunded</span><span>−${money(o.refundedAmt)}</span></div><div class="kv tot"><span>Net payment</span><span>${money(o.total - o.refundedAmt)}</span></div>` : `<div class="kv"><span>${o.payment === 'pending' ? 'Balance due' : o.payment === 'refunded' ? 'Refunded' : 'Paid'}</span><span>${money(o.total)}</span></div>`}
-    ${o.payment === 'pending' && !o.cancelled ? `<button class="big" data-a="markpaid" data-id="${o.no}" style="margin-top:10px">Mark as paid</button>` : ''}${o.payment === 'paid' && !o.cancelled ? `<a class="big wh" href="#/refund/${o.no}" style="margin-top:10px">Refund</a>` : ''}</div>
-  <div class="sec">${(o.tags || []).length ? `<h2>Tags<span class="sp"></span><button class="lnk" data-a="tags" data-id="${o.no}">Edit</button></h2><div class="tags">${o.tags.map(t => `<span class="bd">${esc(t)}</span>`).join('')}</div>` : `<button class="row" data-a="tags" data-id="${o.no}" style="padding:2px 0 12px">${ic('hash', 20)}<span class="x">Add tags</span>${ic('chev', 18)}</button>`}
-    <div class="lbl" style="margin-top:14px;display:flex;justify-content:space-between;align-items:center">Order risk<button class="lnkb" data-a="risk" data-id="${o.no}" style="font-size:13px">View details</button></div><div class="risk ${risk ? 'med' : ''}" role="img" aria-label="${risk ? 'Medium' : 'Low'} risk"><i class="on"></i><i class="${risk ? 'on' : ''}"></i><i></i></div><div class="kv" style="font-size:12px;color:var(--mute)"><span>Low</span><span>${risk ? 'Medium' : 'Low'} risk</span><span>High</span></div></div>
-  <div class="sec"><h2>Timeline</h2><form class="cmt" data-f="comment" data-id="${o.no}"><input name="m" placeholder="Leave a comment" aria-label="Comment" autocomplete="off"><button class="pb dk">Post</button></form>
-    <p style="font-size:12px;color:var(--mute);margin:6px 0 10px">Only you and other staff can see comments</p>
-    <div class="tl">${[...o.events].sort((a, b) => b.t - a.t).map(e => `<div>${esc(e.m)}<small>${H.fdate(e.t)}</small></div>`).join('')}</div></div>`);
+    ${pend ? `<button class="big" data-a="markpaid" data-id="${o.no}">Mark as paid</button>${mail ? `<a class="big wh" href="${mail}">${ic('mail', 18)}Send payment reminder</a>` : ''}` : ''}${o.payment === 'paid' && !o.cancelled ? `<a class="big wh" href="#/refund/${o.no}">Refund</a>` : ''}`, '', secMore('paymore', o.no, 'Payment actions'))}
+  ${cardSec('', `<button class="row" data-a="tags" data-id="${o.no}">${ic('hash', 20)}<span class="x">Tags<small>${(o.tags || []).length ? esc(o.tags.join(', ')) : 'Add tags'}</small></span>${ic('chev', 18)}</button>
+    ${k ? `<a class="row" href="#/customer/${c.id}"><span class="x">Customer history</span><span class="rv">${nth(k)} order</span>${ic('chev', 18)}</a>` : ''}
+    <button class="row" data-a="risk" data-id="${o.no}"><span class="x">Order risk</span><span class="rv"><i class="rk${risk ? ' med' : ''}"></i>${risk ? 'Medium' : 'Low'}</span>${ic('chev', 18)}</button>`, 'rows')}
+  ${tlSec('comment', o.no, o.events)}`);
 }
 const CARRIERS = { 'Delhivery': 'https://www.delhivery.com/track/package/', 'Blue Dart': 'https://www.bluedart.com/tracking/', 'DTDC': 'https://www.dtdc.in/tracking/', 'Ekart': 'https://ekartlogistics.com/shipmenttrack/', 'India Post': 'https://www.indiapost.gov.in/track/', 'Shiprocket': 'https://shiprocket.co/tracking/' };
 const trackUrl = (c, awb) => awb ? (CARRIERS[c] || CARRIERS.Delhivery) + encodeURIComponent(awb) : '';
@@ -502,11 +531,14 @@ function vCustomer(id) {
   <div class="sec">${(c.tags || []).length ? `<h2>Tags<span class="sp"></span><button class="lnk" data-a="ctags" data-id="${c.id}">Edit</button></h2><div class="tags">${c.tags.map(t => `<span class="bd">${esc(t)}</span>`).join('')}</div>` : `<button class="row" data-a="ctags" data-id="${c.id}" style="padding:2px 0">${ic('hash', 20)}<span class="x">Add tags</span>${ic('chev', 18)}</button>`}</div>
   <div class="sec"><h2>Email marketing</h2><div class="tgrow" style="padding:0"><span>Subscribed to email</span><label class="tog"><input type="checkbox" data-csub="${c.id}" ${c.unsub ? '' : 'checked'} aria-label="Subscribed to email"><i></i></label></div></div>
   <div class="sec" style="padding-bottom:0"><h2>Order history<span class="sp"></span><button class="lnk" data-a="custorder" data-id="${c.id}">Create order</button></h2><p style="margin:-6px 0 4px;font-size:13px;color:var(--mute)">${plural(os.length, 'order')}</p></div>
-  ${os.slice(0, 20).map(o => `<a class="li" href="#/order/${o.no}"><div class="t"><b>#${o.no}</b><span>${money(o.total)}</span></div><div class="m">${plural(H.itemsCount(o), 'item')} • ${dayLabel(o.date)} at ${tm(o.date)}</div><div class="bs">${fulBd(o)}${payBd(o)}</div></a>`).join('')}
-  <div class="sec"><h2>Timeline</h2><form class="cmt" data-f="ccomment" data-id="${c.id}"><input name="m" placeholder="Leave a comment" aria-label="Comment" autocomplete="off"><button class="pb dk">Post</button></form>
-    <p style="font-size:12px;color:var(--mute);margin:6px 0 10px">Only you and other staff can see comments</p>
-    <div class="tl">${[...(c.events || []), ...os.map(o => ({ t: o.date, m: 'Placed order #' + o.no + ' for ' + money(o.total) })), ...(c.created ? [{ t: c.created, m: 'Customer was created' }] : [])].sort((a, b) => b.t - a.t).slice(0, 25).map(e => `<div>${esc(e.m)}<small>${H.fdate(e.t)}</small></div>`).join('')}</div></div>`);
+  ${os.slice(0, 20).map(o => `<a class="li o" href="#/order/${o.no}"><div class="t"><b>#${o.no}</b><span>${money(o.total)}</span></div>${facts(plural(H.itemsCount(o), 'item'), dayLabel(o.date), tm(o.date))}<div class="bs">${fulBd(o)}${payBd(o)}</div></a>`).join('')}
+  ${tlSec('ccomment', c.id, custEvents(c, os))}`);
 }
+/* after a comment is saved: the timeline updates in place, the new comment fades in at the top, and the box is ready for the next one */
+function posted(f, evs) { const tl = $('#tl', scr); f.m.value = ''; if (!tl) return draw();
+  tl.innerHTML = tlHTML(evs); const e = tl.querySelector('.te'); if (e && e.animate && !calm()) e.animate([{ opacity: 0, transform: 'translateY(-4px)' }, { opacity: 1, transform: 'none' }], { duration: 150, easing: 'ease-out' }); }
+/* a customer's timeline: comments, orders placed and when they joined, the 25 newest */
+const custEvents = (c, os) => [...(c.events || []), ...os.map(o => ({ t: o.date, m: 'Placed order #' + o.no + ' for ' + money(o.total) })), ...(c.created ? [{ t: c.created, m: 'Customer was created' }] : [])].sort((a, b) => b.t - a.t).slice(0, 25);
 
 /* ---------- menu: a full-screen dark page that fades in over the app ---------- */
 const MOPEN = 'haat-app-menu'; // the menu sections left open, kept on this phone
@@ -650,11 +682,14 @@ const A = {
   close: () => closeSheet(),
   cfok: () => { const f = u.cfn; if (sheet.querySelector('[data-a=cfok].red')) buzz('heavy'); closeSheet(); f && f(); },
   drop: () => { if (u.drop) closeDrop(); else { u.drop = true; draw(); } },
-  tab: id => { u.ordTab = id; u.ordLim = 50; if (cur().r === 'orders') draw(); },
+  tab: id => { u.ordTab = id; u.ordLim = 50; if (cur().r !== 'orders') return; const l = $('#olist', scr); if (!l) return draw();
+    scr.querySelectorAll('.chips [data-a=tab]').forEach(b => { const on = b.dataset.id === id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+    l.innerHTML = ordList(); fadeIn(l); chipInView(true); },
+  ordclear: () => { u.ordQ = ''; u.ordF = { pay: '', ful: '', ch: '' }; u.ordLim = 50; draw(); fadeIn($('#olist', scr)); const i = $('[data-in=ordQ]', scr); if (i) i.focus({ preventScroll: true }); },
   pmoreload: () => { u.prodLim = (u.prodLim || 50) + 50; $('#plist').innerHTML = prodList(); },
   cmoreload: () => { u.custLim = (u.custLim || 50) + 50; $('#clist').innerHTML = custList(); },
   imoreload: () => { u.invLim = (u.invLim || 50) + 50; $('#ilist').innerHTML = invList(); },
-  ordmoreload: () => { u.ordLim = (u.ordLim || 50) + 50; $('#olist').innerHTML = ordList(); },
+  ordmoreload: () => { const l = $('#olist'), n = l.querySelectorAll('.li').length; u.ordLim = (u.ordLim || 50) + 50; l.innerHTML = ordList(); l.querySelectorAll('.li').forEach((r, i) => { if (i >= n) fadeIn(r, 150); }); },
   ptab: id => { u.prodTab = id; u.prodLim = 50; draw(); },
   dtab: id => { u.dTab = id; draw(); },
   metric: id => { u.metric = id; draw(); },
@@ -672,10 +707,10 @@ const A = {
   range: () => openSheet(sheetHead('Date range') + `<div class="pb2"><div class="acts">${[[1, 'Today'], [7, 'Last 7 days'], [30, 'Last 30 days'], [90, 'Last 90 days']].map(([v, l]) => `<button data-a="setrange" data-id="${v}">${l}<span style="flex:1"></span>${v === u.range ? ic('check', 18) : ''}</button>`).join('')}</div></div>`),
   setrange: v => { u.range = +v; closeSheet(); draw(); },
   ordsort: () => sortSheet(OSORT, u.ordSort, u.ordDesc, 'setsort'),
-  setsort: k => { if (u.ordSort === k) u.ordDesc = !u.ordDesc; else { u.ordSort = k; u.ordDesc = k !== 'cust'; } draw(); A.ordsort(); },
+  setsort: k => { if (u.ordSort === k) u.ordDesc = !u.ordDesc; else { u.ordSort = k; u.ordDesc = k !== 'cust'; } draw(); fadeIn($('#olist', scr)); A.ordsort(); },
   ordfilt: () => filterSheet(OFILT, u.ordF, 'setof', () => plural(ordRows().length, 'order')),
-  setof: id => { setF(u.ordF, id); u.ordLim = 50; draw(); A.ordfilt(); },
-  unof: k => { u.ordF[k] = ''; draw(); },
+  setof: id => { setF(u.ordF, id); u.ordLim = 50; draw(); fadeIn($('#olist', scr)); A.ordfilt(); },
+  unof: k => { u.ordF[k] = ''; draw(); fadeIn($('#olist', scr)); },
   prodsort: () => sortSheet(PSORT, u.prodSort, u.prodDesc, 'setpsort'),
   setpsort: k => { if (u.prodSort === k) u.prodDesc = !u.prodDesc; else { u.prodSort = k; u.prodDesc = k === 'created' || k === 'stock'; } draw(); A.prodsort(); },
   prodfilt: () => filterSheet(PFILT, u.prodF, 'setpf', () => plural(prodRows().length, 'product')),
@@ -967,15 +1002,20 @@ function draw() {
   if (!lastR) trail.push(key); else if (moved) { marks[lastR] = scr.scrollTop; if (back) trail.pop(); else if (rep) trail[trail.length - 1] = key; else { trail.push(key); if (trail.length > 40) trail.shift(); } }
   const keep = !moved ? scr.scrollTop : back ? marks[key] || 0 : 0; if (moved) u.drop = false; // going back returns to the same place in the list
   if (moved && lastR) { if (r === 'menu' || scr.classList.contains('mn')) fadeCopy(r !== 'menu'); else coverOld(pushed || scr.classList.contains('wh')); }
-  scr.innerHTML = v(id); scr.className = pushed ? 'wh' : r === 'menu' ? 'mn' : ''; $('.sbar').classList.toggle('dk', pushed);
+  scr.innerHTML = v(id); scr.className = pushed ? (['order', 'draft'].includes(r) ? 'wh cards' : 'wh') : r === 'menu' ? 'mn' : ''; $('.sbar').classList.toggle('dk', pushed);
   scr.scrollTop = keep; lastR = key; miniTitle();
   if (r === 'home') { const ms = $('.mets', scr), on = ms && $('.met.on', ms); if (on && on.offsetLeft + on.offsetWidth > ms.clientWidth) ms.scrollLeft = on.offsetLeft + on.offsetWidth - ms.clientWidth + 8; } // the chosen number stays in view
+  chipInView(false);
   const t = TABOF[r] || 'home', hideNav = ['fulfil', 'neworder', 'product', 'refund', 'menu', 'sale'].includes(r), unf = S().orders.some(o => o.fulfill === 'unfulfilled' && o.payment !== 'refunded' && !o.cancelled);
   nav.hidden = hideNav;
   nav.innerHTML = `<button class="nc" data-a="search" aria-label="Search">${ic('search', 22)}</button><div class="np" role="navigation" aria-label="Main">${[['home', 'home', 'Home'], ['orders', 'inbox', 'Orders'], ['products', 'tag', 'Products'], ['menu', 'menu', 'Menu']].map(([k, i, l]) => `<a href="#/${k}" class="${t === k ? 'on' : ''}" aria-label="${l}" ${t === k ? 'aria-current="page"' : ''}>${ic(i, 22)}${k === 'orders' && unf ? '<i class="n"></i>' : ''}</a>`).join('')}</div><button class="nc dk" data-a="create" aria-label="Create">${H.ic('plus', 22)}</button>`;
   document.title = (r === 'home' ? '' : (({ order: 'Order', draft: 'Draft', refund: 'Refund', live: 'Live View', sale: 'Quick sale', fulfil: 'Fulfil', neworder: 'New order', product: 'Product', customer: 'Customer' })[r] || r[0].toUpperCase() + r.slice(1)) + ' · ') + 'Haat app';
 }
 
+/* the chosen tab in a row of tabs stays in view; a tap slides the row along, a fresh screen just starts there */
+function chipInView(slide) { const on = $('.chips .on', scr), row = on && on.parentElement; if (!row) return;
+  const a = row.getBoundingClientRect(), b = on.getBoundingClientRect(), d = b.right > a.right - 12 ? b.right - a.right + 24 : b.left < a.left + 12 ? b.left - a.left - 24 : 0;
+  if (d) row.scrollTo({ left: row.scrollLeft + d, behavior: slide && !calm() ? 'smooth' : 'auto' }); }
 /* ---------- events ---------- */
 phone.addEventListener('click', e => {
   const na = e.target.closest('#nav a'); if (na && na.getAttribute('href') === location.hash) { e.preventDefault(); scr.scrollTo({ top: 0, behavior: 'smooth' }); return; }
@@ -992,8 +1032,8 @@ phone.addEventListener('click', e => {
 });
 phone.addEventListener('submit', e => {
   const f = e.target; e.preventDefault();
-  if (f.dataset.f === 'comment') { const m = f.m.value.trim(); if (!m) return; S().orders.find(x => x.no === +f.dataset.id).events.push({ t: Date.now(), m }); save('Comment posted'); draw(); }
-  if (f.dataset.f === 'ccomment') { const m = f.m.value.trim(); if (!m) return; const c = H.cust(f.dataset.id); c.events = [...(c.events || []), { t: Date.now(), m }]; save('Comment posted'); draw(); }
+  if (f.dataset.f === 'comment') { const m = f.m.value.trim(); if (!m) return; const o = S().orders.find(x => x.no === +f.dataset.id); o.events.push({ t: Date.now(), m, c: 1 }); if (save('Comment posted')) posted(f, o.events); }
+  if (f.dataset.f === 'ccomment') { const m = f.m.value.trim(); if (!m) return; const c = H.cust(f.dataset.id); c.events = [...(c.events || []), { t: Date.now(), m, c: 1 }]; if (save('Comment posted')) posted(f, custEvents(c, S().orders.filter(o => o.cid === c.id))); }
   if (f.dataset.f === 'fulfil') { const o = S().orders.find(x => x.no === +f.dataset.id), awb = f.awb.value.trim(), car = f.carrier.value; o.fulfill = 'fulfilled'; o.tracking = awb; o.carrier = car; o.trackUrl = trackUrl(car, awb);
     o.events.push({ t: Date.now(), m: awb ? `Shipped with ${car}, tracking ${awb}` : 'Marked as fulfilled' }); if (f.notify.checked) o.events.push({ t: Date.now() + 1, m: 'Shipping confirmation email sent to the customer' }); save('Order fulfilled'); go('order/' + o.no, true); }
   if (f.dataset.f === 'sheet') { const fd = Object.fromEntries(new FormData(f)), fn = u.ffn; const err = fn && fn(fd); if (typeof err === 'string') { toast(err, true); return; } if (sheet.classList.contains('on') && fn === u.ffn) closeSheet(); }

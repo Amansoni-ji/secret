@@ -23,7 +23,7 @@ a{color:inherit;text-decoration:none}
 .about .lk a{display:inline-flex;align-items:center;gap:8px;background:#111;color:#fff;border-radius:999px;padding:10px 18px;font-weight:600;font-size:14px}
 .about .lk a.sec{background:#fff;color:#111;box-shadow:inset 0 0 0 1px #d4d4d4}
 .about small{color:#6b6b6b;font-size:13px}
-#phone{--sat:50px;transform:translateZ(0);position:relative;width:390px;height:min(844px,calc(100vh - 48px));border-radius:54px;background:var(--bk);overflow:hidden;box-shadow:0 0 0 11px #1c1c1c,0 0 0 12px #3a3a3a,0 40px 80px -30px #0008;isolation:isolate}
+#phone{--sat:50px;transform:translateZ(0);position:relative;font-variant-numeric:tabular-nums;width:390px;height:min(844px,calc(100vh - 48px));border-radius:54px;background:var(--bk);overflow:hidden;box-shadow:0 0 0 11px #1c1c1c,0 0 0 12px #3a3a3a,0 40px 80px -30px #0008;isolation:isolate}
 .sbar{position:absolute;top:0;left:0;right:0;height:50px;z-index:40;display:flex;align-items:center;justify-content:space-between;padding:4px 34px 0 44px;color:#fff;font-weight:600;font-size:15px;pointer-events:none}
 .sbar .isl{position:absolute;left:50%;top:11px;width:122px;height:35px;border-radius:20px;background:#000;transform:translateX(-50%)}
 .sbar .r{display:flex;gap:6px;align-items:center}
@@ -110,6 +110,8 @@ a{color:inherit;text-decoration:none}
 /* home */
 .hrow{display:flex;gap:8px;padding:14px 12px 4px;align-items:center}
 .pill{display:inline-flex;align-items:center;gap:6px;border:0;background:var(--soft);border-radius:10px;padding:7px 11px;font-weight:500;font-size:14px;cursor:pointer;color:#303030}
+.pill.dkp{background:#ffffff22;color:#fff}
+.pill.dkp:active{background:#ffffff3d}
 .pill .lv{width:7px;height:7px;border-radius:50%;background:#29845a;box-shadow:0 0 0 3px #29845a33}
 .mets{display:flex;gap:4px;overflow-x:auto;padding:8px 8px 0;scrollbar-width:none}
 .mets::-webkit-scrollbar{display:none}
@@ -281,6 +283,34 @@ a{color:inherit;text-decoration:none}
 #mtoast.on{opacity:1;transform:translate(-50%,0)}
 #mtoast .ok{width:20px;height:20px;border-radius:50%;background:#29845a;display:grid;place-items:center;flex:none}
 @keyframes up{from{transform:translateY(100%)}}
+/* motion (timings from the reference recording): closing sheets slide away, screens fade, the drop menu fades out */
+.sghost{position:absolute;inset:0;z-index:50;pointer-events:none}
+.sghost .scrim{z-index:0;animation:none}
+.sghost .pan{animation:none}
+.pan.big{top:44px;max-height:none}
+.xf{position:absolute;inset:0;z-index:19;pointer-events:none}
+.xf i{position:absolute;left:0;right:0;bottom:0}
+.drop.out{animation:popout .1s ease-in forwards;pointer-events:none}
+.scrim.out{animation:fadeout .1s forwards;pointer-events:none}
+@keyframes popout{to{opacity:0;transform:translateY(-4px) scale(.98)}}
+@keyframes fadeout{to{opacity:0}}
+.tb{transition:box-shadow .15s}
+.tb.sc{box-shadow:0 1px 0 var(--line)}
+.tb .c .mt{display:block;max-width:210px;margin:0 auto;opacity:0;transform:translateY(6px);transition:opacity .15s,transform .15s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb.mini .c .mt{opacity:1;transform:none}
+/* press feedback: everything you can tap answers the finger (rows light up edge to edge, buttons in the bar give a little) */
+:is(.row,.alrt):active{background-color:#0000000a;box-shadow:-12px 0 0 #0000000a,12px 0 0 #0000000a}
+:is(.chips button,.drop a,.met):active{background:#0000000d}
+:is(.chips button.on,.drop a.on,.met.on,.pill:not(.dkp),.tile,.media .addm):active{background:#e6e6e6}
+.fopts button:active{background:#f3f3f3}
+.fchips button:active{background:#000}
+.fopts button.on:active{background:#333}
+:is(.np a,.nc,.tog,.tile,button.th){transition:transform .15s cubic-bezier(.2,.9,.3,1)}
+:is(.np a,.nc):active{transform:scale(.9)}
+:is(.tog,.tile,button.th):active{transform:scale(.96)}
+:is(.store,.ttl):active{opacity:.7}
+:is(.lnk,.lnk2,.lnkb):active{opacity:.55}
+.pb:active{opacity:.75}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 :focus-visible{outline:2px solid #005bd3;outline-offset:2px}
 
@@ -363,18 +393,18 @@ html[data-theme=dark] :is(#scr.wh,.sh,.drop,.li,.pr,.tb,.ob,.big.wh,.fld,.media 
 html[data-theme=dark] :is(.nc,.np){background:#2a2a2a;box-shadow:0 8px 24px -6px #000a,0 0 0 1px #ffffff14}
 html[data-theme=dark] .nc{color:var(--ink)}
 html[data-theme=dark] .nc.dk{background:#e6e6e6;color:#111}
-html[data-theme=dark] :is(.li .m,.li .s,.chips button,.grp,.empty .ic,.np a,.pill,.met span,.tile span,.tile .ic,.step button,.mg .row .ic:first-child,.lcard small,button.alrt:not(.un) b){color:#cfcfcf}
+html[data-theme=dark] :is(.li .m,.li .s,.chips button,.grp,.empty .ic,.np a,.pill:not(.dkp),.met span,.tile span,.tile .ic,.step button,.mg .row .ic:first-child,.lcard small,button.alrt:not(.un) b){color:#cfcfcf}
 html[data-theme=dark] .descrow small{color:#cfcfcf!important}
 html[data-theme=dark] .np a.on{color:#fff}
 html[data-theme=dark] :is(.cbtn .n,.np a .n){background:#e6e6e6;color:#111}
 html[data-theme=dark] .bd{background:#3a3a3a;color:#e6e6e6}
-html[data-theme=dark] .big,html[data-theme=dark] .pb.dk,html[data-theme=dark] .fopts button.on{background:#e6e6e6;color:#111}
-html[data-theme=dark] .big:active{background:#fff}
+html[data-theme=dark] .big,html[data-theme=dark] .pb.dk,html[data-theme=dark] #phone .fopts button.on{background:#e6e6e6;color:#111}
+html[data-theme=dark] #phone .big:active{background:#fff}
 html[data-theme=dark] .big[disabled],html[data-theme=dark] .big:disabled{background:#3a3a3a;color:#8c8c8c}
 html[data-theme=dark] .big.wh{color:var(--ink);box-shadow:inset 0 0 0 1px #444}
 html[data-theme=dark] .big.red{background:#e5484d;color:#fff}
-html[data-theme=dark] :is(.cbtn:active,.cb:active){background:#3a3a3a}
-html[data-theme=dark] :is(.li:active,.pr:active,.ob:active,.acts button:active,.acts a:active){background:#262626}
+html[data-theme=dark] #phone :is(.cbtn:active,.cb:active){background:#3a3a3a}
+html[data-theme=dark] #phone :is(.li:active,.pr:active,.ob:active,.acts button:active,.acts a:active){background:#262626}
 html[data-theme=dark] :is(.ob,.fopts button){box-shadow:inset 0 0 0 1px #444}
 html[data-theme=dark] .fld:focus-within{border-color:#e6e6e6;box-shadow:0 0 0 1px #e6e6e6}
 html[data-theme=dark] .fld.sel::after{border-color:#bbb}
@@ -407,4 +437,9 @@ html[data-theme=dark] .ttin{background:transparent;color:var(--ink)}
 /* text-style buttons (Edit, Remove photo) wherever they sit, not only in section headings */
 button.lnk{background:none;border:0;padding:0;font:inherit;font-weight:550;color:var(--link);cursor:pointer}
 .smeter{margin:12px 0 4px;font-size:14px}.smeter .smrow{display:flex;justify-content:space-between;gap:12px;margin-bottom:6px}.smeter .smrow span:last-child{color:var(--mute)}.smbar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}.smbar span{display:block;height:100%;border-radius:99px;background:var(--okt)}.smeter.warn .smbar span{background:var(--badt)}.smeter.warn p{margin:8px 0 0;color:var(--badt);font-weight:600;font-size:13px}
+html[data-theme=dark] #phone :is(.row,.alrt):active{background-color:#ffffff0f;box-shadow:-12px 0 0 #ffffff0f,12px 0 0 #ffffff0f}
+html[data-theme=dark] #phone :is(.chips button,.drop a,.met,.fopts button):active{background:#2c2c2c}
+html[data-theme=dark] #phone :is(.chips button.on,.drop a.on,.met.on,.pill:not(.dkp),.tile,.media .addm):active{background:#3a3a3a}
+html[data-theme=dark] #phone .fopts button.on:active{background:#c8c8c8}
+html[data-theme=dark] #phone .fchips button:active{background:#c8c8c8}
 .pan:focus{outline:none}

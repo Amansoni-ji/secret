@@ -17,6 +17,7 @@ import android.print.PrintAttributes;
 import android.print.PrintDocumentAdapter;
 import android.print.PrintDocumentInfo;
 import android.print.PrintManager;
+import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.Window;
 import android.webkit.JavascriptInterface;
@@ -190,10 +191,23 @@ public class MainActivity extends Activity {
   }
 
   class Bridge {
-    /* A short system haptic when an action completes; it follows the phone's touch-feedback setting and needs no permission. */
-    @JavascriptInterface public void tick() {
+    /* Short system haptics for key moments: saved, error, a switch turned on or off, a sheet snapping open, something deleted.
+       They follow the phone's touch-feedback setting and need no permission. Newer Androids play the matching effect
+       (numbers are the platform's constants, written out because this app builds against an older SDK); older ones a plain tap. */
+    @JavascriptInterface public void haptic(final String kind) {
+      if (kind == null || kind.length() > 10) return;
       runOnUiThread(new Runnable() { @Override public void run() {
-        web.performHapticFeedback(android.os.Build.VERSION.SDK_INT >= 30 ? 16 /* CONFIRM */ : android.view.HapticFeedbackConstants.VIRTUAL_KEY);
+        int sdk = android.os.Build.VERSION.SDK_INT, c;
+        switch (kind) {
+          case "confirm": c = sdk >= 30 ? 16 /* CONFIRM */ : HapticFeedbackConstants.VIRTUAL_KEY; break;
+          case "reject": c = sdk >= 30 ? 17 /* REJECT */ : HapticFeedbackConstants.LONG_PRESS; break;
+          case "on": c = sdk >= 34 ? 21 /* TOGGLE_ON */ : HapticFeedbackConstants.VIRTUAL_KEY; break;
+          case "off": c = sdk >= 34 ? 22 /* TOGGLE_OFF */ : HapticFeedbackConstants.CLOCK_TICK; break;
+          case "tick": c = sdk >= 34 ? 23 /* GESTURE_THRESHOLD_ACTIVATE */ : HapticFeedbackConstants.CLOCK_TICK; break;
+          case "heavy": c = HapticFeedbackConstants.LONG_PRESS; break;
+          default: return;
+        }
+        web.performHapticFeedback(c);
       } });
     }
     /* Save a backup: the person picks where (phone, Drive, ...) in the system dialog; the page hears back through window.onSaved. */

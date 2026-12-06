@@ -26,6 +26,7 @@ run "big shops: paging, search, speed" node round9.js "$OUT"
 run "website big shop, storage meter" node round10.js "$OUT"
 run "website dark mode" node round11.js "$OUT"
 run "accessibility: dialogs, focus, landmarks" node round12.js "$OUT"
+run "motion, press states, haptics" node round13.js "$OUT"
 echo "== large text (130%) at 360px"; node large-text.js "" 360 1.3
 [ -d ../haat-android/app/assets ] && run "apk csp" node csp.js
 echo "== button crawler (lists dead or erroring buttons; links that open the web admin are expected)"

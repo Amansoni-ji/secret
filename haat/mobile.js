@@ -5,6 +5,14 @@ const S = () => H.S;
 const $ = (s, r = document) => r.querySelector(s);
 const esc = H.esc, money = H.money, DAY = H.DAY;
 const phone = $('#phone'), scr = $('#scr'), nav = $('#nav'), sheet = $('#sheet'), mtoast = $('#mtoast');
+/* no movement when the phone asks for less motion, or while the app is in the background */
+const calm = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || document.visibilityState === 'hidden';
+/* a short vibration at key moments. The Android app uses the phone's own touch feedback (so it follows the phone's setting);
+   a phone browser gets a tiny buzz, and only right after a tap. Kinds: confirm, reject, on, off, tick, heavy. */
+const COARSE = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+function buzz(kind) { const now = Date.now(); if (now - (buzz.t || 0) < 90) return; buzz.t = now; buzz.last = kind;
+  try { const A = window.Android; if (A && A.haptic) { A.haptic(kind); return; }
+    const ua = navigator.userActivation; if (COARSE && navigator.vibrate && (!ua || ua.isActive)) navigator.vibrate({ confirm: 12, reject: [16, 60, 16], on: 10, off: 6, tick: 5, heavy: 22 }[kind] || 8); } catch (e) { /* this device cannot vibrate */ } }
 const MI = { chev: 'M9 6l6 6-6 6', chevd: 'M6 9l6 6 6-6', chevu: 'M6 15l6-6 6 6', dots: 'M5 12h.01M12 12h.01M19 12h.01', print: 'M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z',
   mail: 'M3 5h18v14H3zM3 6l9 7 9-7', moon: 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z', sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4', share: 'M4 13v7h16v-7M12 3v12M7 8l5-5 5 5', dl: 'M12 4v11M7 10l5 5 5-5M5 20h14', ul: 'M12 16V5M7 10l5-5 5 5M5 20h14', wa: 'M4.5 20l1.3-3.9A8.5 8.5 0 1 1 8.6 19z', call: 'M5 3h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2z', clip: 'M9 4h6v3H9zM7 5H5v16h14V5h-2', plusc: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 8v8M8 12h8',
   hash: 'M5 9h14M5 15h14M10 4L8 20M16 4l-2 16', live: 'M12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM8.5 15.5a5 5 0 0 1 0-7M15.5 8.5a5 5 0 0 1 0 7M5.6 18.4a9 9 0 0 1 0-12.8M18.4 5.6a9 9 0 0 1 0 12.8',
@@ -21,7 +29,7 @@ const RK = 'haat-app-alerts-read';
 const readSet = () => { try { return new Set(JSON.parse(localStorage.getItem(RK) || '[]')); } catch (e) { return new Set(); } };
 const markRead = ms => { const r = readSet(); ms.forEach(m => r.add(m)); try { localStorage.setItem(RK, JSON.stringify([...r].slice(-200))); } catch (e) {} };
 const unread = () => { const r = readSet(); return H.alertsList().filter(a => !r.has(a[1])); };
-function toast(m, bad) { if (!bad && Date.now() < (toast.hold || 0)) return; toast.hold = bad ? Date.now() + 4000 : 0; mtoast.classList.remove('act'); if (window.Android && window.Android.tick) window.Android.tick(); mtoast.innerHTML = `<span class="ok ${bad ? 'bad' : ''}">${bad ? '!' : ic('check', 13, 2.6)}</span>${esc(m)}`; mtoast.classList.toggle('err', !!bad); mtoast.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => mtoast.classList.remove('on'), bad ? 4000 : 2200); }
+function toast(m, bad) { if (!bad && Date.now() < (toast.hold || 0)) return; toast.hold = bad ? Date.now() + 4000 : 0; mtoast.classList.remove('act'); buzz(bad ? 'reject' : 'confirm'); mtoast.innerHTML = `<span class="ok ${bad ? 'bad' : ''}">${bad ? '!' : ic('check', 13, 2.6)}</span>${esc(m)}`; mtoast.classList.toggle('err', !!bad); mtoast.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => mtoast.classList.remove('on'), bad ? 4000 : 2200); }
 ['pointerdown', 'keydown'].forEach(e => document.addEventListener(e, () => { toast.hold = 0; }, true)); // an error holds the toast only until the next tap or key
 /* Undo: keep a copy of the store from just before a destructive action and offer it in the toast.
    Any later save makes the copy stale, so Undo then refuses instead of throwing away newer changes. */
@@ -372,7 +380,7 @@ function vAnalytics() {
   const cards = [['Gross sales', money(s.gross), s.gross, p.gross, s.byDay.map(d => d.sales), p.byDay.map(d => d.sales)], ['Orders', s.orders, s.orders, p.orders, s.byDay.map(d => d.orders), p.byDay.map(d => d.orders)], ['Sessions', s.sessions.toLocaleString('en-IN'), s.sessions, p.sessions, s.byDay.map(d => d.sessions), p.byDay.map(d => d.sessions)], ['Conversion rate', s.conv.toFixed(2) + '%', s.conv, p.conv, s.byDay.map(d => d.sessions ? d.orders / d.sessions : 0), p.byDay.map(d => d.sessions ? d.orders / d.sessions : 0)]];
   const ch = {}; s.os.filter(o => o.payment !== 'refunded').forEach(o => ch[o.channel] = (ch[o.channel] || 0) + o.total); const chs = Object.entries(ch).sort((a, b) => b[1] - a[1]), cmx = Math.max(1, ...chs.map(x => x[1]));
   const pr = {}; s.os.filter(o => o.payment !== 'refunded').forEach(o => o.items.forEach(i => pr[i.title] = (pr[i.title] || 0) + i.price * i.qty)); const prs = Object.entries(pr).sort((a, b) => b[1] - a[1]).slice(0, 5), pmx = Math.max(1, ...prs.map(x => x[1]));
-  return tabPage('analytics', 'Analytics', `<button class="pill" data-a="range" style="background:#ffffff22;color:#fff">${u.range === 1 ? 'Today' : u.range + ' days'}${ic('chevd', 16)}</button>`, `<div style="height:8px"></div>
+  return tabPage('analytics', 'Analytics', `<button class="pill dkp" data-a="range">${u.range === 1 ? 'Today' : u.range + ' days'}${ic('chevd', 16)}</button>`, `<div style="height:8px"></div>
   ${cards.map(([l, v, a, b, sa, sb]) => `<div class="acard sm"><div><h3>${l}</h3><div class="v"><b>${v}</b>${pctTxt(a, b)}</div></div>${spark(sa, sb)}</div>`).join('')}
   <div class="acard"><h3>Total sales over time</h3><div class="v" style="margin-bottom:8px"><b>${money(s.total)}</b>${pctTxt(s.total, p.total)}</div>${chartBlock(s, p, 'sales', v => money(Math.round(v)))}</div>
   <div class="acard brk"><h3>Total sales breakdown</h3><div style="margin-top:8px">${[['Gross sales', s.gross], ['Discounts', -s.disc], ['Returns', -s.ret], ['Net sales', s.net], ['Shipping charges', s.ship], ['Taxes', s.tax]].map(([l, v]) => `<div class="kv"><span>${l}</span><span>${v < 0 ? '−' + money(-v) : money(v)}</span></div>`).join('')}<div class="kv tot" style="border-bottom:0"><span style="color:inherit">Total sales</span><span>${money(s.total)}</span></div></div></div>
@@ -426,8 +434,33 @@ function searchSheet() {
 function nameSheet(el) { if (!el) return; if (el.querySelector('[data-in=sq]')) { el.removeAttribute('aria-labelledby'); el.setAttribute('aria-label', 'Search'); } else H.nameDialog(el, 'Options'); }
 function openSheet(html, full) { const pan = sheet.classList.contains('on') && sheet.querySelector('.pan'), sc = pan && pan.querySelector('.pb2')?.scrollTop;
   if (pan && pan.classList.contains('full') === !!full) { pan.innerHTML = `<div class="grab" aria-hidden="true"></div>${html}`; nameSheet(pan); const b = pan.querySelector('.pb2'); if (b && sc) b.scrollTop = sc; return; }
+  if (ghostSheet.fresh) phone.querySelectorAll('.sghost').forEach(g => g.remove()); // one sheet replaces another: no slide-away in between
   if (!sheet.classList.contains('on')) openSheet.ret = document.activeElement; sheet.innerHTML = `<div class="scrim" data-a="close"></div><div class="pan ${full ? 'full' : ''}" role="dialog" aria-modal="true"><div class="grab" aria-hidden="true"></div>${html}</div>`; nameSheet(sheet.querySelector('.pan')); sheet.classList.add('on'); const f = sheet.querySelector('[autofocus]'), pn = sheet.querySelector('.pan'); setTimeout(() => { if (f) f.focus(); else if (pn && pn.isConnected) { pn.setAttribute('tabindex', '-1'); pn.focus({ preventScroll: true }); } }, 60); }
-function closeSheet() { const was = sheet.classList.contains('on'); sheet.classList.remove('on'); sheet.innerHTML = ''; if (was) H.focusBack(openSheet.ret); openSheet.ret = null; }
+/* v: how fast a flick was going (px per ms), so the sheet leaves at that speed */
+function closeSheet(v) { const was = sheet.classList.contains('on'); if (was) ghostSheet(typeof v === 'number' ? v : 0); sheet.classList.remove('on'); sheet.innerHTML = ''; if (was) H.focusBack(openSheet.ret); openSheet.ret = null; }
+/* The sheet itself is emptied at once, so what is open and where focus goes stay exactly as before. A copy that cannot be
+   tapped, focused or read aloud then slides down (about 150 ms, speeding up) while the dark backdrop fades. */
+function ghostSheet(v) { try {
+  const pan = sheet.querySelector('.pan'), scrim = sheet.querySelector('.scrim');
+  if (!pan || !pan.animate || calm()) return;
+  const h = pan.offsetHeight, m = getComputedStyle(pan).transform, y0 = m && m !== 'none' ? new DOMMatrixReadOnly(m).m42 : 0, o0 = scrim ? +getComputedStyle(scrim).opacity : 0;
+  const g = document.createElement('div'); g.className = 'sghost'; g.setAttribute('aria-hidden', 'true'); g.inert = true;
+  const gp = pan.cloneNode(true);
+  [gp, ...gp.querySelectorAll('*')].forEach(el => { for (const a of Array.from(el.attributes)) if (/^(id|name|for|form|href|role|tabindex|autofocus|data-.+|aria-.+)$/.test(a.name)) el.removeAttribute(a.name); });
+  if (scrim) { const gs = document.createElement('div'); gs.className = 'scrim'; g.appendChild(gs); }
+  g.appendChild(gp); phone.appendChild(g);
+  const b = pan.querySelector('.pb2'), gb = gp.querySelector('.pb2'); if (b && gb) gb.scrollTop = b.scrollTop;
+  const left = h + 30 - y0, ms = v > 0.3 ? Math.max(90, Math.min(200, left / v * 1.5)) : 150, ease = v > 0.3 ? 'cubic-bezier(.25,.6,.4,1)' : 'cubic-bezier(.4,0,1,1)';
+  const a = gp.animate([{ transform: `translateY(${y0}px)` }, { transform: `translateY(${h + 30}px)` }], { duration: ms, easing: ease, fill: 'forwards' });
+  if (scrim) g.firstChild.animate([{ opacity: o0 }, { opacity: 0 }], { duration: ms, fill: 'forwards' });
+  const done = () => g.remove(); a.onfinish = done; setTimeout(done, ms + 150);
+  ghostSheet.fresh = true; Promise.resolve().then(() => { ghostSheet.fresh = false; });
+} catch (e) { phone.querySelectorAll('.sghost').forEach(g => g.remove()); } } // the slide is only decoration: closing goes on regardless
+/* drag up: open the sheet to full height, settling with a soft stop */
+function growSheet(pan, top) { const h = pan.offsetHeight; buzz('tick');
+  const fin = () => { pan.classList.add('big'); pan.style.height = ''; pan.style.maxHeight = ''; };
+  if (!pan.animate || calm()) return fin();
+  try { var a = pan.animate([{ height: h + 'px' }, { height: top + 'px' }], { duration: 220, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'forwards' }); } catch (e) { return fin(); } a.onfinish = () => { fin(); a.cancel(); }; }
 const sheetHead = (t, r = '') => `<div class="ph"><span><button class="cb" data-a="close" aria-label="Close">${H.ic('x', 18)}</button></span><span class="c">${t}</span><span class="r">${r}</span></div>`;
 function confirmSheet(title, text, ok, fn, red) { u.cfn = fn; closeSheet(); openSheet(`<div class="pb2"><div class="confirm" style="padding-top:12px"><h3>${esc(title)}</h3><p>${esc(text)}</p><button class="big ${red ? 'red' : ''}" data-a="cfok">${esc(ok)}</button><button class="big wh" data-a="close">Cancel</button></div></div>`); }
 function formSheet(title, fields, fn, okLabel = 'Save') { u.ffn = fn; openSheet(sheetHead(title, `<button class="pb dk" form="sf">${okLabel}</button>`) + `<div class="pb2"><form id="sf" data-f="sheet">${fields}</form></div>`); }
@@ -438,8 +471,8 @@ const fld = (name, label, v = '', extra = '') => `<label class="fld"><span>${lab
 
 const A = {
   close: () => closeSheet(),
-  cfok: () => { const f = u.cfn; closeSheet(); f && f(); },
-  drop: () => { u.drop = !u.drop; draw(); },
+  cfok: () => { const f = u.cfn; if (sheet.querySelector('[data-a=cfok].red')) buzz('heavy'); closeSheet(); f && f(); },
+  drop: () => { if (u.drop) closeDrop(); else { u.drop = true; draw(); } },
   tab: id => { u.ordTab = id; u.ordLim = 50; if (cur().r === 'orders') draw(); },
   pmoreload: () => { u.prodLim = (u.prodLim || 50) + 50; $('#plist').innerHTML = prodList(); },
   cmoreload: () => { u.custLim = (u.custLim || 50) + 50; $('#clist').innerHTML = custList(); },
@@ -627,16 +660,52 @@ const cur = () => { const [r, id] = (location.hash.replace(/^#\/?/, '') || 'home
 function go(h, replace) { const url = '#/' + h; if (replace) history.replaceState(null, '', url); else location.hash = url; if (replace) draw(); }
 const TABOF = { home: 'home', orders: 'orders', order: 'orders', fulfil: 'orders', neworder: 'orders', draft: 'orders', refund: 'orders', live: 'menu', drafts: 'orders', checkouts: 'orders', products: 'products', product: 'products', inventory: 'products', menu: 'menu', customers: 'menu', customer: 'menu', analytics: 'menu', discounts: 'menu' };
 const VIEWS = { draft: vDraft, refund: vRefund, live: vLive, home: vHome, orders: vOrders, drafts: vDrafts, checkouts: vCheckouts, order: vOrder, fulfil: vFulfil, neworder: vNewOrder, products: vProducts, product: vProduct, inventory: vInventory, customers: vCustomers, customer: vCustomer, menu: vMenu, analytics: vAnalytics, discounts: vDiscounts };
+/* Moving between screens: a plain cover in the old screen's colours fades away over the new one, about 120 ms between tabs
+   (the header stays put) and 150 ms into or out of a detail screen. It is only colour: nothing in it can be tapped, read or found. */
+function coverOld(full) { try {
+  if (calm() || !phone.animate) return;
+  const pr = phone.getBoundingClientRect(), hd = scr.querySelector(':scope > .hd'), sh = scr.querySelector(':scope > .sh'), white = scr.classList.contains('wh');
+  if (!white && !(hd && sh)) return;
+  const c = document.createElement('div'); c.className = 'xf'; c.setAttribute('aria-hidden', 'true');
+  if (white) c.style.background = getComputedStyle(scr).backgroundColor;
+  else { const hb = hd.getBoundingClientRect().bottom - pr.top, st = sh.getBoundingClientRect().top - pr.top, b = document.createElement('i');
+    if (full) c.style.background = getComputedStyle(hd).backgroundColor;
+    b.style.cssText = `top:${Math.round(Math.max(hb, st))}px;background:${getComputedStyle(sh).backgroundColor};border-radius:${st >= hb - 1 ? '26px 26px 0 0' : '0'}`; c.appendChild(b); }
+  phone.insertBefore(c, nav);
+  const ms = full ? 150 : 120, a = c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: 'ease-out', fill: 'forwards' });
+  const done = () => c.remove(); a.onfinish = done; setTimeout(done, ms + 150);
+} catch (e) { phone.querySelectorAll('.xf').forEach(x => x.remove()); } }
+/* Detail screens: once the big title scrolls under the top bar, a small copy of it fades into the bar */
+const mini = { at: 0, tb: null };
+function miniTitle() {
+  const tb = scr.querySelector(':scope > .tb'), h = scr.querySelector(':scope > .dh h1'), c = tb && tb.querySelector('.c');
+  mini.tb = tb; mini.at = 0; if (!tb) return;
+  if (h && c && !c.textContent.trim()) { const t = h.cloneNode(true); t.querySelectorAll('.bd').forEach(b => b.remove());
+    c.innerHTML = `<span class="mt" aria-hidden="true">${esc(t.textContent.trim())}</span>`; mini.at = Math.max(1, h.offsetTop + h.offsetHeight - tb.offsetHeight); }
+  onScr();
+}
+function onScr() { const tb = mini.tb; if (!tb || !tb.isConnected) return; const y = scr.scrollTop; tb.classList.toggle('sc', y > 2); if (mini.at) tb.classList.toggle('mini', y > mini.at); }
+scr.addEventListener('scroll', onScr, { passive: true });
+/* the title's drop menu fades out with its backdrop (about 100 ms), then the screen redraws without it */
+function closeDrop() { if (closeDrop.t) return; const d = scr.querySelector('.drop'), sc = scr.querySelector('.scrim.dd');
+  const fin = () => { closeDrop.t = 0; if (u.drop) { u.drop = false; draw(); } };
+  if (!d || calm()) return fin();
+  d.classList.add('out'); if (sc) sc.classList.add('out'); closeDrop.t = setTimeout(fin, 100); }
 let lastR = '';
+const marks = {}, trail = []; // where each screen was scrolled to, and the screens passed through (to tell going back from going on)
 function draw() {
   H.freshen();
+  if (closeDrop.t) { clearTimeout(closeDrop.t); closeDrop.t = 0; u.drop = false; }
   const { r, id } = cur(), v = VIEWS[r] || vHome, key = r + '/' + (id || ''), pushed = ['order', 'fulfil', 'neworder', 'product', 'customer', 'draft', 'refund'].includes(r);
   if (r !== 'refund' && u.rf) u.rf = null;
   if (r !== 'product' && u.pd) u.pd = null;
   if (r === 'product' && u.pd && u.pd.key === id) readForm();
-  const keep = key === lastR ? scr.scrollTop : 0; if (key !== lastR) u.drop = false;
+  const moved = key !== lastR, back = moved && trail[trail.length - 2] === key;
+  if (!lastR) trail.push(key); else if (moved) { marks[lastR] = scr.scrollTop; if (back) trail.pop(); else { trail.push(key); if (trail.length > 40) trail.shift(); } }
+  const keep = !moved ? scr.scrollTop : back ? marks[key] || 0 : 0; if (moved) u.drop = false; // going back returns to the same place in the list
+  if (moved && lastR) coverOld(pushed || scr.classList.contains('wh'));
   scr.innerHTML = v(id); scr.className = pushed ? 'wh' : ''; $('.sbar').classList.toggle('dk', pushed);
-  scr.scrollTop = keep; lastR = key;
+  scr.scrollTop = keep; lastR = key; miniTitle();
   const t = TABOF[r] || 'home', hideNav = ['fulfil', 'neworder', 'product', 'refund'].includes(r), unf = S().orders.some(o => o.fulfill === 'unfulfilled' && o.payment !== 'refunded' && !o.cancelled);
   nav.hidden = hideNav;
   nav.innerHTML = `<button class="nc" data-a="search" aria-label="Search">${ic('search', 22)}</button><div class="np" role="navigation" aria-label="Main">${[['home', 'home', 'Home'], ['orders', 'inbox', 'Orders'], ['products', 'tag', 'Products'], ['menu', 'menu', 'Menu']].map(([k, i, l]) => `<a href="#/${k}" class="${t === k ? 'on' : ''}" aria-label="${l}" ${t === k ? 'aria-current="page"' : ''}>${ic(i, 22)}${k === 'orders' && unf ? '<i class="n"></i>' : ''}</a>`).join('')}</div><button class="nc dk" data-a="create" aria-label="Create">${H.ic('plus', 22)}</button>`;
@@ -658,7 +727,7 @@ phone.addEventListener('submit', e => {
   if (f.dataset.f === 'ccomment') { const m = f.m.value.trim(); if (!m) return; const c = H.cust(f.dataset.id); c.events = [...(c.events || []), { t: Date.now(), m }]; save('Comment posted'); draw(); }
   if (f.dataset.f === 'fulfil') { const o = S().orders.find(x => x.no === +f.dataset.id), awb = f.awb.value.trim(), car = f.carrier.value; o.fulfill = 'fulfilled'; o.tracking = awb; o.carrier = car; o.trackUrl = trackUrl(car, awb);
     o.events.push({ t: Date.now(), m: awb ? `Shipped with ${car}, tracking ${awb}` : 'Marked as fulfilled' }); if (f.notify.checked) o.events.push({ t: Date.now() + 1, m: 'Shipping confirmation email sent to the customer' }); save('Order fulfilled'); go('order/' + o.no, true); }
-  if (f.dataset.f === 'sheet') { const fd = Object.fromEntries(new FormData(f)), fn = u.ffn; const err = fn && fn(fd); if (typeof err === 'string') { toast(err); return; } if (sheet.classList.contains('on') && fn === u.ffn) closeSheet(); }
+  if (f.dataset.f === 'sheet') { const fd = Object.fromEntries(new FormData(f)), fn = u.ffn; const err = fn && fn(fd); if (typeof err === 'string') { toast(err, true); return; } if (sheet.classList.contains('on') && fn === u.ffn) closeSheet(); }
 });
 phone.addEventListener('input', e => {
   const t = e.target, k = t.dataset.in;
@@ -677,6 +746,7 @@ phone.addEventListener('input', e => {
 });
 phone.addEventListener('change', e => {
   const t = e.target;
+  if (t.type === 'checkbox' && t.closest('.tog')) buzz(t.checked ? 'on' : 'off');
   if (t.dataset.restore !== undefined && t.files && t.files[0]) { const f = t.files[0]; t.value = '';
     if (f.size > 40 * 1024 * 1024) { toast('That file is too big to be a Haat backup', true); return; }
     f.text().then(txt => { const r = H.readBackup(txt); if (r.err) return toast(r.err, true);
@@ -698,7 +768,7 @@ phone.addEventListener('change', e => {
   if (t.dataset.inv) { const [pid, k] = t.dataset.inv.split('|'), p = H.prod(pid), v = Math.max(0, Math.round(+t.value || 0)); if (+k >= 0) p.variants[+k].stock = v; else p.stock = v; p.stock = H.stockOf(p); save('Changes saved'); }
   if (t.dataset.pf) readForm();
 });
-document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && (e.target.classList.contains('addp') || e.target.hasAttribute('data-kbclick'))) { e.preventDefault(); const i = e.target.querySelector('input'); if (i) i.click(); return; } if (e.key === 'Enter' && e.target.dataset && e.target.dataset.in === 'sq') { e.preventDefault(); const a = $('#sres a.row'); if (a) a.click(); return; } if (e.key === 'Tab' && sheet.classList.contains('on')) { H.trapTab(e, sheet.querySelector('.pan')); return; } if (e.key === 'Escape') { if (sheet.classList.contains('on')) closeSheet(); else if (u.drop) { u.drop = false; draw(); } } });
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && (e.target.classList.contains('addp') || e.target.hasAttribute('data-kbclick'))) { e.preventDefault(); const i = e.target.querySelector('input'); if (i) i.click(); return; } if (e.key === 'Enter' && e.target.dataset && e.target.dataset.in === 'sq') { e.preventDefault(); const a = $('#sres a.row'); if (a) a.click(); return; } if (e.key === 'Tab' && sheet.classList.contains('on')) { H.trapTab(e, sheet.querySelector('.pan')); return; } if (e.key === 'Escape') { if (sheet.classList.contains('on')) closeSheet(); else if (u.drop) closeDrop(); } });
 window.addEventListener('hashchange', () => { closeSheet(); draw(); });
 /* ---------- appearance: follow the phone, or the choice in Menu > Appearance ---------- */
 const THEME = 'haat-app-theme', THEMES = [['system', 'Same as phone'], ['light', 'Light'], ['dark', 'Dark']];
@@ -709,16 +779,28 @@ applyTheme(); if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').
 /* the Android shell reports back after the save-file dialog */
 window.onSaved = ok => { if (ok) { H.markBackup(); toast('Backup saved'); if (cur().r === 'menu') draw(); } else toast('Backup not saved'); };
 /* Android back button: close what is open first; the app shell then goes back a screen */
-window.onBack = () => { if (sheet.classList.contains('on')) { closeSheet(); return true; } if (u.drop) { u.drop = false; draw(); return true; } return false; };
+window.onBack = () => { if (sheet.classList.contains('on')) { closeSheet(); return true; } if (u.drop) { closeDrop(); return true; } return false; };
 window.addEventListener('storage', e => { if (e.key === H.KEY) { H.reload(); save.n = (save.n || 0) + 1; if (!sheet.classList.contains('on') && !['product', 'neworder'].includes(cur().r)) draw(); } });
 const clock = () => { const n = new Date(); $('.sbar .t').textContent = n.getHours() % 12 + (n.getHours() % 12 ? 0 : 12) + ':' + String(n.getMinutes()).padStart(2, '0'); };
 clock(); setInterval(clock, 30000);
 setInterval(() => { if (cur().r === 'live' && !sheet.classList.contains('on') && document.visibilityState === 'visible') draw(); }, 5000);
-/* swipe a sheet down by its handle or header to close it */
+/* drag a sheet by its handle or header: down to close it (a quick flick is enough), up to open a long sheet to full height */
 let sw = null;
-sheet.addEventListener('pointerdown', e => { if (!e.target.closest('.grab, .pan > .ph') || e.target.closest('button, input, a, label, select')) return; const pan = sheet.querySelector('.pan'); sw = { y: e.clientY, pan, d: 0 }; pan.setPointerCapture(e.pointerId); pan.style.transition = 'none'; });
-sheet.addEventListener('pointermove', e => { if (!sw) return; sw.d = Math.max(0, e.clientY - sw.y); sw.pan.style.transform = `translateY(${sw.d}px)`; });
-const swEnd = () => { if (!sw) return; const { pan, d } = sw; sw = null; if (d > 90) closeSheet(); else { pan.style.transition = 'transform .2s'; pan.style.transform = ''; } };
+sheet.addEventListener('pointerdown', e => { if (!e.target.closest('.grab, .pan > .ph') || e.target.closest('button, input, a, label, select')) return; const pan = sheet.querySelector('.pan'); if (!pan) return;
+  const b = pan.querySelector('.pb2'), top = sheet.clientHeight - 44;
+  sw = { y: e.clientY, pan, d: 0, h: pan.offsetHeight, top, pts: [[e.timeStamp, e.clientY]], scrim: sheet.querySelector('.scrim'), grow: !pan.matches('.full, .big') && !!b && b.scrollHeight > b.clientHeight + 4 && pan.offsetHeight < top - 8 };
+  pan.setPointerCapture(e.pointerId); pan.style.transition = 'none'; });
+sheet.addEventListener('pointermove', e => { const s = sw; if (!s) return; const d = e.clientY - s.y; s.d = d; s.pts.push([e.timeStamp, e.clientY]); if (s.pts.length > 8) s.pts.shift();
+  if (d >= 0) { s.pan.style.height = ''; s.pan.style.maxHeight = ''; s.pan.style.transform = `translateY(${d}px)`; if (s.scrim) s.scrim.style.opacity = Math.max(0, 1 - d / s.h).toFixed(3); }
+  else if (s.grow) { s.pan.style.transform = ''; s.pan.style.maxHeight = 'none'; s.pan.style.height = Math.min(s.top, s.h - d) + 'px'; }
+  else s.pan.style.transform = `translateY(${(-Math.sqrt(-d) * 1.6).toFixed(1)}px)`; }); // a long press up on a short sheet gives a little, then stops
+const swEnd = e => { const s = sw; if (!s) return; sw = null; const { pan, d } = s;
+  const t = e.timeStamp, r = s.pts.filter(q => q[0] >= t - 100), v = r.length > 1 && r[r.length - 1][0] > r[0][0] ? (r[r.length - 1][1] - r[0][1]) / (r[r.length - 1][0] - r[0][0]) : 0; // speed over the last 0.1 s, in px per ms
+  if (d > 12 && (v > 0.45 || d > Math.min(150, s.h * 0.33))) { closeSheet(Math.max(0, v)); return; }
+  if (d < -8 && s.grow && (v < -0.35 || d < -48)) { growSheet(pan, s.top); return; }
+  if (s.scrim) { s.scrim.style.transition = 'opacity .2s'; s.scrim.style.opacity = ''; }
+  if (d < 0 && s.grow) { const h = pan.offsetHeight; pan.style.height = ''; pan.style.maxHeight = ''; if (pan.animate && !calm() && h !== s.h) try { pan.animate([{ height: h + 'px' }, { height: s.h + 'px' }], { duration: 200, easing: 'cubic-bezier(.2,.9,.3,1)' }); } catch (x) { /* settles without the glide */ } return; }
+  pan.style.transition = 'transform .22s cubic-bezier(.2,.9,.3,1)'; pan.style.transform = ''; };
 sheet.addEventListener('pointerup', swEnd); sheet.addEventListener('pointercancel', swEnd);
 try { if (!localStorage.getItem(H.KEY)) H.save(); } catch (e) {}
 if (!location.hash) history.replaceState(null, '', '#/home');

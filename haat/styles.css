@@ -187,7 +187,7 @@ kbd{font:11px var(--bd);border:1px solid currentColor;border-radius:4px;padding:
 .kpi{background:none;border:0;border-radius:8px;padding:8px 10px;text-align:left;cursor:pointer;display:grid;gap:2px;align-content:start}
 .kpi:hover{background:#f7f7f7}.kpi.on{background:#f1f1f1}
 .kpi .l{font-size:12px;color:var(--mute);font-weight:550;text-decoration:underline dotted #b5b5b5;text-underline-offset:3px}
-.kpi .v{font:700 20px/28px var(--hd);letter-spacing:-.01em;white-space:nowrap}
+.kpi .v{font:700 20px/28px var(--hd);font-variant-numeric:tabular-nums;letter-spacing:-.01em;white-space:nowrap}
 .kpi .d{font-size:12px;font-weight:550;white-space:nowrap}.up{color:#1f7a4d}.dn{color:#c70a24}
 .kpi svg{width:100%;height:26px;margin-top:4px}
 .fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
@@ -212,7 +212,7 @@ kbd{font:11px var(--bd);border:1px solid currentColor;border-radius:4px;padding:
 .tabs .q{flex:1;min-width:180px;display:flex;align-items:center;gap:6px;border:1px solid #8a8a8a;border-radius:8px;padding:0 8px;margin:0 0 0 auto;max-width:320px;background:#fdfdfd;color:var(--mute)}
 .tabs .q input{border:0;padding:3px 0;min-height:26px;background:transparent}
 .tabs .q input:focus{outline:none}.tabs .q:focus-within{outline:2px solid #005bd3;outline-offset:1px}
-table{width:100%;border-collapse:collapse;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
 th{text-align:left;font-size:12px;color:#616161;font-weight:550;padding:6px 12px;border-bottom:1px solid var(--line);white-space:nowrap;background:#f7f7f7;height:36px}
 td{padding:6px 12px;border-bottom:1px solid var(--line2);vertical-align:middle;height:42px}
 tbody tr:last-child td{border-bottom:0}
@@ -229,7 +229,7 @@ tr.void td:first-child,tr.void td .pill{text-decoration:none}
 .empty a{color:var(--link)}
 .sumrow{display:flex;justify-content:space-between;gap:12px;padding:4px 0}.sumrow b,.sumrow .v{white-space:nowrap}
 .sumrow.t{border-top:1px solid var(--line);margin-top:6px;padding-top:10px;font-weight:650}
-.line{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line2);color:inherit;text-decoration:none}
+.line{font-variant-numeric:tabular-nums;display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line2);color:inherit;text-decoration:none}
 .line:last-child{border-bottom:0}.line .th{width:44px;height:44px}
 a.line:hover{background:#f7f7f7}
 label.line.pick{padding:8px 16px;margin:0;cursor:pointer;border-bottom:1px solid var(--line2);font-weight:450}

@@ -295,6 +295,7 @@ function spark(vals) {
   return `<svg viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="var(--viz)" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`;
 }
 function toast(m, sticky) { if (!sticky && Date.now() < (toast.hold || 0)) return; toast.hold = sticky ? Date.now() + 5000 : 0; toastEl.classList.remove('act'); toastEl.textContent = m; toastEl.classList.toggle('bad', !!sticky); toastEl.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => toastEl.classList.remove('on'), sticky ? 5000 : 2600); }
+if (!window.HAAT_DATA_ONLY && window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyWTheme());
 if (!window.HAAT_DATA_ONLY) ['pointerdown', 'keydown'].forEach(e => document.addEventListener(e, () => { toast.hold = 0; }, true)); // an error holds the toast only until the next click or key
 function modal(html, cls = '') {
   ov.innerHTML = `<div class="scrim" data-act="close"></div><div class="mdl ${cls}" role="dialog" aria-modal="true">${html}</div>`;
@@ -866,6 +867,10 @@ function view(h) {
 }
 const ADMIN_RE = /^(admin|pos$|settings-|campaign-|automation-|market-|segment-|report-|order-|edit-|customer-|product-|draft-|collection-|post-|webpage-)/, STORE_RE = /^(shop|catalog|item-|checkout|thanks-|blog|article-|info-)/;
 let curHash = null;
+const WTHEME = 'haat-web-theme', WTHEMES = [['system', 'Same as device'], ['light', 'Light'], ['dark', 'Dark']];
+function wthemePref() { try { const v = localStorage.getItem(WTHEME); return WTHEMES.some(t => t[0] === v) ? v : 'system'; } catch (e) { return 'system'; } }
+const wsysDark = () => !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+function applyWTheme() { const p = wthemePref(), h = decodeURIComponent(location.hash.slice(1)), dark = ADMIN_RE.test(h) && h !== 'pos' && (p === 'dark' || (p === 'system' && wsysDark())); document.documentElement.dataset.theme = dark ? 'dark' : 'light'; }
 function render() {
   freshen();
   obs.forEach(o => o.disconnect()); obs = [];
@@ -881,7 +886,7 @@ function render() {
   }
   const nav = h !== curHash; curHash = h;
   const [html, after] = view(h);
-  app.innerHTML = html; if (after) after();
+  app.innerHTML = html; applyWTheme(); if (after) after();
   const sn = $('.setx-nav'), son = sn && $('.setx-nav a.on'); if (son && sn.scrollWidth > sn.clientWidth) sn.scrollLeft = son.offsetLeft - 12;
   if (nav) { window.scrollTo(0, 0); document.title = ADMIN_RE.test(h) ? S.store.name + ' · Haat admin' : STORE_RE.test(h) ? S.store.name : 'Haat — commerce platform'; }
 }
@@ -902,7 +907,8 @@ function addToCart(pid, variant, qty) {
 const ACT = {
   close: closeOv, 'close-go': () => closeOv(),
   nav: () => $('.adm2')?.classList.toggle('open'),
-  acct: () => modal(`<div class="acmenu"><div class="row"><span class="av">${esc(initials(S.store.name))}</span><div><b>${esc(S.store.name)}</b><div class="sm mute">${esc(slug())}.haat.store</div></div></div><a href="#shop" data-act="close-go">${ic('store', 16)}View your store</a><a href="app.html">${ic('phone', 16)}Haat app for phones</a><a href="#admin-settings" data-act="close-go">${ic('gear', 16)}Settings</a><a href="#onboarding" data-act="close-go">${ic('ext', 16)}Store setup</a><a href="#home" data-act="close-go">${ic('out', 16)}Log out</a><p class="sm mute" style="margin:6px 8px 4px">Demo store · sample data kept in this browser</p></div>`, 'menu'),
+  wtheme: k => { try { localStorage.setItem(WTHEME, k); } catch (e) { /* storage blocked */ } applyWTheme(); document.querySelectorAll('[data-act=wtheme]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === k))); toast(k === 'system' ? 'Appearance follows your device' : (k === 'dark' ? 'Dark' : 'Light') + ' appearance on'); },
+  acct: () => modal(`<div class="acmenu"><div class="row"><span class="av">${esc(initials(S.store.name))}</span><div><b>${esc(S.store.name)}</b><div class="sm mute">${esc(slug())}.haat.store</div></div></div><a href="#shop" data-act="close-go">${ic('store', 16)}View your store</a><a href="app.html">${ic('phone', 16)}Haat app for phones</a><a href="#admin-settings" data-act="close-go">${ic('gear', 16)}Settings</a><div class="acth" role="group" aria-label="Appearance"><span>Appearance</span><div class="seg">${WTHEMES.map(([k, l]) => `<button type="button" data-act="wtheme" data-id="${k}" aria-pressed="${wthemePref() === k}">${l === 'Same as device' ? 'Auto' : l}</button>`).join('')}</div></div><a href="#onboarding" data-act="close-go">${ic('ext', 16)}Store setup</a><a href="#home" data-act="close-go">${ic('out', 16)}Log out</a><p class="sm mute" style="margin:6px 8px 4px">Demo store · sample data kept in this browser</p></div>`, 'menu'),
   bill: k => { ui.bill = k; render(); },
   'apply-preset': n => { const [p, b, i] = PRESETS[n]; Object.assign(S.theme, { primary: p, bg: b, ink: i, saved: Date.now() }); S.flags.theme = true; save(); render(); toast(n + ' style applied to your store'); },
   rmcode: () => { ui.code = ''; refreshSum(); },

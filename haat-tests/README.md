@@ -20,6 +20,7 @@ They use Playwright with the preinstalled Chromium and expect the site on `http:
 | round8.js | Dark mode follows the phone (browser or Android shell), Menu > Appearance overrides it and is remembered; disabled buttons and sheets look right in dark |
 | round9.js | Big shop (600 products, 800 customers, 2,500 orders): long lists show 50 at a time with "Show more", search finds rows past the first 50 (customers also by phone, inventory by SKU), look-ups stay correct, list screens open fast on a slow CPU |
 | round10.js | Website with a big shop: Inventory has search and 50-row pages with correct Committed counts; the shop shows 24 products with Load more; the Admin button no longer covers the footer. Storage meter on web and app backup screens, and a warning once storage passes 80% |
+| round11.js | Website admin dark mode: follows the device, Account menu > Appearance (Auto, Light, Dark) overrides it and is remembered; shop, landing page and till keep their own colours; store preview links use the store's text colour |
 | round7.js | Packing slips print from the app (browser print or the Android print service), Share order details, slip text stays text |
 | round6.js | Back up and restore (app, website and the Android save path); junk, damaged and hostile backup files are refused or made harmless |
 | round5.js | Add a large phone photo to a product (app and website; it is shrunk to fit), refuse non-images, remove a photo, website Undo after delete and cancel |
@@ -30,3 +31,9 @@ They use Playwright with the preinstalled Chromium and expect the site on `http:
 | csp.js | Runs the APK's bundled files under the APK's security policy, offline (build the APK first) |
 
 Android: `bash haat-android/build.sh` needs `apt-get install apksigner zipalign android-sdk-platform-23 dalvik-exchange`.
+
+## Website dark mode CSS
+
+The dark rules at the end of `haat/styles.css` are generated. After changing colours in `styles.css`, run
+`python3 haat-tests/tools/gen-dark-css.py` from the repo root: it rewrites the block between `/* DARK:GEN */` and
+`/* DARK:HAND */` and keeps the hand-tuned rules after `/* DARK:HAND */`. Then run `round11.js` and look at the screenshots.

@@ -150,13 +150,16 @@ function seed() {
   s.checkouts.forEach(c => c.total = totals(c.items, '').total);
   return s;
 }
-function fill(d) { if (!Array.isArray(d.segments)) d.segments = DEFAULT_SEGS(); if (!d.cfg) d.cfg = DEFAULT_CFG(); if (!Array.isArray(d.staff)) d.staff = DEFAULT_STAFF(); if (!Array.isArray(d.locs)) d.locs = DEFAULT_LOCS(); if (!Array.isArray(d.campaigns)) d.campaigns = DEFAULT_CAMPAIGNS(); if (!Array.isArray(d.autos)) d.autos = DEFAULT_AUTOS(); if (!Array.isArray(d.markets)) d.markets = DEFAULT_MARKETS(); ['collections', 'giftcards', 'posts', 'pages', 'drafts', 'checkouts', 'cart', 'orders', 'products', 'customers', 'discounts'].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; }); return d; }
+function fill(d) { if (!d.flags || typeof d.flags !== 'object' || Array.isArray(d.flags)) d.flags = { product: false, theme: false, payments: false, shipping: false, domain: false, order: false, guideHidden: false }; if (!Array.isArray(d.segments)) d.segments = DEFAULT_SEGS(); if (!d.cfg) d.cfg = DEFAULT_CFG(); if (!Array.isArray(d.staff)) d.staff = DEFAULT_STAFF(); if (!Array.isArray(d.locs)) d.locs = DEFAULT_LOCS(); if (!Array.isArray(d.campaigns)) d.campaigns = DEFAULT_CAMPAIGNS(); if (!Array.isArray(d.autos)) d.autos = DEFAULT_AUTOS(); if (!Array.isArray(d.markets)) d.markets = DEFAULT_MARKETS(); ['collections', 'giftcards', 'posts', 'pages', 'drafts', 'checkouts', 'cart', 'orders', 'products', 'customers', 'discounts'].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; }); return d; }
 /* ---------- backup and restore: the store lives only in this browser or phone, so let people keep a copy ---------- */
 const BK_LAST = 'haat-last-backup';
 const backupName = () => 'haat-backup-' + new Date().toISOString().slice(0, 10) + '.json';
 function backupText() { return JSON.stringify({ app: 'haat', kind: 'backup', saved: Date.now(), data: S }); }
 function lastBackup() { try { return +localStorage.getItem(BK_LAST) || 0; } catch (e) { return 0; } }
 function markBackup() { try { localStorage.setItem(BK_LAST, String(Date.now())); } catch (e) {} }
+/* The setup guide has the same steps on the web admin and in the phone app, and each ticks itself off as it is done */
+const GUIDE = ['product', 'theme', 'payments', 'shipping', 'domain', 'order', 'backup'];
+const guideDone = k => k === 'backup' ? lastBackup() > 0 : !!(S.flags && S.flags[k]);
 /* Read a backup without applying it: returns { err } or { data, saved, counts } */
 function readBackup(text) {
   const bad = { err: 'That file is not a Haat backup' }, dmg = { err: 'That backup is damaged and was not restored' };
@@ -475,9 +478,10 @@ function vDash() {
     ['payments', 'Set up payments', 'Turn on test card payments and cash on delivery for checkout.', 'settings-payments', 'Set up payments'],
     ['shipping', 'Review shipping rates', 'Check standard and express rates and your free-shipping threshold.', 'settings-shipping', 'Review rates'],
     ['domain', 'Connect a domain', 'Give your store an address customers remember.', 'settings-domains', 'Add domain'],
-    ['order', 'Place a test order', 'Buy something from your own store to see the whole flow end to end.', 'shop', 'Open store']];
-  const done = steps.filter(s => F[s[0]]).length;
-  const open = ui.step ?? (steps.find(s => !F[s[0]]) || [])[0];
+    ['order', 'Place a test order', 'Buy something from your own store to see the whole flow end to end.', 'shop', 'Open store'],
+    ['backup', 'Back up your store', 'Your store is kept in this browser. Save a backup file now and then, so you can bring everything back on a new computer or phone.', 'settings-demo', 'Back up now']];
+  const done = GUIDE.filter(guideDone).length;
+  const open = ui.step ?? (steps.find(s => !guideDone(s[0])) || [])[0];
   const recent = [...S.orders].sort((a, b) => b.date - a.date).slice(0, 5);
   const top = topProducts(cur.os).slice(0, 4), tmax = Math.max(1, ...top.map(t => t.sales));
   return [shell('admin', `<div class="ph"><h1 class="greet">${greet}, ${esc(S.store.name)}</h1><div class="sp"></div>
@@ -487,7 +491,7 @@ function vDash() {
   <div style="padding:14px 8px 0">${figHTML('dchart', 280)}</div><div class="legend"><span><i></i>Last ${r} days</span><span><i class="pv"></i>Previous ${r} days</span></div></div>
   ${F.guideHidden ? '' : `<div class="card guide"><div class="row"><h2 style="margin:0">Setup guide</h2><div class="sp"></div><span class="sm mute">${done} of ${steps.length} done</span><div class="bar"><i style="width:${done / steps.length * 100}%"></i></div>${done === steps.length ? '<button class="btn sm" data-act="hideguide">Dismiss</button>' : ''}</div>
   <p class="mute sm" style="margin:6px 0 10px">Steps tick themselves off as you do them.</p>
-  ${steps.map(([k, t, d, h, b]) => `<div class="step ${F[k] ? 'done' : ''}"><button data-act="step" data-id="${k}" aria-expanded="${open === k}"><span class="ck">${F[k] ? ic('check', 13) : ''}</span><span>${t}</span></button>${open === k ? `<div class="body"><p>${d}</p><a class="btn dk sm" href="#${h}">${b}</a></div>` : ''}</div>`).join('')}</div>`}
+  ${steps.map(([k, t, d, h, b]) => `<div class="step ${guideDone(k) ? 'done' : ''}"><button data-act="step" data-id="${k}" aria-expanded="${open === k}"><span class="ck">${guideDone(k) ? ic('check', 13) : ''}</span><span>${t}</span></button>${open === k ? `<div class="body"><p>${d}</p><a class="btn dk sm" href="#${h}">${b}</a></div>` : ''}</div>`).join('')}</div>`}
   <div class="grid2"><div class="card"><div class="row" style="margin-bottom:6px"><h2 style="margin:0">Recent orders</h2><div class="sp"></div><a href="#admin-orders" class="sm">View all</a></div>
   ${recent.map(o => `<a class="line" href="#order-${o.no}" style="text-decoration:none"><b>#${o.no}</b><span class="mute sm">${esc(cust(o.cid)?.name || 'Guest')}</span><div class="sp"></div>${fulPill(o)}<b style="white-space:nowrap">${money(o.total)}</b></a>`).join('')}</div>
   <div class="card"><h2>Top products · last ${r} days</h2>${top.length ? top.map(t => `<div class="hbar"><span>${esc(t.title)}</span><b>${money(t.sales)}</b><div class="tr"><i style="width:${t.sales / tmax * 100}%"></i></div></div>`).join('') : '<p class="mute">No sales in this period yet.</p>'}</div></div>`),
@@ -1915,6 +1919,6 @@ window.addEventListener('hashchange', () => { if (!ov.hidden) closeOv(); render(
 
 S = load();
 /* the phone app (app.html) loads this file in data-only mode and shares the same store */
-if (window.HAAT_DATA_ONLY) window.HAAT = { get S() { return S; }, reset() { S = fill(seed()); save(); }, reload() { S = load(); }, save, totals, money, freshen, nameDialog, trapTab, focusIn, focusBack, storeUse, storeMeter, FULL_MSG, shrinkImage, slipHtml, orderText, printPage, backupText, backupName, readBackup, restoreData, lastBackup, markBackup, downloadText, waLink, orderMsg, custCheck, fdate, sdate, tm, sod, DAY, stats, custStats, cust, prod, stockOf, takeStock, restock, nextNo, art, esc, ic, I, initials, itemsCount, alertsList, KEY, csv, fmtd };
+if (window.HAAT_DATA_ONLY) window.HAAT = { get S() { return S; }, reset() { S = fill(seed()); save(); }, reload() { S = load(); }, save, totals, money, freshen, nameDialog, trapTab, focusIn, focusBack, storeUse, storeMeter, FULL_MSG, shrinkImage, slipHtml, orderText, printPage, backupText, backupName, readBackup, restoreData, lastBackup, markBackup, GUIDE, guideDone, downloadText, waLink, orderMsg, custCheck, fdate, sdate, tm, sod, DAY, stats, custStats, cust, prod, stockOf, takeStock, restock, nextNo, art, esc, ic, I, initials, itemsCount, alertsList, KEY, csv, fmtd };
 else render();
 }

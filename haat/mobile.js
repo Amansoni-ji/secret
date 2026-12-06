@@ -18,7 +18,7 @@ const MI = { chev: 'M9 6l6 6-6 6', chevd: 'M6 9l6 6 6-6', chevu: 'M6 15l6-6 6 6'
   hash: 'M5 9h14M5 15h14M10 4L8 20M16 4l-2 16', live: 'M12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM8.5 15.5a5 5 0 0 1 0-7M15.5 8.5a5 5 0 0 1 0 7M5.6 18.4a9 9 0 0 1 0-12.8M18.4 5.6a9 9 0 0 1 0 12.8',
   inv: 'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10', disc: 'M6.5 4a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM17.5 15a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM19 5L5 19', chart: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
   inbox: 'M3 13l3-8h12l3 8v6H3zM3 13h5l1 3h6l1-3h5', web: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18', reset: 'M4 4v6h6M20 20v-6h-6M5 15a8 8 0 0 0 14 3M19 9A8 8 0 0 0 5 6',
-  scan: 'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M7 12h10', regi: 'M3 4h18v12H3zM8 20h8M12 16v4M7 8h4M7 11h7', sort: 'M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4', sum: 'M4 6h16M4 12h10M4 18h6', arr: 'M12 5v14M6 13l6 6 6-6', arru: 'M12 19V5M6 11l6-6 6 6', trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13', undo: 'M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3', link: 'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1', pin: 'M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z' };
+  scan: 'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M7 12h10', regi: 'M3 4h18v12H3zM8 20h8M12 16v4M7 8h4M7 11h7', sort: 'M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4', sum: 'M4 6h16M4 12h10M4 18h6', arr: 'M12 5v14M6 13l6 6 6-6', arru: 'M12 19V5M6 11l6-6 6 6', trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13', undo: 'M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3', link: 'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1', pin: 'M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', tune: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4', bulb: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2h5c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3z', lnch: 'M3 3v18h18M7 15l4-4 3 3 6-7' };
 const ic = (n, s = 20, w) => MI[n] ? `<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w || (n === 'dots' ? 3.2 : 1.8)}" stroke-linecap="round" stroke-linejoin="round"><path d="${MI[n]}"/></svg>` : H.ic(n, s);
 const u = { ordTab: 'all', ordQ: '', ordSort: 'date', ordDesc: true, ordF: { pay: '', ful: '', ch: '' }, prodSort: 'created', prodDesc: true, prodF: { type: '', stock: '', vendor: '' }, custSort: 'spent', custDesc: true, prodTab: 'all', prodQ: '', custQ: '', range: 30, metric: 'sales', drop: false, pd: null, no: null, pick: null, sq: '' };
 const tm = H.tm, plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
@@ -64,12 +64,19 @@ function line(vals, prev, h = 150) {
     ${prev ? `<polyline points="${pts(prev)}" fill="none" stroke="#a9d3f5" stroke-width="1.6" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>` : ''}
     <polyline points="${pts(vals)}" fill="none" stroke="#2c9cf0" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>` };
 }
-function chartBlock(cur, prev, key, fmt) {
-  const vals = cur.byDay.map(d => d[key]), pv = prev.byDay.map(d => d[key]), L = line(vals, pv), b = cur.byDay;
-  const lab = t => H.fmtd(t, { day: 'numeric', month: 'short' });
-  return `<div class="chart"><div class="plot">${L.svg}<span class="yl" style="top:-2px">${fmt(L.mx)}</span><span class="yl" style="bottom:2px">${fmt(0)}</span></div>
-  <div class="xl"><span>${lab(b[0].ds)}</span><span>${lab(b[Math.floor(b.length / 2)].ds)}</span><span>${lab(b[b.length - 1].ds)}</span></div>
-  <div class="lg"><span><i></i>Last ${u.range} days</span><span><i class="p"></i>Previous ${u.range} days</span></div></div>`;
+function bars(vals, prev, h = 150) {
+  const all = [...vals, ...(prev || [])], mx = Math.max(1, ...all), n = vals.length, w = 100 / n, bw = w * .62, Y = v => h - v / mx * (h - 6);
+  return { mx, svg: `<svg viewBox="0 0 100 ${h}" preserveAspectRatio="none" aria-hidden="true">${[0, .5, 1].map(f => `<line x1="0" x2="100" y1="${Y(mx * f)}" y2="${Y(mx * f)}" style="stroke:var(--line)" vector-effect="non-scaling-stroke"/>`).join('')}
+    ${vals.map((v, i) => v > 0 ? `<rect x="${(i * w + (w - bw) / 2).toFixed(2)}" y="${Y(v).toFixed(1)}" width="${bw.toFixed(2)}" height="${(h - Y(v)).toFixed(1)}" fill="#2c9cf0"/>` : '').join('')}
+    ${prev ? `<polyline points="${prev.map((v, i) => `${(i * w + w / 2).toFixed(2)},${Y(v).toFixed(1)}`).join(' ')}" fill="none" stroke="#a9d3f5" stroke-width="1.6" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>` : ''}</svg>` };
+}
+/* key: a field of each day, or a function of the day; prev may be left out; type: line or bar */
+function chartBlock(cur, prev, key, fmt, type = 'line') {
+  const f = typeof key === 'function' ? key : d => d[key], b = cur.byDay, vals = b.map(f), pv = prev ? prev.byDay.map(f) : null, L = (type === 'bar' ? bars : line)(vals, pv);
+  const lab = t => H.fmtd(t, { day: 'numeric', month: 'short' }), one = b.length === 1;
+  return `<div class="chart${type === 'bar' ? ' bar' : ''}"><div class="plot">${L.svg}<span class="yl" style="top:-2px">${fmt(L.mx)}</span><span class="yl" style="bottom:2px">${fmt(0)}</span></div>
+  <div class="xl">${one ? `<span>${lab(b[0].ds)}</span>` : `<span>${lab(b[0].ds)}</span><span>${lab(b[Math.floor(b.length / 2)].ds)}</span><span>${lab(b[b.length - 1].ds)}</span>`}</div>
+  <div class="lg"><span><i></i>${one ? 'Today' : `Last ${b.length} days`}</span>${pv ? `<span><i class="p"></i>${one ? 'Yesterday' : `Previous ${b.length} days`}</span>` : ''}</div></div>`;
 }
 
 /* ---------- shells ---------- */
@@ -91,21 +98,103 @@ const plusBtn = (a, label) => `<button class="hic" data-a="${a}" aria-label="${l
 const moreBtn = a => `<button class="hic" data-a="${a}" aria-label="More">${ic('dots', 24)}</button>`;
 
 /* ---------- home ---------- */
+const lsGet = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* phone storage full: the choice lasts until the app closes */ } };
+/* the numbers Home can show: name, value for a period, how to show it, value for one day of the chart, how to label the chart */
+const whole = v => Math.round(v).toLocaleString('en-IN'), rupees = v => money(Math.round(v));
+const DMETS = {
+  sales: ['Total sales', s => s.total, money, d => d.sales, rupees],
+  orders: ['Orders', s => s.orders, whole, d => d.orders],
+  sessions: ['Sessions', s => s.sessions, whole, d => d.sessions],
+  conv: ['Conversion rate', s => s.conv, v => v.toFixed(1) + '%', d => d.sessions ? d.orders / d.sessions * 100 : 0],
+  aov: ['Average order value', s => s.aov, money, d => d.paid ? d.sales / d.paid : 0, rupees],
+  items: ['Items sold', s => s.items, whole, d => d.items] };
+const DASH = 'haat-app-dash', DEFM = ['sales', 'orders', 'sessions', 'conv'];
+const dash = () => { const d = lsGet(DASH, {}) || {}, m = Array.isArray(d.m) ? Object.keys(DMETS).filter(k => d.m.includes(k)) : [];
+  return { m: m.length ? m : DEFM.slice(), chart: d.chart === 'bar' ? 'bar' : 'line', prev: d.prev !== false }; };
+/* items sold and paid orders for each day of a period, for the chart */
+function days(st) { const out = st.byDay.map(d => ({ ...d, items: 0, paid: 0 })), t0 = out.length ? out[0].ds : 0;
+  for (const o of st.os) { const d = out[Math.floor((o.date - t0) / DAY)]; if (!d) continue; d.items += H.itemsCount(o); if (o.payment !== 'refunded') d.paid++; }
+  return out; }
+function hello(today) {
+  const h = new Date().getHours(), g = h < 5 ? 'Working late?' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  const t = today || H.stats(1), n = t.os.filter(o => o.payment !== 'refunded').length;
+  return `<div class="hello"><h1>${g}</h1><p>${n ? `${money(t.total)} in sales today from ${plural(n, 'order')}.` : 'No sales yet today.'}</p></div>`;
+}
+/* setup guide: the same steps as the web admin's guide; each ticks itself off when it is done, on the phone or on the web */
+const GOPEN = 'haat-app-guide';
+const GTXT = {
+  product: ['Add a product', 'Give it a name, a price and a photo. It shows in your online store as soon as you save it.', 'Add product', 'newprod'],
+  theme: ['Make your online store yours', 'Choose colours and a font, and write the words on your store’s home page. You do this in the web admin.', 'Open the store editor', 'index.html#admin-online'],
+  payments: ['Choose how customers pay', 'Turn on online payments, cash on delivery, or both. You do this in the web admin.', 'Set up payments', 'index.html#settings-payments'],
+  shipping: ['Check your delivery charges', 'Set the standard and express rates, and the order value above which delivery is free.', 'Review rates', 'index.html#settings-shipping'],
+  domain: ['Connect a domain', 'An address like yourshop.in is easier for customers to remember and share.', 'Add a domain', 'index.html#settings-domains'],
+  order: ['Place a test order', 'Buy something from your own online store to see what your customers see, from cart to thank-you page.', 'Open your store', 'index.html#shop'],
+  backup: ['Back up your store', 'Your store lives on this phone. Save a backup file so you can bring it all back if the phone is lost or reset.', 'Back up now', 'backup'] };
+function guideV() {
+  if (S().flags && S().flags.guideHidden) return '';
+  const ks = H.GUIDE.filter(k => GTXT[k]), ok = k => H.guideDone(k), done = ks.filter(ok).length, all = done === ks.length;
+  const open = lsGet(GOPEN, false) === true, nx = ks.find(k => !ok(k)), first = u.gstep || nx;
+  const step = k => { const [t, d, b, to] = GTXT[k], on = first === k, out = to.includes('.html');
+    return `<div class="gs${ok(k) ? ' ok' : ''}"><button class="gq" data-a="gstep" data-id="${k}" aria-expanded="${on}" aria-controls="gs-${k}"><span class="gck">${ok(k) ? ic('check', 14, 2.6) : ''}</span><span class="x">${t}${ok(k) ? '<span class="sro">, done</span>' : ''}</span>${ic('chevd', 18)}</button>
+    <div class="fold${on ? ' on' : ''}" id="gs-${k}"><div><p>${d}</p>${out ? `<a class="pb dk" href="${to}" target="_blank" rel="noopener">${b}${ic('ext', 14)}</a>` : `<button class="pb dk" data-a="${to}">${b}</button>`}</div></div></div>`; };
+  return `<section class="guide${all ? ' all' : ''}" aria-labelledby="gd-h"><button class="gh" data-a="gtoggle" aria-expanded="${open}" aria-controls="gd-b"><span class="x"><b id="gd-h">${all ? 'Your store is set up' : 'Set up your store'}</b><small>${done} of ${ks.length} done</small></span>${ic('chevd', 20)}</button>
+  <div class="gbar" role="progressbar" aria-label="Setup progress" aria-valuemin="0" aria-valuemax="${ks.length}" aria-valuenow="${done}" aria-valuetext="${done} of ${ks.length} steps done"><i style="width:${(done / ks.length * 100).toFixed(1)}%"></i></div>
+  ${nx ? `<div class="fold${open ? '' : ' on'}" id="gd-n"><div>${nextRow(nx)}</div></div>` : ''}
+  <div class="fold${open ? ' on' : ''}" id="gd-b"><div>${ks.map(step).join('')}<button class="lnkb ghide" data-a="ghide">Hide setup guide</button></div></div></section>`;
+}
+/* while the guide is closed, the next step is one tap away */
+function nextRow(k) { const [t, , , to] = GTXT[k], out = to.includes('.html'), inner = `<span class="gck"></span><span class="x"><small>Next step</small>${t}</span>${ic(out ? 'ext' : 'chev', 18)}`;
+  return out ? `<a class="gq gnext" href="${to}" target="_blank" rel="noopener">${inner}</a>` : `<button class="gq gnext" data-a="${to}">${inner}</button>`; }
+/* open or close a fold in place, so it slides instead of jumping */
+function fold(btn, on) { const f = btn && document.getElementById(btn.getAttribute('aria-controls')); if (!f) return; btn.setAttribute('aria-expanded', String(on)); f.classList.toggle('on', on); }
+/* tips: one at a time, only when they fit the store; each can be dismissed, put off for 3 days, or marked helpful or not */
+const TIPK = 'haat-app-tips', SNOOZE = 3;
+const TIPS = [
+  ['qsale', () => !S().orders.some(o => o.channel === 'Point of Sale'), 'Selling at a stall or a shop?', 'Ring it up with Quick sale. It takes cash, UPI or card, works out the change and keeps your stock right.', 'Try Quick sale', '#/sale'],
+  ['wa', () => S().customers.some(c => c.phone), 'Customers reply faster on WhatsApp', 'Open an order and tap WhatsApp to send the customer a message with the order details filled in.', 'See orders', '#/orders'],
+  ['scan', () => S().products.some(p => p.sku), 'Have a barcode scanner?', 'Pair it with your phone over Bluetooth, open Quick sale and scan. Haat adds the product whose SKU matches the barcode.', 'Open Quick sale', '#/sale'],
+  ['disc', () => S().discounts.filter(d => d.active).length < 3, 'Give customers a reason to come back', 'A discount code works in your online store and at the counter with Quick sale.', 'Create a code', 'newdisc'],
+  ['dark', () => themePref() !== 'dark', 'Easier on the eyes at night', 'Haat can follow your phone’s dark mode, or stay dark all the time.', 'Change appearance', 'theme']];
+const tipState = () => { const t = lsGet(TIPK, {}) || {}; return { off: t.off || {}, sn: t.sn || {} }; };
+function tipNow() { const t = tipState(), now = Date.now(); return TIPS.find(([id, fits]) => !t.off[id] && !(t.sn[id] > now) && fits()); }
+function tipV() {
+  const t = tipNow(); if (!t) return '';
+  const [id, , title, text, btn, to] = t;
+  return `<section class="tip" aria-labelledby="tip-h" tabindex="-1"><div class="tk"><span>${ic('bulb', 16)}Tip</span><button class="hic" data-a="tipoff" data-id="${id}" aria-label="Dismiss tip">${ic('x', 18)}</button></div>
+  <h2 id="tip-h">${title}</h2><p>${text}</p>
+  <div class="ta">${to.startsWith('#') ? `<a class="pb dk" href="${to}">${btn}</a>` : `<button class="pb dk" data-a="${to}">${btn}</button>`}<button class="pb" data-a="tipsnooze" data-id="${id}">Remind me later</button></div>
+  <div class="tv"><span id="tv-q">Was this helpful?</span><button data-a="tipvote" data-id="${id}|y" aria-describedby="tv-q">Yes</button><button data-a="tipvote" data-id="${id}|n" aria-describedby="tv-q">No</button></div></section>`;
+}
+/* put a tip away and show the next one; focus moves to it, or to the end of the page */
+function tipAway(id, how, msg) {
+  const t = lsGet(TIPK, {}) || {}; if (how === 'snooze') (t.sn = t.sn || {})[id] = Date.now() + SNOOZE * DAY; else (t.off = t.off || {})[id] = how; lsSet(TIPK, t);
+  const next = () => { draw(); const n = scr.querySelector('.tip') || scr.querySelector('.done'); if (n) n.focus({ preventScroll: true }); };
+  const c = scr.querySelector('.tip'); toast(msg);
+  if (c && c.animate && !calm()) { const a = c.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(8px) scale(.98)' }], { duration: 160, easing: 'ease-in', fill: 'forwards' }); a.onfinish = next; } else next();
+}
 function vHome() {
-  const st = S().store, s = H.stats(u.range), p = H.stats(u.range, u.range), al = H.alertsList().length;
+  const st = S().store, D = dash(), mk = D.m.includes(u.metric) ? u.metric : D.m[0], M = DMETS[mk], s = H.stats(u.range), p = H.stats(u.range, u.range);
   const unf = S().orders.filter(o => o.fulfill === 'unfulfilled' && o.payment !== 'refunded' && !o.cancelled).length, pend = S().orders.filter(o => o.payment === 'pending' && !o.cancelled).length;
   const low = S().products.filter(x => x.status === 'active' && H.stockOf(x) < 10).length;
-  const M = { sessions: ['Sessions', s.sessions, p.sessions, v => Math.round(v).toLocaleString('en-IN'), 'sessions'], sales: ['Total sales', s.total, p.total, money, 'sales'], orders: ['Orders', s.orders, p.orders, v => Math.round(v), 'orders'], conv: ['Conversion rate', s.conv, p.conv, v => v.toFixed(1) + '%', null] };
-  const m = M[u.metric], key = m[4] || 'orders';
   const live = 2 + (Math.floor(Date.now() / 6e4) % 5);
   const tiles = [[unf, plural(unf, 'order') .replace(/^\d+ /, '') + ' to fulfill', 'orders', 'inbox'], [pend, 'payment' + (pend === 1 ? '' : 's') + ' to capture', 'orders', 'card'], [low, 'low stock product' + (low === 1 ? '' : 's'), 'inventory', 'inv']].filter(t => t[0]);
   return `<div class="hd"><button class="store" data-a="acct"><span class="av">${esc(H.initials(st.name))}</span>${esc(st.name)}</button><span class="sp"></span>
     <button class="hic" data-a="alerts" aria-label="Alerts">${ic('bell', 22)}${unread().length ? '<i class="dot"></i>' : ''}</button><button class="hic" data-a="acct" aria-label="Account"><span class="av me">${esc(H.initials(S().settings.email.split('@')[0].replace(/\W/g, ' ')))}</span></button></div>
-  <div class="sh"><div class="hrow"><button class="pill" data-a="range">Last ${u.range === 1 ? 'day' : u.range + ' days'}${ic('chevd', 16)}</button><a class="pill" href="#/analytics"><span class="lv"></span>${live} visitors right now</a></div>
-  <div class="mets">${Object.entries(M).map(([k, [l, v, pv, f]]) => `<button class="met ${k === u.metric ? 'on' : ''}" data-a="metric" data-id="${k}"><span>${l}</span><b>${f(v)}</b>${pctTxt(v, pv)}</button>`).join('')}</div>
-  ${u.metric === 'conv' ? chartBlock({ byDay: s.byDay.map(d => ({ ...d, c: d.sessions ? d.orders / d.sessions * 100 : 0 })) }, { byDay: p.byDay.map(d => ({ ...d, c: d.sessions ? d.orders / d.sessions * 100 : 0 })) }, 'c', v => v.toFixed(1) + '%') : chartBlock(s, p, key, key === 'sales' ? v => money(Math.round(v)) : v => Math.round(v))}
+  <div class="sh">${hello(u.range === 1 ? s : null)}${guideV()}
+  <div class="hrow"><button class="pill" data-a="range">${u.range === 1 ? 'Today' : 'Last ' + u.range + ' days'}${ic('chevd', 16)}</button><a class="pill" href="#/analytics"><span class="lv"></span>${live} visitors right now</a><button class="pill sq" data-a="dash" aria-label="Edit Home">${ic('tune', 18)}</button></div>
+  <div class="mets">${D.m.map(k => { const [l, v, f] = DMETS[k]; return `<button class="met ${k === mk ? 'on' : ''}" data-a="metric" data-id="${k}" aria-pressed="${k === mk}"><span>${l}</span><b>${f(v(s))}</b>${pctTxt(v(s), v(p))}</button>`; }).join('')}</div>
+  ${chartBlock({ byDay: days(s) }, D.prev ? { byDay: days(p) } : null, M[3], M[4] || M[2], D.chart)}
   ${tiles.length ? `<div class="tiles">${tiles.map(([n, l, h, i]) => `<a class="tile" href="#/${h}" ${h === 'orders' && i === 'inbox' ? 'data-a="tab" data-id="unfulfilled"' : h === 'orders' ? 'data-a="tab" data-id="unpaid"' : ''}>${ic(i, 18)}<b>${n}</b><span>${l}</span></a>`).join('')}</div>` : ''}
-  <div class="done">${ic('check', 22)}<b>That's it for now</b>Check back later for more about how your store is doing.</div></div>`;
+  ${tipV()}
+  <div class="done" tabindex="-1">${ic('check', 22)}<b>That's it for now</b>Check back later for more about how your store is doing.</div></div>`;
+}
+/* Edit Home: which numbers show, and how the chart looks. Changes show at once behind the sheet. */
+function dashSheet() {
+  const D = dash();
+  return sheetHead('Edit Home') + `<div class="pb2"><h3 class="lbl" id="dm-l">Numbers to show</h3><div role="group" aria-labelledby="dm-l">${Object.entries(DMETS).map(([k, [l]]) => `<label class="tgrow dm"><span>${l}</span><span class="tog"><input type="checkbox" data-dm="${k}" ${D.m.includes(k) ? 'checked' : ''}><i></i></span></label>`).join('')}</div>
+  <h3 class="lbl" style="margin-top:14px">Chart</h3><div class="seg" role="radiogroup" aria-label="Chart type">${[['line', 'Line', 'lnch'], ['bar', 'Bars', 'chart']].map(([k, l, i]) => `<button type="button" role="radio" aria-checked="${D.chart === k}" data-a="dchart" data-id="${k}">${ic(i, 18)}${l}</button>`).join('')}</div>
+  <label class="tgrow dm" style="margin-top:8px"><span>Compare with the period before<small>Drawn as a dotted line</small></span><span class="tog"><input type="checkbox" data-dm="prev" ${D.prev ? 'checked' : ''}><i></i></span></label></div>`;
 }
 
 /* ---------- orders ---------- */
@@ -569,6 +658,17 @@ const A = {
   ptab: id => { u.prodTab = id; u.prodLim = 50; draw(); },
   dtab: id => { u.dTab = id; draw(); },
   metric: id => { u.metric = id; draw(); },
+  dash: () => openSheet(dashSheet()),
+  dchart: k => { const D = dash(); D.chart = k === 'bar' ? 'bar' : 'line'; lsSet(DASH, D); sheet.querySelectorAll('[data-a=dchart]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.id === D.chart))); buzz('tick'); if (cur().r === 'home') draw(); },
+  gtoggle: () => { const b = scr.querySelector('[aria-controls="gd-b"]'); if (!b) return; const on = b.getAttribute('aria-expanded') !== 'true', n = document.getElementById('gd-n');
+    fold(b, on); if (n) n.classList.toggle('on', !on); lsSet(GOPEN, on); },
+  gstep: k => { const b = scr.querySelector(`[aria-controls="gs-${k}"]`); if (!b) return; const on = b.getAttribute('aria-expanded') !== 'true';
+    scr.querySelectorAll('.gs [aria-expanded="true"]').forEach(x => fold(x, false)); fold(b, on); u.gstep = on ? k : '-'; },
+  ghide: () => undoable(() => { S().flags.guideHidden = true; save('Setup guide hidden'); draw(); const f = scr.querySelector('.hrow .pill'); if (f) f.focus({ preventScroll: true }); }),
+  gshow: () => { S().flags.guideHidden = false; closeSheet(); save('The setup guide is back on Home'); if (cur().r === 'home') draw(); else go('home'); },
+  tipoff: id => tipAway(id, 'off', 'Tip dismissed'),
+  tipsnooze: id => tipAway(id, 'snooze', `You’ll see this tip again in ${SNOOZE} days`),
+  tipvote: k => { const [id, v] = k.split('|'); tipAway(id, v === 'y' ? 'helpful' : 'unhelpful', v === 'y' ? 'Glad it helped' : 'Thanks. You won’t see this tip again.'); },
   range: () => openSheet(sheetHead('Date range') + `<div class="pb2"><div class="acts">${[[1, 'Today'], [7, 'Last 7 days'], [30, 'Last 30 days'], [90, 'Last 90 days']].map(([v, l]) => `<button data-a="setrange" data-id="${v}">${l}<span style="flex:1"></span>${v === u.range ? ic('check', 18) : ''}</button>`).join('')}</div></div>`),
   setrange: v => { u.range = +v; closeSheet(); draw(); },
   ordsort: () => sortSheet(OSORT, u.ordSort, u.ordDesc, 'setsort'),
@@ -646,6 +746,7 @@ const A = {
   msettings: () => openSheet(sheetHead('Settings') + `<div class="pb2"><div class="mg" style="border:0;padding-top:0">
     <a class="row" href="index.html#settings-general" target="_blank" rel="noopener">${ic('gear', 20)}<span class="x">Store settings<small>Payments, shipping, taxes and staff, in the web admin</small></span>${ic('ext', 16)}</a>
     <button class="row" data-a="theme">${ic('eye', 20)}<span class="x">Appearance<small>${THEMES.find(x => x[0] === themePref())[1]}</small></span>${ic('chev', 16)}</button>
+    ${S().flags && S().flags.guideHidden ? `<button class="row" data-a="gshow">${ic('check', 20)}<span class="x">Show the setup guide<small>Put it back on Home</small></span></button>` : ''}
     <button class="row" data-a="reset" style="border-bottom:0">${ic('reset', 20)}<span class="x">Reset demo data<small>Put back the sample store and orders</small></span></button></div></div>`),
   neworder: () => { closeSheet(); u.no = null; go('neworder'); },
   newprod: () => { closeSheet(); u.pd = null; go('product/new'); },
@@ -787,7 +888,7 @@ const A = {
     if (p.compare > 0 && p.compare <= p.price) return toast('Compare-at price should be higher than the price, or left empty', true);
     let tgt = H.prod(p.id); if (!tgt) { p.id = 'p' + Date.now().toString(36); p.sku = p.sku || 'KC-' + (100 + S().products.length + 1); S().products.push(p); tgt = p; } else Object.assign(tgt, p);
     tgt.stock = H.stockOf(tgt); S().collections.forEach(c => { const has = c.pids.includes(tgt.id), want = d.cols.includes(c.id); if (want && !has) c.pids.push(tgt.id); if (!want && has) c.pids = c.pids.filter(x => x !== tgt.id); });
-    u.pd = null; save('Changes saved'); go('product/' + tgt.id, true); }
+    S().flags.product = true; u.pd = null; save('Changes saved'); go('product/' + tgt.id, true); }
 };
 function custPick() { const q = (u.cq || '').toLowerCase(), act = u.cpAct === 'qssetc' ? 'qssetc' : 'setc';
   return (act === 'qssetc' && !q ? `<button class="row" data-a="qssetc" data-id="-">${ic('user', 20)}<span class="x">Walk-in customer<small>No customer record for this sale</small></span>${qsO().cid ? '' : ic('check', 18)}</button>` : '')
@@ -868,6 +969,7 @@ function draw() {
   if (moved && lastR) { if (r === 'menu' || scr.classList.contains('mn')) fadeCopy(r !== 'menu'); else coverOld(pushed || scr.classList.contains('wh')); }
   scr.innerHTML = v(id); scr.className = pushed ? 'wh' : r === 'menu' ? 'mn' : ''; $('.sbar').classList.toggle('dk', pushed);
   scr.scrollTop = keep; lastR = key; miniTitle();
+  if (r === 'home') { const ms = $('.mets', scr), on = ms && $('.met.on', ms); if (on && on.offsetLeft + on.offsetWidth > ms.clientWidth) ms.scrollLeft = on.offsetLeft + on.offsetWidth - ms.clientWidth + 8; } // the chosen number stays in view
   const t = TABOF[r] || 'home', hideNav = ['fulfil', 'neworder', 'product', 'refund', 'menu', 'sale'].includes(r), unf = S().orders.some(o => o.fulfill === 'unfulfilled' && o.payment !== 'refunded' && !o.cancelled);
   nav.hidden = hideNav;
   nav.innerHTML = `<button class="nc" data-a="search" aria-label="Search">${ic('search', 22)}</button><div class="np" role="navigation" aria-label="Main">${[['home', 'home', 'Home'], ['orders', 'inbox', 'Orders'], ['products', 'tag', 'Products'], ['menu', 'menu', 'Menu']].map(([k, i, l]) => `<a href="#/${k}" class="${t === k ? 'on' : ''}" aria-label="${l}" ${t === k ? 'aria-current="page"' : ''}>${ic(i, 22)}${k === 'orders' && unf ? '<i class="n"></i>' : ''}</a>`).join('')}</div><button class="nc dk" data-a="create" aria-label="Create">${H.ic('plus', 22)}</button>`;
@@ -937,6 +1039,10 @@ phone.addEventListener('change', e => {
   if (t.dataset.dact) { const d = S().discounts.find(x => x.code === t.dataset.dact); d.active = t.checked; save(d.active ? 'Discount activated' : 'Discount paused'); draw(); }
   if (t.dataset.inv) { const [pid, k] = t.dataset.inv.split('|'), p = H.prod(pid), v = Math.max(0, Math.round(+t.value || 0)); if (+k >= 0) p.variants[+k].stock = v; else p.stock = v; p.stock = H.stockOf(p); save('Changes saved'); }
   if (t.dataset.pf) readForm();
+  if (t.dataset.dm) { const D = dash(), k = t.dataset.dm;
+    if (k === 'prev') D.prev = t.checked;
+    else { const m = new Set(D.m); if (t.checked) m.add(k); else if (m.size > 1) m.delete(k); else { t.checked = true; return toast('Keep at least one number on Home', true); } D.m = Object.keys(DMETS).filter(x => m.has(x)); }
+    lsSet(DASH, D); if (cur().r === 'home') draw(); }
 });
 document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && (e.target.classList.contains('addp') || e.target.hasAttribute('data-kbclick'))) { e.preventDefault(); const i = e.target.querySelector('input'); if (i) i.click(); return; } if (e.key === 'Enter' && e.target.dataset && e.target.dataset.in === 'sq') { e.preventDefault(); const a = $('#sres a.row'); if (a) a.click(); return; }
   if (e.key === 'Enter' && e.target.dataset && e.target.dataset.in === 'qsQ') { e.preventDefault(); qsEnter(e.target); return; } if (e.key === 'Tab' && sheet.classList.contains('on')) { H.trapTab(e, sheet.querySelector('.pan')); return; } if (e.key === 'Escape') { if (sheet.classList.contains('on')) closeSheet(); else if (u.drop) closeDrop(); } });
@@ -948,7 +1054,7 @@ const sysDark = () => { try { if (window.Android && window.Android.isNight) retu
 function applyTheme() { const p = themePref(); document.documentElement.dataset.theme = p === 'dark' || (p === 'system' && sysDark()) ? 'dark' : 'light'; }
 applyTheme(); if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
 /* the Android shell reports back after the save-file dialog */
-window.onSaved = ok => { if (ok) { H.markBackup(); toast('Backup saved'); if (cur().r === 'menu') draw(); } else toast('Backup not saved'); };
+window.onSaved = ok => { if (ok) { H.markBackup(); toast('Backup saved'); if (cur().r === 'menu' || cur().r === 'home') draw(); } else toast('Backup not saved'); };
 /* Android back button: close what is open first; the app shell then goes back a screen */
 window.onBack = () => { if (sheet.classList.contains('on')) { closeSheet(); return true; } if (u.drop) { closeDrop(); return true; } if (cur().r === 'sale' && u.qs && u.qs.step === 'cart') { qsStep('sell'); return true; } return false; };
 window.addEventListener('storage', e => { if (e.key === H.KEY) { H.reload(); save.n = (save.n || 0) + 1; if (!sheet.classList.contains('on') && !['product', 'neworder'].includes(cur().r)) draw(); } });

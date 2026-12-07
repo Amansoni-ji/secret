@@ -38,7 +38,7 @@ await p.fill('form[data-f=ccomment] input','Called about bulk order');await p.cl
 // last row reachable
 await p.locator('a[href="#/order/1007"]').click({timeout:2000}).then(()=>out.lastRow='ok').catch(e=>out.lastRow='blocked');
 // live view
-await go('analytics');await p.click('.hd .ttl');await W();await p.click('.drop a[href="#/live"]');await W();out.live=[await p.locator('.livehero span').first().innerText(),await p.locator('.lcard').count()];
+await go('analytics');await p.click('.hd .ttl');await W();await p.click('.drop a[href="#/live"]');await W();out.live=[await p.locator('.livehero b').innerText()+' '+await p.locator('.livehero span:not(.pulse)').innerText(),await p.locator('.lcard').count()];
 // tab scroll top
 await go('orders');await p.evaluate(()=>document.querySelector('#scr').scrollTop=800);await p.click('#nav a[href="#/orders"]');await p.waitForTimeout(700);out.scrollTop=await p.evaluate(()=>document.querySelector('#scr').scrollTop);
 // swipe close

@@ -89,14 +89,35 @@ function bars(vals, prev, h = 150) {
     ${vals.map((v, i) => v > 0 ? `<rect x="${(i * w + (w - bw) / 2).toFixed(2)}" y="${Y(v).toFixed(1)}" width="${bw.toFixed(2)}" height="${(h - Y(v)).toFixed(1)}" fill="#2c9cf0"/>` : '').join('')}
     ${prev ? `<polyline points="${prev.map((v, i) => `${(i * w + w / 2).toFixed(2)},${Y(v).toFixed(1)}`).join(' ')}" fill="none" stroke="#a9d3f5" stroke-width="1.6" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>` : ''}</svg>` };
 }
-/* key: a field of each day, or a function of the day; prev may be left out; type: line or bar */
-function chartBlock(cur, prev, key, fmt, type = 'line') {
+/* key: a field of each day, or a function of the day; prev may be left out; type: line or bar.
+   o.name names the number (for a screen reader), o.val shows one day's value, o.more is a link at the end of the legend.
+   Each chart can be read: its days and values are kept in CH (emptied each time a screen is drawn), and the plot is a slider over the days */
+const CH = [];
+const chDay = t => H.fmtd(t, { weekday: 'short', day: 'numeric', month: 'short' });
+const chText = (c, i) => `${chDay(c.ds[i])}: ${c.val(c.vals[i])}` + (c.pv ? `. ${c.vals.length === 1 ? 'Yesterday' : 'Period before'}, ${chDay(c.ps[i])}: ${c.val(c.pv[i])}` : '');
+function chartBlock(cur, prev, key, fmt, type = 'line', o = {}) {
   const f = typeof key === 'function' ? key : d => d[key], b = cur.byDay, vals = b.map(f), pv = prev ? prev.byDay.map(f) : null, L = (type === 'bar' ? bars : line)(vals, pv);
-  const lab = t => H.fmtd(t, { day: 'numeric', month: 'short' }), one = b.length === 1;
-  return `<div class="chart${type === 'bar' ? ' bar' : ''}"><div class="plot">${L.svg}<span class="yl" style="top:-2px">${fmt(L.mx)}</span><span class="yl" style="bottom:2px">${fmt(0)}</span></div>
+  const lab = t => H.fmtd(t, { day: 'numeric', month: 'short' }), one = b.length === 1, n = b.length;
+  const c = { vals, pv, ds: b.map(d => d.ds), ps: prev ? prev.byDay.map(d => d.ds) : null, mx: L.mx, val: o.val || fmt, bar: type === 'bar', i: n - 1 }, k = CH.push(c) - 1;
+  return `<div class="chart${type === 'bar' ? ' bar' : ''}"><div class="plot" tabindex="0" role="slider" data-ch="${k}" aria-label="${esc(o.name || 'Chart')} by day" aria-valuemin="1" aria-valuemax="${n}" aria-valuenow="${n}" aria-valuetext="${esc(chText(c, n - 1))}">${L.svg}<span class="yl" style="top:-2px">${fmt(L.mx)}</span><span class="yl" style="bottom:2px">${fmt(0)}</span>
+  <div class="scrub" aria-hidden="true"><i class="gl"></i>${pv ? '<i class="pt p"></i>' : ''}<i class="pt"></i><div class="cht"><div class="chr"><i></i><small></small><b></b></div>${pv ? '<div class="chr p"><i></i><small></small><b></b></div>' : ''}</div></div></div>
   <div class="xl">${one ? `<span>${lab(b[0].ds)}</span>` : `<span>${lab(b[0].ds)}</span><span>${lab(b[Math.floor(b.length / 2)].ds)}</span><span>${lab(b[b.length - 1].ds)}</span>`}</div>
-  <div class="lg"><span><i></i>${one ? 'Today' : `Last ${b.length} days`}</span>${pv ? `<span><i class="p"></i>${one ? 'Yesterday' : `Previous ${b.length} days`}</span>` : ''}</div></div>`;
+  <div class="lg"><span><i></i>${one ? 'Today' : `Last ${b.length} days`}</span>${pv ? `<span><i class="p"></i>${one ? 'Yesterday' : `Previous ${b.length} days`}</span>` : ''}${o.more || ''}</div></div>`;
 }
+/* show day i of a chart: a line down through the day, a dot on each line, and the two days' values beside the line (on the side with room).
+   Everything moves with transforms, so following a finger costs no layout of the page */
+function chAt(pl, i) { const c = CH[+pl.dataset.ch], s = $('.scrub', pl); if (!c || !s) return; const n = c.vals.length; i = Math.max(0, Math.min(n - 1, i)); if (i === c.i && s.classList.contains('on')) return; c.i = i;
+  const W = pl.clientWidth, Hh = pl.clientHeight, x = c.bar ? (i + .5) * W / n : n > 1 ? i / (n - 1) * W : W / 2, y = v => (150 - v / c.mx * 144) * Hh / 150;
+  const pts = s.querySelectorAll('.pt'), rows = s.querySelectorAll('.chr'), t = $('.cht', s);
+  $('.gl', s).style.transform = `translateX(${x.toFixed(1)}px)`;
+  pts[pts.length - 1].style.transform = `translate(${x.toFixed(1)}px,${y(c.vals[i]).toFixed(1)}px)`; if (c.pv) pts[0].style.transform = `translate(${x.toFixed(1)}px,${y(c.pv[i]).toFixed(1)}px)`;
+  rows[0].children[1].textContent = chDay(c.ds[i]); rows[0].children[2].textContent = c.val(c.vals[i]);
+  if (c.pv) { rows[1].children[1].textContent = chDay(c.ps[i]); rows[1].children[2].textContent = c.val(c.pv[i]); }
+  const w = t.offsetWidth, l = x + 10 + w <= W ? x + 10 : x - 10 - w >= 0 ? x - 10 - w : Math.max(0, Math.min(W - w, x - w / 2));
+  t.style.transform = `translateX(${l.toFixed(1)}px)`; s.classList.add('on');
+  pl.setAttribute('aria-valuenow', i + 1); pl.setAttribute('aria-valuetext', chText(c, i)); }
+const chX = (pl, cx) => { const c = CH[+pl.dataset.ch], r = pl.getBoundingClientRect(), n = c ? c.vals.length : 1, f = Math.max(0, Math.min(1, (cx - r.left) / r.width)); return c && c.bar ? Math.min(n - 1, Math.floor(f * n)) : Math.round(f * (n - 1)); };
+const chHide = pl => { const s = pl && $('.scrub', pl); if (s) s.classList.remove('on'); };
 
 /* ---------- shells ---------- */
 function tabPage(key, title, right, body, opts = {}) {
@@ -192,8 +213,17 @@ function tipAway(id, how, msg) {
   const c = scr.querySelector('.tip'); toast(msg);
   if (c && c.animate && !calm()) { const a = c.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(8px) scale(.98)' }], { duration: 160, easing: 'ease-in', fill: 'forwards' }); a.onfinish = next; } else next();
 }
+/* Home's chart shows the chosen number; a tile switches it in place, so the tiles, the page and the focus stay where they are */
+const homeMk = (D = dash()) => D.m.includes(u.metric) ? u.metric : D.m[0];
+function homeChart(D = dash(), s = H.stats(u.range), p = H.stats(u.range, u.range)) { const M = DMETS[homeMk(D)];
+  return chartBlock({ byDay: days(s) }, D.prev ? { byDay: days(p) } : null, M[3], M[4] || M[2], D.chart, { name: M[0], val: M[2], more: '<a class="lgmore" href="#/analytics">More in Analytics</a>' }); }
+function metInView(slide) { const ms = $('.mets', scr), on = ms && $('.met.on', ms); if (!on) return; const d = on.offsetLeft + on.offsetWidth - ms.clientWidth + 8 - ms.scrollLeft, e = on.offsetLeft - 8 - ms.scrollLeft;
+  if (d > 0 || e < 0) ms.scrollTo({ left: ms.scrollLeft + (d > 0 ? d : e), behavior: slide && !calm() ? 'smooth' : 'auto' }); }
+function homeMetric(id) { const D = dash(), c = $('.chart', scr); if (!D.m.includes(id)) return; u.metric = id; if (cur().r !== 'home' || !c) return draw();
+  scr.querySelectorAll('[data-a=metric]').forEach(b => { const on = b.dataset.id === id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+  const t = document.createElement('div'); t.innerHTML = homeChart(D); c.replaceWith(t.firstElementChild); metInView(true); }
 function vHome() {
-  const st = S().store, D = dash(), mk = D.m.includes(u.metric) ? u.metric : D.m[0], M = DMETS[mk], s = H.stats(u.range), p = H.stats(u.range, u.range);
+  const st = S().store, D = dash(), mk = homeMk(D), s = H.stats(u.range), p = H.stats(u.range, u.range);
   const unf = S().orders.filter(o => o.fulfill === 'unfulfilled' && o.payment !== 'refunded' && !o.cancelled).length, pend = S().orders.filter(o => o.payment === 'pending' && !o.cancelled).length;
   const low = S().products.filter(x => x.status === 'active' && H.stockOf(x) < 10).length;
   const live = 2 + (Math.floor(Date.now() / 6e4) % 5);
@@ -201,9 +231,9 @@ function vHome() {
   return `<div class="hd"><button class="store" data-a="acct"><span class="av">${esc(H.initials(st.name))}</span>${esc(st.name)}</button><span class="sp"></span>
     <button class="hic" data-a="alerts" aria-label="Alerts">${ic('bell', 22)}${unread().length ? '<i class="dot"></i>' : ''}</button><button class="hic" data-a="acct" aria-label="Account"><span class="av me">${esc(H.initials(S().settings.email.split('@')[0].replace(/\W/g, ' ')))}</span></button></div>
   <div class="sh">${hello(u.range === 1 ? s : null)}${guideV()}
-  <div class="hrow"><button class="pill" data-a="range">${u.range === 1 ? 'Today' : 'Last ' + u.range + ' days'}${ic('chevd', 16)}</button><a class="pill" href="#/analytics"><span class="lv"></span>${live} visitors right now</a><button class="pill sq" data-a="dash" aria-label="Edit Home">${ic('tune', 18)}</button></div>
+  <div class="hrow"><button class="pill" data-a="range">${u.range === 1 ? 'Today' : 'Last ' + u.range + ' days'}${ic('chevd', 16)}</button><a class="pill" href="#/live"><span class="lv"></span>${live} visitors right now</a><button class="pill sq" data-a="dash" aria-label="Edit Home">${ic('tune', 18)}</button></div>
   <div class="mets">${D.m.map(k => { const [l, v, f] = DMETS[k]; return `<button class="met ${k === mk ? 'on' : ''}" data-a="metric" data-id="${k}" aria-pressed="${k === mk}"><span>${l}</span><b>${f(v(s))}</b>${pctTxt(v(s), v(p))}</button>`; }).join('')}</div>
-  ${chartBlock({ byDay: days(s) }, D.prev ? { byDay: days(p) } : null, M[3], M[4] || M[2], D.chart)}
+  ${homeChart(D, s, p)}
   ${tiles.length ? `<div class="tiles">${tiles.map(([n, l, h, i]) => `<a class="tile" href="#/${h}" ${h === 'orders' && i === 'inbox' ? 'data-a="tab" data-id="unfulfilled"' : h === 'orders' ? 'data-a="tab" data-id="unpaid"' : ''}>${ic(i, 18)}<b>${n}</b><span>${l}</span></a>`).join('')}</div>` : ''}
   ${tipV()}
   <div class="done" tabindex="-1">${ic('check', 22)}<b>That's it for now</b>Check back later for more about how your store is doing.</div></div>`;
@@ -602,29 +632,42 @@ function menuSec(id) {
   const a = menuOpen().filter(x => x !== id); if (on) a.push(id); try { localStorage.setItem(MOPEN, JSON.stringify(a)); } catch (e) { /* stays open for now only */ }
 }
 const liveNow = () => 2 + (Math.floor(Date.now() / 6e4) % 5);
+/* Live View: white cards on the grey page. The numbers change in place every few seconds (liveTick), so a screen reader or a finger on a row keeps its place */
 function vLive() {
   const t0 = H.sod(Date.now()), today = S().orders.filter(o => o.date >= t0 && o.payment !== 'refunded'), sales = today.reduce((a, o) => a + o.total, 0), s = H.stats(1), v = liveNow();
   const sess = Math.max(s.sessions, v * 9), cities = {}; S().customers.forEach((c, i) => cities[c.city] = (cities[c.city] || 0) + ((i * 7 + Math.floor(Date.now() / 6e4)) % 3)); const cs = Object.entries(cities).filter(x => x[1]).sort((a, b) => b[1] - a[1]).slice(0, 5), mx = Math.max(1, ...cs.map(x => x[1]));
   const carts = Math.max(1, Math.round(v * .6)), chk = Math.max(0, Math.round(v * .3));
-  return tabPage('live', 'Live View', `<span class="livedot">${v} now</span>`, `<div class="livehero"><span class="pulse"></span><b>${v}</b><span>Visitors right now</span><small>Updates every few seconds</small></div>
-  <div class="lgrid">${[['Total sales', money(sales)], ['Sessions', sess.toLocaleString('en-IN')], ['Orders', today.length], ['Conversion rate', (sess ? today.length / sess * 100 : 0).toFixed(1) + '%']].map(([l, x]) => `<div class="lcard"><small>${l}</small><b>${x}</b><span>Today</span></div>`).join('')}</div>
-  <div class="acard"><h3>Customer behaviour</h3><div class="funnel">${[['Active carts', carts], ['Checking out', chk], ['Purchased', today.length]].map(([l, x]) => `<div><b>${x}</b><span>${l}</span></div>`).join('')}</div></div>
-  <div class="acard"><h3>Sessions by location</h3><div class="bars">${cs.map(([k, x]) => `<div><span class="bt"><span>${ic('pin', 14)}${esc(k)}, India</span><span>${x}</span></span><i style="width:${x / mx * 100}%"></i></div>`).join('') || '<p>No visitors right now</p>'}</div></div>
-  <div class="acard" style="border:0"><h3>Recent orders</h3>${today.slice(-4).reverse().map(o => `<a class="row" href="#/order/${o.no}"><span class="x">#${o.no} · ${esc(custName(o.cid))}<small>${tm(o.date)} • ${esc(o.channel)}</small></span><b style="font-weight:600">${money(o.total)}</b></a>`).join('') || '<p style="color:var(--mute);margin:8px 0 0">No orders yet today</p>'}</div>`);
+  return tabPage('live', 'Live View', `<span class="livedot" data-k="now">${v} now</span>`, `${cardSec('', `<div class="livehero"><span class="pulse"></span><b data-k="v">${v}</b><span>Visitors right now</span><small>Updates every few seconds</small></div>`)}
+  <section class="sec cd"><div class="lgrid">${[['Total sales', money(sales)], ['Sessions', sess.toLocaleString('en-IN')], ['Orders', today.length], ['Conversion rate', (sess ? today.length / sess * 100 : 0).toFixed(1) + '%']].map(([l, x], i) => `<div class="lcard"><small>${l}</small><b data-k="t${i}">${x}</b><span>Today</span></div>`).join('')}</div></section>
+  ${cardSec('Customer behaviour', `<div class="funnel">${[['Active carts', carts], ['Checking out', chk], ['Purchased', today.length]].map(([l, x], i) => `<div><b data-k="f${i}">${x}</b><span>${l}</span></div>`).join('')}</div>`, 'lfun')}
+  ${cardSec('Sessions by location', `<div class="bars" data-k="loc">${cs.map(([k, x]) => `<div><span class="bt"><span>${ic('pin', 14)}${esc(k)}, India</span><span>${x}</span></span><i style="width:${x / mx * 100}%"></i></div>`).join('') || '<p class="none">No visitors right now</p>'}</div>`)}
+  ${cardSec('Recent orders', `<div class="lro" data-k="ro">${today.slice(-4).reverse().map(o => `<a class="row" href="#/order/${o.no}"><span class="x">#${o.no} · ${esc(custName(o.cid))}<small>${tm(o.date)} • ${esc(o.channel)}</small></span><b>${money(o.total)}</b></a>`).join('') || '<p class="none">No orders yet today</p>'}</div>`)}`, { gray: true });
 }
+/* every few seconds: draw Live View aside and copy over only what changed. A list that changed keeps the focus on the same row if it is still there, and eases in */
+function liveTick() { const t = document.createElement('div'); t.innerHTML = vLive();
+  t.querySelectorAll('[data-k]').forEach(n => { const o = scr.querySelector(`[data-k="${n.dataset.k}"]`); if (!o || o.innerHTML === n.innerHTML) return;
+    const a = document.activeElement, h = o.contains(a) && a.getAttribute('href'); o.innerHTML = n.innerHTML;
+    if (o.children.length > 1 || o.matches('.bars,.lro')) { fadeIn(o, 150); if (h) { const x = o.querySelector(`[href="${h}"]`); if (x) x.focus({ preventScroll: true }); } } }); }
+/* Analytics: the six numbers as tiles; the chosen one is drawn below, and switches in place */
+const AKEYS = ['sales', 'orders', 'sessions', 'conv', 'aov', 'items'];
+const amk = () => AKEYS.includes(u.amet) ? u.amet : 'sales';
+function aChart(s = H.stats(u.range), p = H.stats(u.range, u.range)) { const [l, v, f, d, ax] = DMETS[amk()];
+  return cardSec(`${l} over time`, `<div class="aval"><b>${f(v(s))}</b>${pctTxt(v(s), v(p))}</div>${chartBlock({ byDay: days(s) }, { byDay: days(p) }, d, ax || f, 'line', { name: l, val: f })}`, 'ach'); }
 function vAnalytics() {
-  const s = H.stats(u.range), p = H.stats(u.range, u.range);
-  const spark = (a, b) => `<div class="spk">${line(a, b, 36).svg}</div>`;
-  const cards = [['Gross sales', money(s.gross), s.gross, p.gross, s.byDay.map(d => d.sales), p.byDay.map(d => d.sales)], ['Orders', s.orders, s.orders, p.orders, s.byDay.map(d => d.orders), p.byDay.map(d => d.orders)], ['Sessions', s.sessions.toLocaleString('en-IN'), s.sessions, p.sessions, s.byDay.map(d => d.sessions), p.byDay.map(d => d.sessions)], ['Conversion rate', s.conv.toFixed(2) + '%', s.conv, p.conv, s.byDay.map(d => d.sessions ? d.orders / d.sessions : 0), p.byDay.map(d => d.sessions ? d.orders / d.sessions : 0)]];
+  const s = H.stats(u.range), p = H.stats(u.range, u.range), ds = days(s), dp = days(p), mk = amk();
+  const tile = k => { const [l, v, f, d] = DMETS[k]; return `<button class="atile${k === mk ? ' on' : ''}" data-a="amet" data-id="${k}" aria-pressed="${k === mk}"><span class="an">${l}</span><span class="aval"><b>${f(v(s))}</b>${pctTxt(v(s), v(p))}</span><span class="spk">${line(ds.map(d), dp.map(d), 36).svg}</span></button>`; };
   const ch = {}; s.os.filter(o => o.payment !== 'refunded').forEach(o => ch[o.channel] = (ch[o.channel] || 0) + o.total); const chs = Object.entries(ch).sort((a, b) => b[1] - a[1]), cmx = Math.max(1, ...chs.map(x => x[1]));
   const pr = {}; s.os.filter(o => o.payment !== 'refunded').forEach(o => o.items.forEach(i => pr[i.title] = (pr[i.title] || 0) + i.price * i.qty)); const prs = Object.entries(pr).sort((a, b) => b[1] - a[1]).slice(0, 5), pmx = Math.max(1, ...prs.map(x => x[1]));
-  return tabPage('analytics', 'Analytics', `<button class="pill dkp" data-a="range">${u.range === 1 ? 'Today' : u.range + ' days'}${ic('chevd', 16)}</button>`, `<div style="height:8px"></div>
-  ${cards.map(([l, v, a, b, sa, sb]) => `<div class="acard sm"><div><h3>${l}</h3><div class="v"><b>${v}</b>${pctTxt(a, b)}</div></div>${spark(sa, sb)}</div>`).join('')}
-  <div class="acard"><h3>Total sales over time</h3><div class="v" style="margin-bottom:8px"><b>${money(s.total)}</b>${pctTxt(s.total, p.total)}</div>${chartBlock(s, p, 'sales', v => money(Math.round(v)))}</div>
-  <div class="acard brk"><h3>Total sales breakdown</h3><div style="margin-top:8px">${[['Gross sales', s.gross], ['Discounts', -s.disc], ['Returns', -s.ret], ['Net sales', s.net], ['Shipping charges', s.ship], ['Taxes', s.tax]].map(([l, v]) => `<div class="kv"><span>${l}</span><span>${v < 0 ? '−' + money(-v) : money(v)}</span></div>`).join('')}<div class="kv tot" style="border-bottom:0"><span style="color:inherit">Total sales</span><span>${money(s.total)}</span></div></div></div>
-  <div class="acard"><h3>Total sales by sales channel</h3><div class="bars">${chs.map(([k, v]) => `<div><span class="bt"><span>${esc(k)}</span><span>${money(Math.round(v))}</span></span><i style="width:${v / cmx * 100}%"></i></div>`).join('') || '<p>No sales in this period</p>'}</div></div>
-  <div class="acard" style="border:0"><h3>Total sales by product</h3><div class="bars">${prs.map(([k, v]) => `<div><span class="bt"><span>${esc(k)}</span><span>${money(Math.round(v))}</span></span><i style="width:${v / pmx * 100}%;background:#7a5af8"></i></div>`).join('') || '<p>No sales in this period</p>'}</div></div>`);
+  const barRows = (a, mx, cls = '') => a.map(([k, v]) => `<div><span class="bt"><span>${esc(k)}</span><span>${money(Math.round(v))}</span></span><i class="${cls}" style="width:${v / mx * 100}%"></i></div>`).join('') || '<p class="none">No sales in this period</p>';
+  return tabPage('analytics', 'Analytics', `<button class="pill dkp" data-a="range">${u.range === 1 ? 'Today' : u.range + ' days'}${ic('chevd', 16)}</button>`, `<div class="atiles">${AKEYS.map(tile).join('')}</div>
+  <div id="achart">${aChart(s, p)}</div>
+  ${cardSec('Total sales breakdown', [['Gross sales', s.gross], ['Discounts', -s.disc], ['Returns', -s.ret], ['Net sales', s.net], ['Shipping charges', s.ship], ['Taxes', s.tax]].map(([l, v]) => `<div class="kv"><span>${l}</span><span>${v < 0 ? '−' + money(-v) : money(v)}</span></div>`).join('') + `<div class="kv tot"><span>Total sales</span><span>${money(s.total)}</span></div>`, 'brk')}
+  ${cardSec('Total sales by sales channel', `<div class="bars">${barRows(chs, cmx)}</div>`)}
+  ${cardSec('Total sales by product', `<div class="bars">${barRows(prs, pmx, 'pu')}</div>`)}`, { gray: true });
 }
+function aMetric(k) { if (!AKEYS.includes(k)) return; u.amet = k; const c = $('#achart', scr); if (cur().r !== 'analytics' || !c) return draw();
+  scr.querySelectorAll('[data-a=amet]').forEach(b => { const on = b.dataset.id === k; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+  c.innerHTML = aChart(); }
 const discTxt = d => (d.type === 'percent' ? d.value + '% off entire order' : d.type === 'fixed' ? money(d.value) + ' off entire order' : 'Free standard shipping') + (d.min ? ' • Minimum purchase of ' + money(d.min) : '');
 function vDiscounts() {
   const used = code => S().orders.filter(o => o.code === code).length;
@@ -724,7 +767,8 @@ const A = {
   ordmoreload: () => moreIn('#olist', '.li', () => { u.ordLim = (u.ordLim || 50) + 50; return ordList(); }),
   ptab: id => { u.prodTab = id; u.prodLim = 50; if (cur().r === 'products') tabIn('ptab', id, '#plist', prodList); },
   dtab: id => { u.dTab = id; draw(); },
-  metric: id => { u.metric = id; draw(); },
+  metric: id => homeMetric(id),
+  amet: k => aMetric(k),
   dash: () => openSheet(dashSheet()),
   dchart: k => { const D = dash(); D.chart = k === 'bar' ? 'bar' : 'line'; lsSet(DASH, D); sheet.querySelectorAll('[data-a=dchart]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.id === D.chart))); buzz('tick'); if (cur().r === 'home') draw(); },
   gtoggle: () => { const b = scr.querySelector('[aria-controls="gd-b"]'); if (!b) return; const on = b.getAttribute('aria-expanded') !== 'true', n = document.getElementById('gd-n');
@@ -1039,9 +1083,9 @@ function draw() {
   if (!lastR) trail.push(key); else if (moved) { marks[lastR] = scr.scrollTop; if (back) trail.pop(); else if (rep) trail[trail.length - 1] = key; else { trail.push(key); if (trail.length > 40) trail.shift(); } }
   const keep = !moved ? scr.scrollTop : back ? marks[key] || 0 : 0; if (moved) u.drop = false; // going back returns to the same place in the list
   if (moved && lastR) { if (r === 'menu' || scr.classList.contains('mn')) fadeCopy(r !== 'menu'); else coverOld(pushed || scr.classList.contains('wh')); }
-  scr.innerHTML = v(id); scr.className = pushed ? (['order', 'draft', 'product', 'customer'].includes(r) ? 'wh cards' : 'wh') : r === 'menu' ? 'mn' : ''; $('.sbar').classList.toggle('dk', pushed);
+  CH.length = 0; scr.innerHTML = v(id); scr.className = pushed ? (['order', 'draft', 'product', 'customer'].includes(r) ? 'wh cards' : 'wh') : r === 'menu' ? 'mn' : ''; $('.sbar').classList.toggle('dk', pushed);
   fitTa($('textarea.ttin', scr)); scr.scrollTop = keep; lastR = key; miniTitle();
-  if (r === 'home') { const ms = $('.mets', scr), on = ms && $('.met.on', ms); if (on && on.offsetLeft + on.offsetWidth > ms.clientWidth) ms.scrollLeft = on.offsetLeft + on.offsetWidth - ms.clientWidth + 8; } // the chosen number stays in view
+  if (r === 'home') metInView(false); // the chosen number stays in view
   chipInView(false);
   const t = TABOF[r] || 'home', hideNav = ['fulfil', 'neworder', 'product', 'refund', 'menu', 'sale'].includes(r), unf = S().orders.some(o => o.fulfill === 'unfulfilled' && o.payment !== 'refunded' && !o.cancelled);
   nav.hidden = hideNav;
@@ -1150,7 +1194,27 @@ window.onBack = () => { if (sheet.classList.contains('on')) { closeSheet(); retu
 window.addEventListener('storage', e => { if (e.key === H.KEY) { H.reload(); save.n = (save.n || 0) + 1; if (!sheet.classList.contains('on') && !['product', 'neworder'].includes(cur().r)) draw(); } });
 const clock = () => { const n = new Date(); $('.sbar .t').textContent = n.getHours() % 12 + (n.getHours() % 12 ? 0 : 12) + ':' + String(n.getMinutes()).padStart(2, '0'); };
 clock(); setInterval(clock, 30000);
-setInterval(() => { if (cur().r === 'live' && !sheet.classList.contains('on') && document.visibilityState === 'visible') draw(); }, 5000);
+setInterval(() => { if (cur().r === 'live' && document.visibilityState === 'visible') liveTick(); }, 5000);
+/* reading a chart. A finger: a sideways drag reads the day under it on every move, and the reading stays when the finger lifts; a tap reads the day tapped;
+   an up-or-down swipe is left to scroll the page (the browser then cancels the pointer and the reading goes).
+   A mouse reads where it points. Arrow keys move a day, Page Up and Page Down a week, Home and End go to the ends, Escape hides it. A tap anywhere else hides it */
+let chg = null;
+const chPlot = e => e.target.closest && e.target.closest('.chart .plot');
+scr.addEventListener('pointerdown', e => { const pl = chPlot(e); if (!pl) return; chg = { pl, id: e.pointerId, x: e.clientX, y: e.clientY, on: e.pointerType === 'mouse' };
+  if (chg.on) { try { pl.setPointerCapture(e.pointerId); } catch (x) { /* the pointer is already gone */ } chAt(pl, chX(pl, e.clientX)); } });
+scr.addEventListener('pointermove', e => { const g = chg;
+  if (g && g.id === e.pointerId) { if (!g.on) { const dx = Math.abs(e.clientX - g.x), dy = Math.abs(e.clientY - g.y); if (dx < 4 || dx <= dy) return; g.on = true; } chAt(g.pl, chX(g.pl, e.clientX)); return; }
+  if (e.pointerType === 'mouse' && !e.buttons) { const pl = chPlot(e); if (pl) chAt(pl, chX(pl, e.clientX)); } });
+scr.addEventListener('pointerup', e => { const g = chg; if (!g || g.id !== e.pointerId) return; chg = null; if (!g.on && Math.hypot(e.clientX - g.x, e.clientY - g.y) < 10) chAt(g.pl, chX(g.pl, e.clientX)); });
+scr.addEventListener('pointercancel', e => { if (chg && chg.id === e.pointerId) { chHide(chg.pl); chg = null; } });
+scr.addEventListener('pointerout', e => { if (e.pointerType !== 'mouse' || chg) return; const pl = chPlot(e); if (pl && !pl.contains(e.relatedTarget) && document.activeElement !== pl) chHide(pl); });
+document.addEventListener('pointerdown', e => { scr.querySelectorAll('.scrub.on').forEach(s => { if (!s.parentElement.contains(e.target)) chHide(s.parentElement); }); }, true);
+scr.addEventListener('focusin', e => { const pl = e.target, c = pl.matches('.chart .plot') && CH[+pl.dataset.ch]; if (c && pl.matches(':focus-visible')) chAt(pl, c.i); });
+scr.addEventListener('focusout', e => { if (e.target.matches('.chart .plot')) chHide(e.target); });
+scr.addEventListener('keydown', e => { const pl = e.target, c = pl.matches('.chart .plot') && CH[+pl.dataset.ch]; if (!c) return;
+  const on = !!$('.scrub.on', pl), d = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -7, PageUp: 7 }[e.key];
+  if (e.key === 'Escape') { if (on) { chHide(pl); e.stopPropagation(); } return; }
+  const i = d ? (on ? c.i + d : c.i) : e.key === 'Home' ? 0 : e.key === 'End' ? c.vals.length - 1 : null; if (i === null) return; e.preventDefault(); chAt(pl, i); });
 /* drag a sheet by its handle or header: down to close it (a quick flick is enough), up to open a long sheet to full height */
 let sw = null;
 sheet.addEventListener('pointerdown', e => { if (!e.target.closest('.grab, .pan > .ph') || e.target.closest('button, input, a, label, select')) return; const pan = sheet.querySelector('.pan'); if (!pan) return;

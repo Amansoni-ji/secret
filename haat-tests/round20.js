@@ -149,6 +149,10 @@ const J = JSON.stringify;
   ok(await p.$eval('#sheet .ssc [data-id=all]', b => b.getAttribute('aria-pressed') === 'true') && /No results for/.test(await p.textContent('#sres')), 'Search everything goes back to All');
   await p.fill('[data-in=sq]', 'welcome'); await W(p, 150); await p.click('#sres a[href="#/discount/WELCOME10"]'); await W(p, 400);
   ok(p.url().endsWith('#/discount/WELCOME10') && !(await p.$eval('#sheet', s => s.classList.contains('on'))), 'a discount in the results opens its page');
+  await p.click('#nav [data-a=search]'); await W(p); // results are drawn with the next frame, so Enter straight after typing must still open what was typed
+  const fast = await p.evaluate(() => { const pr = HAAT.S.products.find(x => x.status === 'active') || HAAT.S.products[0], i = document.querySelector('#sheet [data-in=sq]'); i.value = pr.title; i.dispatchEvent(new Event('input', { bubbles: true }));
+    i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); return { want: '#/product/' + pr.id, got: location.hash }; });
+  ok(fast.got === fast.want, 'Enter straight after typing opens the first result for what was typed: ' + J(fast));
 
   // 5. alerts: New and Earlier; Mark all as read moves them in place and clears the bell's dot
   await fresh(); ok(await p.$('#scr .hd [data-a=alerts] .dot'), 'the bell has a dot while something is unread');
@@ -216,6 +220,7 @@ const J = JSON.stringify;
 
   // 9. smooth with a 4x slower CPU: typing in both searches, switching tabs and chips, turning a discount off
   const f = await page(); await fresh(f); await go('discounts', f); await W(f, 300);
+  await f.click('#scr .chips [data-id=off]', { trial: true }); // the test tool loads its own page script on its first click: do that before the CPU is slowed, so the frames time the app, not the tool
   await f.cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
   const frames = async (act, label, ms = 700) => { await f.evaluate(ms => { window.__fr = []; const t0 = performance.now(); const tick = t => { window.__fr.push(t); if (t - t0 < ms) requestAnimationFrame(tick); }; requestAnimationFrame(tick); }, ms);
     await act(); await W(f, ms + 100); const fr = await f.evaluate(() => window.__fr.slice(1)); const gaps = fr.slice(1).map((t, i) => t - fr[i]);

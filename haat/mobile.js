@@ -784,8 +784,10 @@ function searchSheet() {
   if (k !== 'all') return `<div class="empty">${ic('search', 28)}<b>No ${k} match “${esc(raw)}”</b>Try another word, or look everywhere.<button class="pb" data-a="sscope" data-id="all">Search everything</button></div>`;
   return `<div class="empty"><b>No results for “${esc(raw)}”</b>Try an order number, product, SKU, customer name, phone or discount code.</div>`;
 }
-/* the results follow every key at once; the count for a screen reader waits for a pause, so it is not read out letter by letter */
-function sPaint() { const r = $('#sres'), h = r && searchSheet(), ch = !!r && h !== r.__h; if (ch) { r.innerHTML = h; r.__h = h; } clearTimeout(sPaint.t); sPaint.t = setTimeout(() => { const c = $('#scount'); if (!c) return; const q = u.sq.trim(), n = q ? sCount() : 0; c.textContent = q ? (n ? plural(n, 'result') : 'No results') : ''; }, 600); return ch; }
+/* the results follow every key, drawn with the next frame: letters typed within one frame share a redraw, and the new rows are laid out once with the frame
+   instead of inside the key press; the count for a screen reader waits for a pause, so it is not read out letter by letter */
+function sSoon() { if (!sSoon.f) sSoon.f = requestAnimationFrame(() => { sSoon.f = 0; sPaint(); }); }
+function sPaint() { if (sSoon.f) { cancelAnimationFrame(sSoon.f); sSoon.f = 0; } const r = $('#sres'), h = r && searchSheet(), ch = !!r && h !== r.__h; if (ch) { r.innerHTML = h; r.__h = h; } clearTimeout(sPaint.t); sPaint.t = setTimeout(() => { const c = $('#scount'); if (!c) return; const q = u.sq.trim(), n = q ? sCount() : 0; c.textContent = q ? (n ? plural(n, 'result') : 'No results') : ''; }, 600); return ch; }
 
 /* ---------- sheets ---------- */
 function nameSheet(el) { if (!el) return; if (el.querySelector('[data-in=sq]')) { el.removeAttribute('aria-labelledby'); el.setAttribute('aria-label', 'Search'); } else H.nameDialog(el, 'Options'); }
@@ -1236,7 +1238,7 @@ phone.addEventListener('input', e => {
   else if (k === 'discQ') { u.discQ = t.value; $('#dlist').innerHTML = discList(); }
   else if (k === 'dform') dLive();
   else if (k === 'invQ') { u.invQ = t.value; u.invLim = 50; $('#ilist').innerHTML = invList(); }
-  else if (k === 'sq') { u.sq = t.value; sPaint(); }
+  else if (k === 'sq') { u.sq = t.value; sSoon(); }
   else if (k === 'pq') { u.pq = t.value; $('#pkl').innerHTML = pickList(); }
   else if (k === 'cq') { u.cq = t.value; $('#cpl').innerHTML = custPick(); }
   else if (k === 'qsQ') { const Q = qsO(); Q.q = t.value; Q.lim = 60; $('#qslist').innerHTML = qsList(); }
@@ -1278,7 +1280,7 @@ phone.addEventListener('change', e => {
     lsSet(DASH, D); if (cur().r === 'home') draw(); }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches && e.target.matches('textarea.ttin')) { e.preventDefault(); e.target.blur(); return; }
- if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && (e.target.classList.contains('addp') || e.target.hasAttribute('data-kbclick'))) { e.preventDefault(); const i = e.target.querySelector('input'); if (i) i.click(); return; } if (e.key === 'Enter' && e.target.dataset && e.target.dataset.in === 'sq') { e.preventDefault(); const a = $('#sres a.row'); if (a) a.click(); return; }
+ if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && (e.target.classList.contains('addp') || e.target.hasAttribute('data-kbclick'))) { e.preventDefault(); const i = e.target.querySelector('input'); if (i) i.click(); return; } if (e.key === 'Enter' && e.target.dataset && e.target.dataset.in === 'sq') { e.preventDefault(); if (sSoon.f) sPaint(); const a = $('#sres a.row'); if (a) a.click(); return; }
   if (e.key === 'Enter' && e.target.dataset && e.target.dataset.in === 'qsQ') { e.preventDefault(); qsEnter(e.target); return; } if (e.key === 'Tab' && sheet.classList.contains('on')) { H.trapTab(e, sheet.querySelector('.pan')); return; } if (e.key === 'Escape') { if (sheet.classList.contains('on')) closeSheet(); else if (u.drop) closeDrop(); } });
 window.addEventListener('hashchange', () => { closeSheet(); draw(); });
 /* ---------- appearance: follow the phone, or the choice in Menu > Appearance ---------- */

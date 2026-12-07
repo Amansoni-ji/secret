@@ -210,7 +210,9 @@ const near = (a, b, d = 1.5) => Math.abs(a - b) <= d;
   await n3.context().close();
 
   // 7. smooth with a 4x slower CPU: dragging on the chart, switching the Analytics chart, Live View's update
-  const f = await page(); await fresh(f); await W(f, 300); await centre(f);
+  const f = await page(); await fresh(f); await W(f, 300);
+  await f.click('[data-a=metric][data-id=sessions]', { trial: true }); // the test tool loads its own page script on its first click: do that before the CPU is slowed, so the frames time the app, not the tool
+  await centre(f);
   await f.cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
   const frames = async (act, label, ms = 700) => { await f.evaluate(ms => { window.__fr = []; const t0 = performance.now(); const tick = t => { window.__fr.push(t); if (t - t0 < ms) requestAnimationFrame(tick); }; requestAnimationFrame(tick); }, ms);
     await act(); await W(f, ms + 100); const fr = await f.evaluate(() => window.__fr.slice(1)); const gaps = fr.slice(1).map((t, i) => t - fr[i]);

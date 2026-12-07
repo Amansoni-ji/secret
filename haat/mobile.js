@@ -29,6 +29,15 @@ const RK = 'haat-app-alerts-read';
 const readSet = () => { try { return new Set(JSON.parse(localStorage.getItem(RK) || '[]')); } catch (e) { return new Set(); } };
 const markRead = ms => { const r = readSet(); ms.forEach(m => r.add(m)); try { localStorage.setItem(RK, JSON.stringify([...r].slice(-200))); } catch (e) {} };
 const unread = () => { const r = readSet(); return H.alertsList().filter(a => !r.has(a[1])); };
+/* alerts, after the reference app: new ones first under New, the rest under Earlier, each with an icon for what it is about.
+   Haat works them out from the store as it is now, so they carry no time */
+const AKIND = { Inventory: 'inv', Payments: 'card', Checkouts: 'cart' };
+function alertsBody() { const al = H.alertsList(), r = readSet(), un = al.filter(a => !r.has(a[1])), rd = al.filter(a => r.has(a[1]));
+  if (!al.length) return `<div class="empty">${ic('bell', 28)}<b>No alerts</b>Haat lets you know here when stock runs low, a payment is waiting or a checkout is left unfinished.<a class="pb" href="#/inventory" data-a="close">Check inventory</a></div>`;
+  const row = a => `<button class="alrt${r.has(a[1]) ? '' : ' un'}" data-a="aread" data-id="${al.indexOf(a)}">${sIco(AKIND[a[0]] || 'bell')}<span class="x"><small>${esc(a[0])}</small><b>${esc(a[1])}</b></span>${ic('chev', 16)}</button>`;
+  return (un.length ? `<div class="sgr"><h3 class="sgh">New</h3><button class="lnkb" data-a="readall">Mark all as read</button></div>${un.map(row).join('')}` : `<p class="caught">${ic('check', 18)}You’re all caught up</p>`) + (rd.length ? `<h3 class="sgh">Earlier</h3>${rd.map(row).join('')}` : ''); }
+/* the bell on Home shows a dot while something is unread */
+function bellDot() { const b = scr.querySelector('[data-a=alerts]'); if (!b) return; const d = b.querySelector('.dot'), n = unread().length; if (n && !d) b.insertAdjacentHTML('beforeend', '<i class="dot"></i>'); else if (!n && d) d.remove(); }
 function toast(m, bad) { if (!bad && Date.now() < (toast.hold || 0)) return; toast.hold = bad ? Date.now() + 4000 : 0; mtoast.classList.remove('act'); buzz(bad ? 'reject' : 'confirm'); mtoast.innerHTML = `<span class="ok ${bad ? 'bad' : ''}">${bad ? '!' : ic('check', 13, 2.6)}</span>${esc(m)}`; mtoast.classList.toggle('err', !!bad); mtoast.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => mtoast.classList.remove('on'), bad ? 4000 : 2200); }
 ['pointerdown', 'keydown'].forEach(e => document.addEventListener(e, () => { toast.hold = 0; }, true)); // an error holds the toast only until the next tap or key
 /* Undo: keep a copy of the store from just before a destructive action and offer it in the toast.
@@ -669,11 +678,63 @@ function aMetric(k) { if (!AKEYS.includes(k)) return; u.amet = k; const c = $('#
   scr.querySelectorAll('[data-a=amet]').forEach(b => { const on = b.dataset.id === k; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
   c.innerHTML = aChart(); }
 const discTxt = d => (d.type === 'percent' ? d.value + '% off entire order' : d.type === 'fixed' ? money(d.value) + ' off entire order' : 'Free standard shipping') + (d.min ? ' • Minimum purchase of ' + money(d.min) : '');
-function vDiscounts() {
-  const used = code => S().orders.filter(o => o.code === code).length;
-  return tabPage('discounts', 'Discounts', plusBtn('newdisc', 'Create discount'), `<div class="chips" style="padding-top:14px">${[['all', 'All'], ['on', 'Active'], ['off', 'Paused']].map(([k, l]) => `<button class="${(u.dTab || 'all') === k ? 'on' : ''}" data-a="dtab" data-id="${k}">${l}</button>`).join('')}</div>
-  ${S().discounts.filter(d => !u.dTab || u.dTab === 'all' || (u.dTab === 'on') === d.active).map(d => `<button class="li" data-a="disc" data-id="${esc(d.code)}" style="border-left:0;border-right:0;border-top:0;text-align:left;width:100%"><div class="t"><b style="font-weight:650">${esc(d.code)}</b>${d.active ? '<span class="bd ok">Active</span>' : '<span class="bd">Paused</span>'}</div><div class="m" style="font-size:13px;color:var(--mute)">${discTxt(d)}</div><div class="m" style="font-size:13px">Used ${plural(used(d.code), 'time')}</div></button>`).join('')}`);
+/* discounts, after the reference app's list: a search box, tabs that switch in place, and a row per code with its status and one line of facts */
+const discShort = d => d.type === 'percent' ? d.value + '% off' : d.type === 'fixed' ? money(d.value) + ' off' : 'Free shipping';
+const discOrders = code => S().orders.filter(o => o.code === code && !o.cancelled).sort((a, b) => b.date - a.date);
+const discOf = id => { let c = id || ''; try { c = decodeURIComponent(c); } catch (e) {} return S().discounts.find(d => d.code === c); };
+const discBd = d => d.active ? '<span class="bd ok">Active</span>' : '<span class="bd">Paused</span>';
+const DTABS = [['all', 'All'], ['on', 'Active'], ['off', 'Paused']];
+function discRows() { const q = (u.discQ || '').trim().toLowerCase(), t = u.dTab || 'all';
+  return S().discounts.filter(d => (t === 'all' || (t === 'on') === !!d.active) && (!q || d.code.toLowerCase().includes(q) || discTxt(d).toLowerCase().includes(q))); }
+const discRow = d => `<a class="li dc" href="#/discount/${encodeURIComponent(d.code)}"><div class="t"><b>${esc(d.code)}</b>${discBd(d)}</div>${facts(discShort(d), d.min ? ['Min ' + money(d.min), 'dv'] : '', 'Used ' + plural(discOrders(d.code).length, 'time'))}</a>`;
+function discEmpty() {
+  if ((u.discQ || '').trim()) return `<div class="empty">${ic('search', 28)}<b>No discounts match</b>Try another code, or a word like “shipping”.<button class="pb" data-a="discclear">Clear search</button></div>`;
+  if (!S().discounts.length) return `<div class="empty">${ic('disc', 28)}<b>Create your first discount</b>A discount code gives customers a reason to buy. It works in your online store and at the counter with Quick sale.<button class="pb dk" data-a="newdisc">Create discount</button></div>`;
+  const on = u.dTab === 'on'; return `<div class="empty">${ic('disc', 28)}<b>No ${on ? 'active' : 'paused'} discounts</b>${on ? 'Codes customers can use right now show here.' : 'Codes you pause show here, ready to turn back on.'}<button class="pb" data-a="dtab" data-id="all">Show all discounts</button></div>`;
 }
+function discList() { const rows = discRows(); return rows.length ? rows.map(discRow).join('') + `<p class="hint" style="text-align:center">${plural(rows.length, 'discount')}</p>` : discEmpty(); }
+function vDiscounts() { const t = u.dTab || 'all';
+  return tabPage('discounts', 'Discounts', plusBtn('newdisc', 'Create discount'), `<div class="tools"><label class="srch">${ic('search', 18)}<input data-in="discQ" value="${esc(u.discQ || '')}" placeholder="Search" aria-label="Search discounts" autocomplete="off"></label></div>
+  <div class="chips" role="group" aria-label="Show discounts">${DTABS.map(([k, l]) => `<button class="${k === t ? 'on' : ''}" data-a="dtab" data-id="${k}" aria-pressed="${k === t}">${l}</button>`).join('')}</div>
+  <div id="dlist">${discList()}</div>`);
+}
+/* a discount's own page: white cards on the grey page, as for an order or a customer. What a change touches is marked data-k,
+   so turning it on or off, or editing its value, swaps only those parts: focus, scroll and the rest stay put */
+const kvRow = (l, v) => `<div class="kv"><span>${l}</span><span>${v}</span></div>`;
+const discLines = d => [d.type === 'percent' ? d.value + '% off entire order' : d.type === 'fixed' ? money(d.value) + ' off entire order' : 'Free standard shipping', d.min ? 'Minimum purchase of ' + money(d.min) : 'No minimum purchase', 'For all customers, in your online store and with Quick sale', d.active ? 'Active: customers can use it now' : 'Paused: customers can’t use it until you turn it back on'];
+const dOrds = (d, os) => { const show = u.dOrdAll === d.code ? os : os.slice(0, 5); return show.map(o => ordRow(o, dayLabel(o.date))).join('') + (show.length < os.length ? `<button class="big wh" data-a="dordsall" data-id="${esc(d.code)}">Show all ${plural(os.length, 'order')}</button>` : ''); };
+function vDiscount(id) {
+  const d = discOf(id); if (!d) return push('Discount', backBtn('discounts'), '', `<div class="empty">${ic('disc', 28)}<b>Discount not found</b>It may have been deleted.<a class="pb" href="#/discounts">Back to discounts</a></div>`);
+  const os = discOrders(d.code), paid = os.filter(o => o.payment !== 'refunded'), c = esc(d.code);
+  return push('', backBtn('discounts'), `<button class="cb" data-a="dsmore" data-id="${c}" aria-label="More">${ic('dots', 20)}</button>`, `<div class="dh"><h1>${c}</h1><p data-k="dhp">Discount code • ${discShort(d)}</p><div class="bs" data-k="dbd">${discBd(d)}</div></div>
+  ${cardSec('Summary', `<ul class="dsl" data-k="dsum">${discLines(d).map(x => `<li>${x}</li>`).join('')}</ul><button class="ob" data-a="copy" data-id="${c}">${ic('copy', 18)}Copy code</button>`, 'dsm')}
+  ${cardSec('', `<div class="row tg">${ic('disc', 20)}<label class="x" for="dact">Active<small data-k="dsub">${d.active ? 'Customers can use this code' : 'Paused: nobody can use it'}</small></label><label class="tog"><input type="checkbox" id="dact" data-dact="${c}" ${d.active ? 'checked' : ''} aria-label="Active"><i></i></label></div>`, 'rows')}
+  ${cardSec('Value', `<div data-k="dval">${kvRow('Type', ({ percent: 'Percentage', fixed: 'Fixed amount', ship: 'Free shipping' })[d.type] || 'Percentage')}${d.type !== 'ship' ? kvRow('Value', d.type === 'percent' ? d.value + '%' : money(d.value)) : ''}${kvRow('Minimum purchase', d.min ? money(d.min) : 'None')}</div>`, '', `<button class="lnk" data-a="dedit" data-id="${c}" aria-label="Edit value">Edit</button>`)}
+  ${cardSec('Performance', kvRow('Times used', os.length) + kvRow('Sales with this code', money(paid.reduce((a, o) => a + o.total, 0))) + (d.type !== 'ship' ? kvRow('Discount given', money(paid.reduce((a, o) => a + (o.disc || 0), 0))) : ''))}
+  ${cardSec(`<span>Orders with this code</span> <span class="hm">(${os.length})</span>`, os.length ? `<div id="dords">${dOrds(d, os)}</div>` : '<span style="color:var(--mute)">No orders yet. Orders that use this code show here.</span>', 'co')}`);
+}
+/* after a change on a detail page: only the parts marked data-k are swapped */
+function patchK(html) { const t = document.createElement('div'); t.innerHTML = html;
+  t.querySelectorAll('[data-k]').forEach(x => { const o = scr.querySelector(`[data-k="${x.dataset.k}"]`); if (o && o.innerHTML !== x.innerHTML) o.innerHTML = x.innerHTML; }); }
+/* the create and edit sheet: the type is a row of three choices, the value's label follows it, and a line underneath says what the code will do */
+const DTYPES = [['percent', 'Percentage'], ['fixed', 'Fixed amount'], ['ship', 'Free shipping']];
+const dValLbl = t => t === 'percent' ? 'Percentage off (%)' : 'Amount off (₹)';
+const num0 = v => { v = String(v ?? '').replace(/[₹,%\s]/g, ''); return v === '' ? 0 : +v; };
+function discFields(d) { const t = d.type || 'percent', isNew = !d.code;
+  return `${isNew ? `${fld('code', 'Discount code', '', 'required autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="20" data-in="dform" id="dcode"')}<div class="fx"><span>Customers enter this at checkout.</span><button type="button" class="lnk2" data-a="dgen">Generate code</button></div>` : ''}
+  <input type="hidden" name="type" value="${t}"><div class="seg dseg" role="radiogroup" aria-label="Discount type">${DTYPES.map(([k, l]) => `<button type="button" role="radio" aria-checked="${k === t}" data-a="dtype" data-id="${k}">${l}</button>`).join('')}</div>
+  <div id="dvalw" ${t === 'ship' ? 'hidden' : ''}>${fld('value', dValLbl(t), d.value || '', 'inputmode="decimal" autocomplete="off" data-in="dform" id="dval"')}</div>
+  ${fld('min', 'Minimum purchase (₹)', d.min || '', 'inputmode="decimal" autocomplete="off" placeholder="No minimum" data-in="dform"')}
+  <p class="dlive" id="dlive" aria-live="polite">${esc(dLiveTxt(d.code || '', t, d.value, d.min))}</p>`;
+}
+function dLiveTxt(code, t, v, m) { v = num0(v); m = num0(m);
+  return (code || 'Your code') + ' · ' + (t === 'ship' ? 'Free standard shipping' : t === 'percent' ? (v > 0 ? v + '% off entire order' : 'Percentage off entire order') : (v > 0 ? money(v) + ' off entire order' : 'Amount off entire order')) + ' · ' + (m > 0 ? 'Minimum purchase of ' + money(m) : 'No minimum purchase'); }
+function dLive() { const f = $('#sf'), l = $('#dlive'); if (!f || !l) return; const code = f.code ? f.code.value.trim().toUpperCase().replace(/\s+/g, '') : (u.dEdit || ''); l.textContent = dLiveTxt(code, f.type.value, f.value.value, f.min.value); }
+/* what was typed, checked: a string is the reason it can't be saved */
+function discVals(fd) { const type = DTYPES.some(([k]) => k === fd.type) ? fd.type : 'percent', value = type === 'ship' ? 0 : num0(fd.value), min = num0(fd.min);
+  if (type !== 'ship' && !(value > 0)) return 'Enter a value above zero'; if (type === 'percent' && value > 100) return 'A percentage can be at most 100';
+  if (isNaN(min)) return 'Enter the minimum purchase as a number, or leave it empty'; if (min < 0) return 'Minimum purchase can’t be below zero';
+  return { type, value: Math.round(value * 100) / 100, min: Math.round(min * 100) / 100 }; }
 
 /* ---------- search ---------- */
 function contactBtns(c, msg, style = '') {
@@ -688,28 +749,43 @@ function remember(q) { q = String(q || '').trim().slice(0, 60); if (q.length < 2
 /* highlight the first match; everything stays escaped */
 const hl = (s, q) => { s = String(s ?? ''); const i = q ? s.toLowerCase().indexOf(q) : -1; return i < 0 || s.toLowerCase().length !== s.length ? esc(s) : esc(s.slice(0, i)) + '<mark>' + esc(s.slice(i, i + q.length)) + '</mark>' + esc(s.slice(i + q.length)); };
 const PAGES = [['Orders', 'orders', 'inbox'], ['Draft orders', 'drafts', 'draft'], ['Abandoned checkouts', 'checkouts', 'cart'], ['Products', 'products', 'tag'], ['Inventory', 'inventory', 'inv'], ['Customers', 'customers', 'user'], ['Analytics', 'analytics', 'chart'], ['Live View', 'live', 'chart'], ['Discounts', 'discounts', 'disc'], ['Menu', 'menu', 'menu']];
+/* search, after the reference app: chips under the box choose where to look (they switch in place), each group shows its first few
+   matches with Show all, and a screen reader hears how many results there are once typing pauses */
+const SSCOPE = [['all', 'All'], ['orders', 'Orders'], ['products', 'Products'], ['customers', 'Customers'], ['discounts', 'Discounts']];
+const sScope = () => SSCOPE.some(([k]) => k === u.sScope) ? u.sScope : 'all';
+const sPh = k => k === 'all' ? 'Search orders, products, customers' : 'Search ' + k;
+function sFind(q) { const digits = q.replace(/\D/g, ''), num = digits.length >= 3 && digits.length >= q.replace(/[\s#+()-]/g, '').length;
+  const has = (...v) => v.some(x => String(x ?? '').toLowerCase().includes(q)), phoneHit = ph => num && String(ph || '').replace(/\D/g, '').includes(digits);
+  return { phoneHit,
+    pages: PAGES.filter(([l]) => l.toLowerCase().includes(q)),
+    orders: S().orders.filter(o => { const c = H.cust(o.cid); return has('#' + o.no, custName(o.cid), c?.email, o.tracking, o.code) || phoneHit(c?.phone); }).sort((a, b) => b.date - a.date),
+    products: S().products.filter(p => has(p.title, p.sku, p.vendor, p.type, ...(p.tags || []), ...(p.variants || []).map(v => v.name))),
+    customers: S().customers.filter(c => has(c.name, c.email, c.city) || phoneHit(c.phone)),
+    discounts: S().discounts.filter(d => has(d.code)) }; }
+function sCount() { const q = u.sq.trim().toLowerCase(); if (!q) return 0; const f = sFind(q), k = sScope(); return k === 'all' ? f.pages.length + f.orders.length + f.products.length + f.customers.length + f.discounts.length : f[k].length; }
 function searchSheet() {
-  const raw = u.sq.trim(), q = raw.toLowerCase(), digits = q.replace(/\D/g, ''), num = digits.length >= 3 && digits.length >= q.replace(/[\s#+()-]/g, '').length;
-  const hd = t => `<h3 class="sgh">${t}</h3>`;
+  const raw = u.sq.trim(), q = raw.toLowerCase(), k = sScope();
+  const hd = (t, key, n, shown) => `<div class="sgr"><h3 class="sgh">${t}</h3>${k === 'all' && n > shown ? `<button class="lnkb" data-a="sscope" data-id="${key}">Show all ${n}</button>` : ''}</div>`;
   if (!q) {
     const r = recent(), os = [...S().orders].sort((a, b) => b.date - a.date).slice(0, 3);
     return (r.length ? `<div class="sgr"><h3 class="sgh">Recent searches</h3><button class="clr" data-a="sclear">Clear</button></div><div class="rchips">${r.map((x, i) => `<button data-a="srecent" data-id="${i}">${ic('search', 14)}${esc(x)}</button>`).join('')}</div>` : '')
-      + hd('Recent orders') + os.map(o => `<a class="row" href="#/order/${o.no}" data-a="close">${ic('inbox', 20)}<span class="x">#${o.no} · ${esc(custName(o.cid))}<small>${money(o.total)} • ${dayLabel(o.date)}</small></span></a>`).join('');
+      + `<h3 class="sgh">Recent orders</h3>` + os.map(o => `<a class="row" href="#/order/${o.no}" data-a="close">${ic('inbox', 20)}<span class="x">#${o.no} · ${esc(custName(o.cid))}<small>${money(o.total)} • ${dayLabel(o.date)}</small></span></a>`).join('');
   }
-  const has = (...v) => v.some(x => String(x ?? '').toLowerCase().includes(q)), phoneHit = ph => num && String(ph || '').replace(/\D/g, '').includes(digits);
-  const pg = PAGES.filter(([l]) => l.toLowerCase().includes(q)).slice(0, 3);
-  const os = S().orders.filter(o => { const c = H.cust(o.cid); return has('#' + o.no, custName(o.cid), c?.email, o.tracking, o.code) || phoneHit(c?.phone); }).sort((a, b) => b.date - a.date).slice(0, 5);
-  const ps = S().products.filter(p => has(p.title, p.sku, p.vendor, p.type, ...(p.tags || []), ...(p.variants || []).map(v => v.name))).slice(0, 5);
-  const cs = S().customers.filter(c => has(c.name, c.email, c.city) || phoneHit(c.phone)).slice(0, 5);
-  const ds = S().discounts.filter(d => has(d.code)).slice(0, 3);
+  const f = sFind(q), phoneHit = f.phoneHit, lim = k === 'all' ? { pages: 3, orders: 5, products: 5, customers: 5, discounts: 3 } : { [k]: 50 };
   const sub = (p, ...v) => { const m = v.find(x => String(x ?? '').toLowerCase().includes(q)); return m ? hl(m, q) : p; };
-  const out = (pg.length ? hd('Pages') + pg.map(([l, h, i]) => `<a class="row" href="#/${h}" data-a="close">${ic(i, 20)}<span class="x">${hl(l, q)}</span>${ic('chev', 16)}</a>`).join('') : '')
-    + (os.length ? hd('Orders') + os.map(o => { const c = H.cust(o.cid); return `<a class="row" href="#/order/${o.no}" data-a="close">${ic('inbox', 20)}<span class="x"><span>${hl('#' + o.no, q)} · ${hl(custName(o.cid), q)}</span><small>${sub(money(o.total) + ' • ' + dayLabel(o.date), c?.email, o.tracking, o.code)}</small></span></a>`; }).join('') : '')
-    + (ps.length ? hd('Products') + ps.map(p => `<a class="row" href="#/product/${p.id}" data-a="close">${thumb(p)}<span class="x"><span>${hl(p.title, q)}</span><small>${sub(H.stockOf(p) + ' available', p.sku, p.vendor, p.type, ...(p.tags || []), ...(p.variants || []).map(v => v.name))}</small></span></a>`).join('') : '')
-    + (cs.length ? hd('Customers') + cs.map(c => `<a class="row" href="#/customer/${c.id}" data-a="close">${ic('user', 20)}<span class="x"><span>${hl(c.name, q)}</span><small>${phoneHit(c.phone) ? esc(c.phone) : sub(esc(c.city), c.email, c.city)}</small></span></a>`).join('') : '')
-    + (ds.length ? hd('Discounts') + ds.map(d => `<a class="row" href="#/discounts" data-a="sdisc" data-id="${esc(d.code)}">${ic('disc', 20)}<span class="x"><span>${hl(d.code, q)}</span><small>${discTxt(d)}</small></span></a>`).join('') : '');
-  return out || `<div class="empty"><b>No results for “${esc(raw)}”</b>Try an order number, product, SKU, customer name, phone or discount code.</div>`;
+  const grp = (key, t, row) => { const all = f[key], n = lim[key] ? all.length : 0; return n ? hd(t, key, n, lim[key]) + all.slice(0, lim[key]).map(row).join('') : ''; };
+  const out = grp('pages', 'Pages', ([l, h, i]) => `<a class="row" href="#/${h}" data-a="close">${ic(i, 20)}<span class="x"><span>${hl(l, q)}</span></span>${ic('chev', 16)}</a>`)
+    + grp('orders', 'Orders', o => { const c = H.cust(o.cid); return `<a class="row" href="#/order/${o.no}" data-a="close">${ic('inbox', 20)}<span class="x"><span>${hl('#' + o.no, q)} · ${hl(custName(o.cid), q)}</span><small>${sub(money(o.total) + ' • ' + dayLabel(o.date), c?.email, o.tracking, o.code)}</small></span></a>`; })
+    + grp('products', 'Products', p => `<a class="row" href="#/product/${p.id}" data-a="close">${thumb(p)}<span class="x"><span>${hl(p.title, q)}</span><small>${sub(H.stockOf(p) + ' available', p.sku, p.vendor, p.type, ...(p.tags || []), ...(p.variants || []).map(v => v.name))}</small></span></a>`)
+    + grp('customers', 'Customers', c => `<a class="row" href="#/customer/${c.id}" data-a="close">${ic('user', 20)}<span class="x"><span>${hl(c.name, q)}</span><small>${phoneHit(c.phone) ? esc(c.phone) : sub(esc(c.city), c.email, c.city)}</small></span></a>`)
+    + grp('discounts', 'Discounts', d => `<a class="row" href="#/discount/${encodeURIComponent(d.code)}" data-a="close">${ic('disc', 20)}<span class="x"><span>${hl(d.code, q)}</span><small>${discTxt(d)}</small></span></a>`)
+    + (k !== 'all' && f[k].length > 50 ? `<button class="big wh" data-a="sopen" data-id="${k}">Show all ${f[k].length} in ${SSCOPE.find(x => x[0] === k)[1]}</button>` : '');
+  if (out) return out;
+  if (k !== 'all') return `<div class="empty">${ic('search', 28)}<b>No ${k} match “${esc(raw)}”</b>Try another word, or look everywhere.<button class="pb" data-a="sscope" data-id="all">Search everything</button></div>`;
+  return `<div class="empty"><b>No results for “${esc(raw)}”</b>Try an order number, product, SKU, customer name, phone or discount code.</div>`;
 }
+/* the results follow every key at once; the count for a screen reader waits for a pause, so it is not read out letter by letter */
+function sPaint() { const r = $('#sres'); if (r) r.innerHTML = searchSheet(); clearTimeout(sPaint.t); sPaint.t = setTimeout(() => { const c = $('#scount'); if (!c) return; const q = u.sq.trim(), n = q ? sCount() : 0; c.textContent = q ? (n ? plural(n, 'result') : 'No results') : ''; }, 600); }
 
 /* ---------- sheets ---------- */
 function nameSheet(el) { if (!el) return; if (el.querySelector('[data-in=sq]')) { el.removeAttribute('aria-labelledby'); el.setAttribute('aria-label', 'Search'); } else H.nameDialog(el, 'Options'); }
@@ -766,7 +842,9 @@ const A = {
   invclear: () => { u.invQ = ''; u.invLim = 50; const l = $('#ilist', scr), i = $('[data-in=invQ]', scr); if (l) { l.innerHTML = invList(); fadeIn(l); } if (i) { i.value = ''; i.focus({ preventScroll: true }); } },
   ordmoreload: () => moreIn('#olist', '.li', () => { u.ordLim = (u.ordLim || 50) + 50; return ordList(); }),
   ptab: id => { u.prodTab = id; u.prodLim = 50; if (cur().r === 'products') tabIn('ptab', id, '#plist', prodList); },
-  dtab: id => { u.dTab = id; draw(); },
+  dtab: id => { if (!DTABS.some(([k]) => k === id)) return; u.dTab = id; if (cur().r === 'discounts') tabIn('dtab', id, '#dlist', discList); else draw(); },
+  discclear: () => { u.discQ = ''; const i = $('[data-in=discQ]', scr), l = $('#dlist', scr); if (!i || !l) return draw(); i.value = ''; l.innerHTML = discList(); fadeIn(l); i.focus({ preventScroll: true }); },
+  dordsall: code => { const d = S().discounts.find(x => x.code === code); if (!d) return; u.dOrdAll = code; moreIn('#dords', '.li', () => dOrds(d, discOrders(code))); },
   metric: id => homeMetric(id),
   amet: k => aMetric(k),
   dash: () => openSheet(dashSheet()),
@@ -797,14 +875,23 @@ const A = {
   ordmore: () => openSheet(`<div class="pb2"><div class="acts"><h3>Orders</h3><a href="#/drafts" data-a="close">${ic('draft', 20)}Draft orders</a><a href="#/checkouts" data-a="close">${ic('cart', 20)}Abandoned checkouts</a><button data-a="ordcsv">${ic('down', 20)}Copy orders as CSV</button></div></div>`),
   ordcsv: () => { const rows = [['Order', 'Date', 'Customer', 'Total', 'Payment', 'Fulfillment'], ...ordRows().map(o => ['#' + o.no, new Date(o.date).toLocaleDateString('en-CA'), custName(o.cid), o.total, o.payment, o.fulfill])]; copy(H.csv(rows), 'Orders copied'); closeSheet(); },
   prodmore: () => openSheet(`<div class="pb2"><div class="acts"><h3>Products</h3><a href="#/inventory" data-a="close">${ic('inv', 20)}Inventory</a><a href="index.html#admin-collections" target="_blank" rel="noopener">${ic('layers', 20)}Collections</a><a href="index.html#admin-giftcards" target="_blank" rel="noopener">${ic('gift', 20)}Gift cards</a></div></div>`),
-  alerts: () => { const al = H.alertsList(), r = readSet(), un = al.filter(a => !r.has(a[1])).length; openSheet(sheetHead('Alerts', un ? '<button class="lnk2" data-a="readall">Mark all as read</button>' : '') + `<div class="pb2">${al.length ? al.map(([k, m], i) => `<button class="alrt ${r.has(m) ? '' : 'un'}" data-a="aread" data-id="${i}"><small>${esc(k)} • Now</small><b>${esc(m)}</b>${ic('chev', 16)}</button>`).join('') : ''}${!un ? `<div class="empty" style="padding:28px">${ic('check', 26)}<b>You're all caught up</b>No unread alerts.</div>` : ''}</div>`, true); },
-  readall: () => { markRead(H.alertsList().map(a => a[1])); A.alerts(); draw(); toast('All alerts marked as read'); },
+  alerts: () => { openSheet(sheetHead('Alerts') + `<div class="pb2" id="alist">${alertsBody()}</div>`, true); },
+  readall: () => { markRead(H.alertsList().map(a => a[1])); const l = $('#alist'), b = sheet.querySelector('[data-a=readall]'), had = b && b === document.activeElement; if (!l) return draw();
+    l.innerHTML = alertsBody(); fadeIn(l, 150); bellDot(); if (had) { const f = l.querySelector('.alrt') || sheet.querySelector('.ph .cb'); if (f) f.focus({ preventScroll: true }); } toast('All alerts marked as read'); },
   aread: i => { const a = H.alertsList()[+i]; if (!a) return; markRead([a[1]]); closeSheet(); const h = a[2]; go(h.startsWith('edit-') ? 'product/' + h.slice(5) : h === 'admin-checkouts' ? 'checkouts' : (u.ordTab = 'unpaid', 'orders')); draw(); },
   acct: () => openSheet(`<div class="pb2"><div class="row" style="cursor:default"><span class="av">${esc(H.initials(S().store.name))}</span><span class="x"><b>${esc(S().store.name)}</b><small>${esc((S().store.name || 'store').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''))}.haat.store</small></span>${ic('check', 18)}</div><div class="acts"><a href="index.html#admin" target="_blank" rel="noopener">${ic('desk', 20)}Open web admin</a><a href="index.html#settings-general" target="_blank" rel="noopener">${ic('gear', 20)}Store settings</a><a href="index.html#shop" target="_blank" rel="noopener">${ic('store', 20)}View your store</a></div></div>`),
-  srecent: i => { const q = recent()[+i]; if (q == null) return; u.sq = q; const n = $('[data-in="sq"]'); if (n) { n.value = q; n.focus(); } $('#sres').innerHTML = searchSheet(); },
-  sclear: () => { try { localStorage.removeItem(RECENT); } catch (e) {} $('#sres').innerHTML = searchSheet(); const n = $('[data-in="sq"]'); if (n) n.focus(); },
-  sdisc: code => { remember(u.sq); closeSheet(); if (cur().r !== 'discounts') go('discounts'); setTimeout(() => A.disc(code), 80); },
-  search: () => { u.sq = ''; openSheet(`<div class="ph" style="grid-template-columns:minmax(0,1fr) auto;gap:8px"><label class="srch">${ic('search', 18)}<input data-in="sq" type="search" enterkeyhint="search" placeholder="Search orders, products, customers" aria-label="Search everything" autocomplete="off" autofocus></label><button class="pb" data-a="close">Cancel</button></div><div class="pb2" id="sres">${searchSheet()}</div>`, true); },
+  srecent: i => { const q = recent()[+i]; if (q == null) return; u.sq = q; const n = $('[data-in="sq"]'); if (n) { n.value = q; n.focus(); } sPaint(); },
+  sclear: () => { try { localStorage.removeItem(RECENT); } catch (e) {} sPaint(); const n = $('[data-in="sq"]'); if (n) n.focus(); },
+  sscope: k => { if (!SSCOPE.some(([x]) => x === k)) return; const from = document.activeElement, inRes = from && from.closest && from.closest('#sres'); u.sScope = k;
+    sheet.querySelectorAll('[data-a=sscope]').forEach(b => { if (!b.closest('.ssc')) return; const on = b.dataset.id === k; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+    const n = $('[data-in="sq"]'); if (n) n.placeholder = sPh(k); const r = $('#sres'); sPaint(); if (r) { r.scrollTop = 0; fadeIn(r); }
+    const c = sheet.querySelector('.ssc .on'); if (c) c.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: calm() ? 'auto' : 'smooth' }); if (inRes && c) c.focus({ preventScroll: true }); },
+  sopen: k => { const q = u.sq.trim(); remember(q); closeSheet();
+    if (k === 'orders') { u.ordTab = 'all'; u.ordF = { pay: '', ful: '', ch: '' }; u.ordQ = q; u.ordLim = 50; } else if (k === 'products') { u.prodTab = 'all'; u.prodF = { type: '', stock: '', vendor: '' }; u.prodQ = q; u.prodLim = 50; }
+    else if (k === 'customers') { u.custQ = q; u.custLim = 50; } else if (k === 'discounts') { u.dTab = 'all'; u.discQ = q; } else return; go(k); },
+  sdisc: code => { remember(u.sq); closeSheet(); go('discount/' + encodeURIComponent(code)); },
+  search: () => { u.sq = ''; const k = sScope(); openSheet(`<div class="ph" style="grid-template-columns:minmax(0,1fr) auto;gap:8px"><label class="srch">${ic('search', 18)}<input data-in="sq" type="search" enterkeyhint="search" placeholder="${sPh(k)}" aria-label="Search everything" autocomplete="off" autofocus></label><button class="pb" data-a="close">Cancel</button></div>
+    <div class="chips ssc" role="group" aria-label="Search in">${SSCOPE.map(([x, l]) => `<button class="${x === k ? 'on' : ''}" data-a="sscope" data-id="${x}" aria-pressed="${x === k}">${l}</button>`).join('')}</div><p class="sro" id="scount" aria-live="polite"></p><div class="pb2" id="sres">${searchSheet()}</div>`, true); },
   create: () => openSheet(`<div class="pb2"><div class="acts"><h3>Create</h3><button data-a="neworder">${ic('inbox', 20)}Order</button><button data-a="newprod">${ic('tag', 20)}Product</button><button data-a="newcust">${ic('user', 20)}Customer</button><button data-a="newdisc">${ic('disc', 20)}Discount code</button><button data-a="qsale">${ic('regi', 20)}Quick sale</button></div></div>`),
   qsale: () => { closeSheet(); go('sale'); },
   qsadd: id => { const p = H.prod(id); if (!p) return; if (!p.variants.length) { if (qsAdd(p)) draw(); return; }
@@ -866,12 +953,23 @@ const A = {
     if (!c.name || !c.email || !c.city) return 'Fill in name, email and city';
     const err = H.custCheck(c); if (err) return err;
     S().customers.push(c); save('Customer added'); go('customer/' + id); }, 'Add'),
-  newdisc: () => formSheet('Create discount', fld('code', 'Discount code', '', 'required autocapitalize="characters" autocomplete="off"') + `<label class="fld sel"><span>Type</span><select name="type"><option value="percent">Percentage off</option><option value="fixed">Fixed amount off</option><option value="ship">Free shipping</option></select></label>` + `<div class="two">${fld('value', 'Value', '', 'inputmode="decimal"')}${fld('min', 'Minimum purchase', '', 'inputmode="decimal"')}</div>`, fd => {
-    const code = fd.code.trim().toUpperCase().replace(/\s+/g, ''); if (!/^[A-Z0-9_-]{3,20}$/.test(code)) return 'Use 3 to 20 letters or numbers'; if (S().discounts.some(d => d.code === code)) return 'That code already exists';
-    const value = +fd.value || 0; if (fd.type !== 'ship' && value <= 0) return 'Enter a value above zero'; if (fd.type === 'percent' && value > 100) return 'A percentage can be at most 100';
-    const min = +fd.min || 0; if (min < 0) return 'Minimum purchase cannot be below zero';
-    S().discounts.push({ code, type: fd.type, value, min, active: true }); save('Discount created'); go('discounts'); }, 'Create'),
-  disc: code => { const d = S().discounts.find(x => x.code === code); openSheet(sheetHead(esc(d.code)) + `<div class="pb2"><p style="margin:4px 0 12px;color:var(--mute)">${discTxt(d)}</p><div class="tgrow"><span>Active</span><label class="tog"><input type="checkbox" data-dact="${esc(d.code)}" ${d.active ? 'checked' : ''} aria-label="Active"><i></i></label></div><button class="big wh" data-a="copy" data-id="${esc(d.code)}">${ic('copy', 18)}Copy code</button></div>`); },
+  newdisc: () => { u.dEdit = ''; formSheet('Create discount', discFields({}), fd => {
+    const code = String(fd.code || '').trim().toUpperCase().replace(/\s+/g, ''); if (!/^[A-Z0-9_-]{3,20}$/.test(code)) return 'Use 3 to 20 letters or numbers'; if (S().discounts.some(d => d.code === code)) return 'That code already exists';
+    const v = discVals(fd); if (typeof v === 'string') return v;
+    S().discounts.unshift({ code, ...v, active: true }); if (!save('Discount created')) return; closeSheet(); go('discount/' + encodeURIComponent(code)); }, 'Create'); },
+  disc: code => { closeSheet(); go('discount/' + encodeURIComponent(code)); },
+  dedit: code => { const d = S().discounts.find(x => x.code === code); if (!d) return; u.dEdit = d.code; formSheet('Edit ' + esc(d.code), discFields(d), fd => {
+    const v = discVals(fd); if (typeof v === 'string') return v; Object.assign(d, v); if (!save('Discount saved')) return; if (cur().r === 'discount') patchK(vDiscount(cur().id)); else draw(); }); },
+  dtype: k => { const f = $('#sf'); if (!f || !f.type || !DTYPES.some(([x]) => x === k)) return; f.type.value = k; buzz('tick');
+    sheet.querySelectorAll('[data-a=dtype]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.id === k)));
+    const w = $('#dvalw'), l = w && w.querySelector('.fld span'); if (w) w.hidden = k === 'ship'; if (l) l.textContent = dValLbl(k); dLive(); },
+  dgen: () => { const f = $('#sf'); if (!f || !f.code) return; const A2 = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c;
+    do { const r = new Uint8Array(8); crypto.getRandomValues(r); c = Array.from(r, x => A2[x % A2.length]).join(''); } while (S().discounts.some(d => d.code === c));
+    f.code.value = c; dLive(); },
+  dsmore: code => { const d = S().discounts.find(x => x.code === code); if (!d) return; const c = esc(d.code);
+    openSheet(`<div class="pb2"><div class="acts"><h3>${c}</h3><button data-a="copy" data-id="${c}">${ic('copy', 20)}Copy code</button><button data-a="dedit" data-id="${c}">${ic('disc', 20)}Edit value</button><a href="index.html#admin-discounts" target="_blank" rel="noopener">${ic('eye', 20)}View on web admin</a><button class="red" data-a="dsdel" data-id="${c}">${ic('trash', 20)}Delete discount</button></div></div>`); },
+  dsdel: code => { const d = S().discounts.find(x => x.code === code); if (!d) return;
+    confirmSheet(`Delete ${d.code}?`, 'Customers can’t use this code any more. Orders that used it keep their discount. You can undo this for a few seconds.', 'Delete discount', () => undoable(() => { S().discounts = S().discounts.filter(x => x !== d); if (!save('Discount deleted')) return; leave('discounts'); }), 1, 'Keep discount'); },
   copy: t => copy(t, 'Copied'),
   risk: no => { const o = S().orders.find(x => x.no === +no), c = H.cust(o.cid), st = c ? H.custStats(c) : { n: 0 }, avg = S().orders.reduce((a, x) => a + x.total, 0) / Math.max(1, S().orders.length);
     const ck = [[true, 'Payment was processed by Haat', o.payment === 'pending' ? 'Payment has not been captured yet' : 'Card or UPI details matched the bank records'], [!!c && !!c.address, 'Billing and shipping address match', c ? esc(c.city) + ', India' : 'No address on the order'], [o.total <= 3000, o.total > 3000 ? 'Order value is higher than usual' : 'Order value is typical', money(o.total) + ' against an average of ' + money(Math.round(avg))], [st.n > 1, st.n > 1 ? 'Returning customer' : 'First order from this customer', plural(st.n, 'order') + ' so far']];
@@ -1020,8 +1118,8 @@ function go(h, replace) { const url = '#/' + h;
   if (replace) { history.replaceState(null, '', url); go.rep = true; draw(); } else location.hash = url; }
 /* Cancel or Close: back to wherever this screen was opened from, or to h when it was the first screen */
 function leave(h) { if (trail.length > 1) history.back(); else go(h, true); }
-const TABOF = { home: 'home', orders: 'orders', order: 'orders', fulfil: 'orders', neworder: 'orders', draft: 'orders', refund: 'orders', live: 'menu', sale: 'menu', drafts: 'orders', checkouts: 'orders', products: 'products', product: 'products', inventory: 'products', menu: 'menu', customers: 'menu', customer: 'menu', analytics: 'menu', discounts: 'menu' };
-const VIEWS = { sale: vSale, draft: vDraft, refund: vRefund, live: vLive, home: vHome, orders: vOrders, drafts: vDrafts, checkouts: vCheckouts, order: vOrder, fulfil: vFulfil, neworder: vNewOrder, products: vProducts, product: vProduct, inventory: vInventory, customers: vCustomers, customer: vCustomer, menu: vMenu, analytics: vAnalytics, discounts: vDiscounts };
+const TABOF = { discount: 'menu', home: 'home', orders: 'orders', order: 'orders', fulfil: 'orders', neworder: 'orders', draft: 'orders', refund: 'orders', live: 'menu', sale: 'menu', drafts: 'orders', checkouts: 'orders', products: 'products', product: 'products', inventory: 'products', menu: 'menu', customers: 'menu', customer: 'menu', analytics: 'menu', discounts: 'menu' };
+const VIEWS = { discount: vDiscount, sale: vSale, draft: vDraft, refund: vRefund, live: vLive, home: vHome, orders: vOrders, drafts: vDrafts, checkouts: vCheckouts, order: vOrder, fulfil: vFulfil, neworder: vNewOrder, products: vProducts, product: vProduct, inventory: vInventory, customers: vCustomers, customer: vCustomer, menu: vMenu, analytics: vAnalytics, discounts: vDiscounts };
 /* Moving between screens: a plain cover in the old screen's colours fades away over the new one, about 120 ms between tabs
    (the header stays put) and 150 ms into or out of a detail screen. It is only colour: nothing in it can be tapped, read or found. */
 function coverOld(full) { try {
@@ -1074,7 +1172,7 @@ const marks = {}, trail = []; // where each screen was scrolled to, and the scre
 function draw() {
   H.freshen();
   if (closeDrop.t) { clearTimeout(closeDrop.t); closeDrop.t = 0; u.drop = false; }
-  const { r, id } = cur(), v = VIEWS[r] || vHome, key = r + '/' + (id || ''), pushed = ['order', 'fulfil', 'neworder', 'product', 'customer', 'draft', 'refund', 'sale'].includes(r);
+  const { r, id } = cur(), v = VIEWS[r] || vHome, key = r + '/' + (id || ''), pushed = ['order', 'fulfil', 'neworder', 'product', 'customer', 'discount', 'draft', 'refund', 'sale'].includes(r);
   if (r !== 'refund' && u.rf) u.rf = null;
   if (r !== 'product' && u.pd) u.pd = null;
   if (r !== 'sale' && u.qs && u.qs.step === 'done') u.qs = null;
@@ -1083,14 +1181,14 @@ function draw() {
   if (!lastR) trail.push(key); else if (moved) { marks[lastR] = scr.scrollTop; if (back) trail.pop(); else if (rep) trail[trail.length - 1] = key; else { trail.push(key); if (trail.length > 40) trail.shift(); } }
   const keep = !moved ? scr.scrollTop : back ? marks[key] || 0 : 0; if (moved) u.drop = false; // going back returns to the same place in the list
   if (moved && lastR) { if (r === 'menu' || scr.classList.contains('mn')) fadeCopy(r !== 'menu'); else coverOld(pushed || scr.classList.contains('wh')); }
-  CH.length = 0; scr.innerHTML = v(id); scr.className = pushed ? (['order', 'draft', 'product', 'customer'].includes(r) ? 'wh cards' : 'wh') : r === 'menu' ? 'mn' : ''; $('.sbar').classList.toggle('dk', pushed);
+  CH.length = 0; scr.innerHTML = v(id); scr.className = pushed ? (['order', 'draft', 'product', 'customer', 'discount'].includes(r) ? 'wh cards' : 'wh') : r === 'menu' ? 'mn' : ''; $('.sbar').classList.toggle('dk', pushed);
   fitTa($('textarea.ttin', scr)); scr.scrollTop = keep; lastR = key; miniTitle();
   if (r === 'home') metInView(false); // the chosen number stays in view
   chipInView(false);
   const t = TABOF[r] || 'home', hideNav = ['fulfil', 'neworder', 'product', 'refund', 'menu', 'sale'].includes(r), unf = S().orders.some(o => o.fulfill === 'unfulfilled' && o.payment !== 'refunded' && !o.cancelled);
   nav.hidden = hideNav;
   nav.innerHTML = `<button class="nc" data-a="search" aria-label="Search">${ic('search', 22)}</button><div class="np" role="navigation" aria-label="Main">${[['home', 'home', 'Home'], ['orders', 'inbox', 'Orders'], ['products', 'tag', 'Products'], ['menu', 'menu', 'Menu']].map(([k, i, l]) => `<a href="#/${k}" class="${t === k ? 'on' : ''}" aria-label="${l}" ${t === k ? 'aria-current="page"' : ''}>${ic(i, 22)}${k === 'orders' && unf ? '<i class="n"></i>' : ''}</a>`).join('')}</div><button class="nc dk" data-a="create" aria-label="Create">${H.ic('plus', 22)}</button>`;
-  document.title = (r === 'home' ? '' : (({ order: 'Order', draft: 'Draft', refund: 'Refund', live: 'Live View', sale: 'Quick sale', fulfil: 'Fulfil', neworder: 'New order', product: 'Product', customer: 'Customer' })[r] || r[0].toUpperCase() + r.slice(1)) + ' · ') + 'Haat app';
+  document.title = (r === 'home' ? '' : (({ order: 'Order', draft: 'Draft', refund: 'Refund', live: 'Live View', sale: 'Quick sale', fulfil: 'Fulfil', neworder: 'New order', product: 'Product', customer: 'Customer', discount: 'Discount' })[r] || r[0].toUpperCase() + r.slice(1)) + ' · ') + 'Haat app';
 }
 
 /* the chosen tab in a row of tabs stays in view; a tap slides the row along, a fresh screen just starts there */
@@ -1135,8 +1233,10 @@ phone.addEventListener('input', e => {
   if (k === 'ordQ') { u.ordQ = t.value; u.ordLim = 50; $('#olist').innerHTML = ordList(); }
   else if (k === 'prodQ') { u.prodQ = t.value; u.prodLim = 50; $('#plist').innerHTML = prodList(); }
   else if (k === 'custQ') { u.custQ = t.value; u.custLim = 50; $('#clist').innerHTML = custList(); }
+  else if (k === 'discQ') { u.discQ = t.value; $('#dlist').innerHTML = discList(); }
+  else if (k === 'dform') dLive();
   else if (k === 'invQ') { u.invQ = t.value; u.invLim = 50; $('#ilist').innerHTML = invList(); }
-  else if (k === 'sq') { u.sq = t.value; $('#sres').innerHTML = searchSheet(); }
+  else if (k === 'sq') { u.sq = t.value; sPaint(); }
   else if (k === 'pq') { u.pq = t.value; $('#pkl').innerHTML = pickList(); }
   else if (k === 'cq') { u.cq = t.value; $('#cpl').innerHTML = custPick(); }
   else if (k === 'qsQ') { const Q = qsO(); Q.q = t.value; Q.lim = 60; $('#qslist').innerHTML = qsList(); }
@@ -1168,7 +1268,7 @@ phone.addEventListener('change', e => {
   if (t.dataset.pk) { t.checked ? u.pick.add(t.dataset.pk) : u.pick.delete(t.dataset.pk); const s = sheet.querySelector('.pf span'); if (s) s.textContent = plural(u.pick.size, 'product') + ' selected'; }
   if (t.dataset.col) { const c = u.pd.cols; t.checked ? c.push(t.dataset.col) : c.splice(c.indexOf(t.dataset.col), 1); readForm(); draw(); }
   if (t.dataset.csub) { const c = H.cust(t.dataset.csub); c.unsub = !t.checked; save(t.checked ? 'Subscribed to email' : 'Unsubscribed from email'); draw(); }
-  if (t.dataset.dact) { const d = S().discounts.find(x => x.code === t.dataset.dact); d.active = t.checked; save(d.active ? 'Discount activated' : 'Discount paused'); draw(); }
+  if (t.dataset.dact) { const d = S().discounts.find(x => x.code === t.dataset.dact); if (!d) return; d.active = t.checked; save(d.active ? 'Discount activated' : 'Discount paused'); if (cur().r === 'discount') patchK(vDiscount(cur().id)); else draw(); }
   if (t.dataset.inv) { const [pid, k] = t.dataset.inv.split('|'), p = H.prod(pid), v = Math.max(0, Math.round(+t.value || 0)), vr = p && +k >= 0 ? p.variants[+k] : null; if (!p || (+k >= 0 && !vr)) return;
     if (vr) vr.stock = v; else p.stock = v; p.stock = H.stockOf(p); t.value = v; const m = t.closest('.pr') && t.closest('.pr').querySelector('.m.ln'); if (m) m.outerHTML = invFacts(p, vr, v); save('Changes saved'); }
   if (t.dataset.pf) readForm();

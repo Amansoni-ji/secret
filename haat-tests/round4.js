@@ -52,7 +52,7 @@ const fails = [], ok = (c, m) => { if (!c) fails.push(m); };
   await p.goto(B + 'app.html#/product/' + pr.id); await p.waitForTimeout(300);
   await p.click('[data-a=pmore]'); await p.waitForTimeout(250); await p.click('#sheet [data-a=parch]'); await p.waitForTimeout(250);
   ok((await S()).products.find(x => x.id === pr.id).status === 'archived', 'archived');
-  await p.goto(B + 'app.html#/discounts'); await p.waitForTimeout(300); await p.click('#scr [data-a=disc]'); await p.waitForTimeout(250); await p.click('#sheet .tog'); await p.waitForTimeout(150);
+  await p.goto(B + 'app.html#/discount/WELCOME10'); await p.waitForTimeout(300); await p.click('#scr .tog'); await p.waitForTimeout(150);
   ok(!(await p.$('#mtoast .undo')), 'undo gone after another change');
   // website: edit contact + note
   const w = await ctx.newPage(); w.on('pageerror', e => errs.push('web: ' + e.message)); await w.setViewportSize({ width: 1280, height: 900 });

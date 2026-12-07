@@ -29,8 +29,8 @@ const fails = [], ok = (c, m) => { if (!c) fails.push(m); };
   await p.click('.rchips [data-a=srecent]'); await p.waitForTimeout(100); ok(await p.inputValue('[data-in=sq]') === prod.sku, 'recent chip fills search');
   await p.fill('[data-in=sq]', ''); await p.waitForTimeout(80); await p.click('.sgr .clr'); await p.waitForTimeout(80); ok(!(await p.$('.rchips')), 'clear recent searches');
   // discount result opens the discount sheet
-  await q('welcome10'); await p.click('#sres [data-a=sdisc]'); await p.waitForTimeout(400);
-  ok(p.url().endsWith('#/discounts') && (await p.textContent('#sheet')).includes('Copy code'), 'discount result opens its sheet');
+  await q('welcome10'); await p.click('#sres a[href="#/discount/WELCOME10"]'); await p.waitForTimeout(400);
+  ok(p.url().endsWith('#/discount/WELCOME10') && (await p.textContent('#scr')).includes('Copy code'), 'discount result opens its page');
   await p.keyboard.press('Escape');
   // WhatsApp on order + customer
   await p.goto(B + 'app.html#/order/' + ord.no); await p.waitForTimeout(400);

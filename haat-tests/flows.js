@@ -23,7 +23,7 @@ await p.click('[data-a=pmore]');await W();await p.click('#sheet [data-a=pdel]');
 // products filter
 await p.click('[data-a=prodfilt]');await W();await p.click('#sheet [data-id="stock|low"]');await W();out.lowStock=await p.locator('#sheet .pf span').innerText();await p.keyboard.press('Escape');
 // alerts
-await go('home');out.dot1=await p.locator('.hic .dot').count();await p.click('[data-a=alerts]');await W();await p.click('[data-a=readall]');await W();out.dot2=await p.locator('.hd .hic .dot').count();out.allread=await p.locator('#sheet .empty b').innerText();await p.keyboard.press('Escape');
+await go('home');out.dot1=await p.locator('.hic .dot').count();await p.click('[data-a=alerts]');await W();await p.click('[data-a=readall]');await W();out.dot2=await p.locator('.hd .hic .dot').count();out.allread=await p.locator('#sheet .caught').innerText();await p.keyboard.press('Escape');
 // draft -> order
 await go('draft/D1');out.draft=await p.locator('.dh h1').innerText();await p.click('[data-a=dcollect]');await W();out.draftOrder=[await p.evaluate(()=>location.hash),await p.locator('.dh p').innerText()];
 await go('drafts');out.draftList=await p.locator('.li').first().getAttribute('href');

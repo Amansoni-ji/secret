@@ -446,8 +446,8 @@ button.li{width:100%;text-align:left;border-left:0;border-right:0;border-top:0;f
 .lnk2{background:none;border:0;color:var(--link);font-weight:550;cursor:pointer;padding:6px 0;font-size:15px;white-space:nowrap}
 .acts button.sel{font-weight:650}
 .acts .sdir{font-size:13px;color:var(--mute);font-weight:500}
-button.alrt{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);cursor:pointer;position:relative;padding-left:14px}
-button.alrt small,button.alrt b{grid-column:1}button.alrt .ic{grid-column:2;grid-row:1/3;color:#b5b5b5}
+button.alrt{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:12px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);cursor:pointer;position:relative;padding-left:14px}
+button.alrt .x{min-width:0;overflow-wrap:anywhere}button.alrt>.ic{color:#b5b5b5}
 button.alrt.un::before{content:'';position:absolute;left:0;top:19px;width:8px;height:8px;border-radius:50%;background:#005bd3}
 button.alrt:not(.un) b{font-weight:500;color:#4a4a4a}
 .fldrow{border:1px solid #8a8a8a;border-radius:12px;padding:7px 12px;margin:0 0 10px}
@@ -548,7 +548,7 @@ html[data-theme=dark] .tl div::before{background:#8c8c8c}
 html[data-theme=dark] .th{box-shadow:inset 0 0 0 1px #ffffff14}
 html[data-theme=dark] :is(.media .addm){border-color:#555}
 html[data-theme=dark] .step button[disabled]{color:#555}
-html[data-theme=dark] :is(.row>.ic:last-child,button.alrt .ic){color:#777}
+html[data-theme=dark] :is(.row>.ic:last-child,button.alrt>.ic){color:#777}
 html[data-theme=dark] .rchips button{background:var(--soft);color:var(--ink)}
 html[data-theme=dark] #sres mark{background:#6b5500;color:#fff}
 html[data-theme=dark] .up{color:#5fd38d}
@@ -762,3 +762,36 @@ html[data-theme=dark] :is(.atile,.lcard){box-shadow:0 0 0 1px #2a2a2a}
 html[data-theme=dark] .atile.on{box-shadow:0 0 0 2px #2c9cf0}
 html[data-theme=dark] .atile:active{background:#262626}
 html[data-theme=dark] .scrub .cht{box-shadow:0 0 0 1px #3a3a3a,0 4px 14px #00000080}
+
+/* round 20: discounts, search and alerts, after the reference app */
+.li.dc{border-bottom:0;padding:10px 12px 12px;gap:4px}
+.li.dc .t b{font-weight:600;min-width:0;overflow-wrap:anywhere}
+.li.dc .t>.bd{flex:none}
+.dsl{margin:2px 0 12px;padding:0 0 0 18px;display:grid;gap:4px}
+.dsl li::marker{color:var(--mute)}
+.dsm .ob{width:100%}
+.fx{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;column-gap:12px;margin:-4px 2px 8px;color:var(--mute);font-size:13px}
+.dseg{margin:2px 0 12px}
+.dseg button{padding:6px 4px;line-height:1.2;text-align:center}
+.dlive{margin:2px 2px 0;color:var(--mute);font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+#dcode{text-transform:uppercase}
+.caught{display:flex;align-items:center;gap:8px;margin:10px 0 4px;color:var(--mute);font-size:14px}
+.caught .ic{color:#29845a}
+html[data-theme=dark] .caught .ic{color:#4fc98a}
+.pan .ssc{flex:none;padding:0 12px 8px}
+.sgr .lnkb{padding:4px 0;margin-bottom:-2px}
+/* a code is one long word: at very large text it may break rather than push the page sideways; a long card heading wraps */
+.dh h1{overflow-wrap:anywhere}.dh h1{min-width:0}
+.cdh>h2{flex-wrap:wrap;row-gap:0}
+.cdh>h2>span{min-width:0;overflow-wrap:anywhere}
+/* large text: the three types stack rather than spill; a code's row puts its tag under the code before the code breaks */
+.seg.dseg{grid-template-columns:repeat(auto-fit,minmax(min(100%,6.2em),1fr))}
+.dseg button{overflow-wrap:anywhere;min-width:0}
+.li.dc .t{flex-wrap:wrap;row-gap:2px}
+.li.dc .m.ln>span:first-child{flex-shrink:1}
+@container (max-width:18em){.li.dc .m.ln>span:last-child:not(:first-child){display:none}}
+.seg.dseg{font-size:14px}
+.seg.dseg button{font-size:inherit}
+/* large text: a field's label grows with the text, so the space above the typing grows with it; a long label ends in … rather than running into what is typed */
+.fld{font-size:12px;padding-top:calc(6px + 1.2em)}
+.fld>span:first-child{right:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

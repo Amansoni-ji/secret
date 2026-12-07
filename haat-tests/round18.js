@@ -59,6 +59,15 @@ const BULK = "for (let i = 0; i < 120; i++) { const b = S.customers[i % 12]; S.c
   ok(F.every(x => !x.cut.length && !x.over && x.city !== 'hidden') && F.some(x => x.city === 'short'), '320 px with large text: only the city shortens: ' + J(F.slice(0, 3)));
   F = await fit(21);
   ok(F.every(x => !x.cut.length && !x.over && x.city === 'hidden' && x.sep === 'none'), '320 px with very large text: the city steps aside and no stray line is left: ' + J(F.slice(0, 2)));
+  // list titles: a long one wraps on the left with its chevron beside it; with very large text it grows a little less, so it fits beside its buttons
+  const TT = (h, px) => n.evaluate(px => { document.body.style.fontSize = px + 'px'; const t = document.querySelector('.hd .ttl'), hd = document.querySelector('.hd'), ic = t.querySelector('.ic'), r = hd.getBoundingClientRect();
+    return { fs: getComputedStyle(t).fontSize, ta: getComputedStyle(t).textAlign, ic: ic ? getComputedStyle(ic).flexShrink : '', fit: [...hd.children].every(x => x.getBoundingClientRect().right <= r.right + 1) }; }, px);
+  await go('checkouts', n); let T = await TT('checkouts', 15);
+  ok(J(T) === J({ fs: '26px', ta: 'left', ic: '0', fit: true }), 'a list title at normal size: ' + J(T));
+  T = await TT('checkouts', 30);
+  ok(T.fs === '20px' && T.fit, 'with very large text a list title grows less and still fits: ' + J(T));
+  await go('customers', n); T = await TT('customers', 30);
+  ok(T.fs === '20px' && T.fit, 'the Customers title fits beside Back and Add with very large text: ' + J(T));
   await n.context().close();
 
   // 3. search changes the list in place; an empty list explains itself and offers one way on

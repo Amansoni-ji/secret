@@ -719,3 +719,8 @@ textarea.ttin{resize:none;overflow:hidden;field-sizing:content;min-height:0}
 .cbox .kv>span:last-child{flex-shrink:0}
 .cbox .kv>span:first-child{overflow-wrap:break-word}
 .row .x small{overflow-wrap:break-word}
+/* a long list title wraps on the left with its chevron beside it; with very large text the title grows a little less (as Android does for big text), so a word never breaks or runs under the buttons */
+.hd{container-type:inline-size}
+.hd .ttl{text-align:left}
+.hd .ttl>.ic{flex:none}
+@container (max-width:13.5em){.hd .ttl{font-size:20px}}

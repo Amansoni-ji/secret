@@ -5,8 +5,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 JAR=/usr/lib/android-sdk/platforms/android-23/android.jar
-VERSION_CODE=22   # bump on every release, or Android refuses to update over the old install
-VERSION_NAME=3.1
+VERSION_CODE=23   # bump on every release, or Android refuses to update over the old install
+VERSION_NAME=3.2
 
 rm -rf build app/assets && mkdir -p build/res build/classes build/gen out app/assets/fonts
 

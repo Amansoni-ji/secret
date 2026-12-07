@@ -797,3 +797,21 @@ html[data-theme=dark] .caught .ic{color:#4fc98a}
 .fld>span:first-child{right:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* typing in search redraws only the results: their layout stays inside them */
 #sres{contain:content}
+
+/* the outline shown while a screen or a list's tab opens (shimmer()): grey shapes, one soft shine passing left to right */
+.skw{position:absolute;left:0;right:0;bottom:0;z-index:19;pointer-events:none;overflow:hidden;padding:16px 16px 0}
+.skw::after{content:'';position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.65) 50%,transparent 70%);transform:translateX(-100%);animation:skshine .8s linear forwards}
+@keyframes skshine{to{transform:translateX(100%)}}
+.sk{display:block;height:12px;border-radius:6px;background:#e8e8e8}
+.skr{display:flex;align-items:center;gap:12px;height:64px;border-bottom:1px solid var(--line)}
+.skr span{flex:1;display:grid;gap:8px}
+.sk.sq{width:40px;height:40px;border-radius:10px;flex:none}
+.w3{width:34%}.w4{width:42%}.w5{width:52%}.w6{width:64%}.w7{width:74%}.w9{width:90%}
+.sk.hh{height:20px;margin:4px 0 16px}
+.skc{background:var(--surf);border-radius:16px;padding:18px 16px;display:grid;gap:12px;margin-bottom:14px}
+.skw.cards .skc{box-shadow:0 0 0 1px var(--line)}
+.skt{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}.skt .sk{height:64px;border-radius:14px}
+.sk.ch{height:150px;border-radius:14px;margin-bottom:8px}
+html[data-theme=dark] .sk{background:#2e2e2e}
+html[data-theme=dark] .skw::after{background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.07) 50%,transparent 70%)}
+@media (prefers-reduced-motion:reduce){.skw{display:none}}

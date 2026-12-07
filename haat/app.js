@@ -895,6 +895,25 @@ const WTHEME = 'haat-web-theme', WTHEMES = [['system', 'Same as device'], ['ligh
 function wthemePref() { try { const v = localStorage.getItem(WTHEME); return WTHEMES.some(t => t[0] === v) ? v : 'system'; } catch (e) { return 'system'; } }
 const wsysDark = () => !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
 function applyWTheme() { const p = wthemePref(), h = decodeURIComponent(location.hash.slice(1)), dark = ADMIN_RE.test(h) && h !== 'pos' && (p === 'dark' || (p === 'system' && wsysDark())); document.documentElement.dataset.theme = dark ? 'dark' : 'light'; }
+/* Opening a page or switching a table's tabs: for about a third of a second the coming content shows as soft grey outlines
+   with a shine passing from left to right, then the real content (already there underneath, so clicks and keys reach it) shows through.
+   Not with reduced motion. */
+const wcalm = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || document.visibilityState === 'hidden';
+function wshim(el, kind) { try {
+  if (!el || wcalm() || !el.animate) return;
+  document.querySelectorAll('.wskw').forEach(x => x.remove());
+  const r = el.getBoundingClientRect(), top = Math.max(r.top, 0), h = Math.min(r.bottom, innerHeight) - top; if (h < 80 || r.width < 120) return;
+  let bg = 'transparent'; for (let e = el; e && e !== document.documentElement; e = e.parentElement) { const b = getComputedStyle(e).backgroundColor; if (!/^(transparent|rgba\(0, 0, 0, 0\))$/.test(b)) { bg = b; break; } }
+  if (bg === 'transparent') bg = getComputedStyle(document.body).backgroundColor;
+  const c = document.createElement('div'); c.className = 'wskw ' + kind; c.setAttribute('aria-hidden', 'true'); c.inert = true;
+  Object.assign(c.style, { left: r.left + 'px', top: top + 'px', width: r.width + 'px', height: h + 'px', background: bg });
+  const row = '<div class="wskr"><i class="wsk sq"></i><i class="wsk a"></i><i class="wsk b"></i><i class="wsk c"></i></div>', card = '<div class="wskc"><i class="wsk w5"></i><i class="wsk w9"></i><i class="wsk w7"></i></div>';
+  c.innerHTML = kind === 'rows' ? row.repeat(Math.ceil(h / 52)) : kind === 'store' ? '<div class="wsks"><i class="wsk im"></i><div><i class="wsk w7 hh"></i><i class="wsk w4"></i><i class="wsk w9"></i><i class="wsk w9"></i><i class="wsk w5"></i></div></div>'
+    : '<i class="wsk w3 hh"></i>' + '<div class="wskg"><i class="wsk"></i><i class="wsk"></i><i class="wsk"></i><i class="wsk"></i></div>' + card + '<div class="wskc">' + row.repeat(Math.max(1, Math.ceil((h - 280) / 52))) + '</div>';
+  document.body.appendChild(c);
+  const a = c.animate([{ opacity: 1 }, { opacity: 1, offset: .62 }, { opacity: 0 }], { duration: 440, easing: 'ease-out', fill: 'forwards' });
+  const done = () => c.remove(); a.onfinish = done; setTimeout(done, 700);
+} catch (e) { document.querySelectorAll('.wskw').forEach(x => x.remove()); } }
 function render() {
   freshen();
   obs.forEach(o => o.disconnect()); obs = [];
@@ -908,11 +927,11 @@ function render() {
     ui.staffForm = false; ui.locForm = false;
     ui.sel.clear(); ui.form = null;
   }
-  const nav = h !== curHash; curHash = h;
+  const nav = h !== curHash, was = curHash; curHash = h;
   const [html, after] = view(h);
   app.innerHTML = html; applyWTheme(); if (after) after();
   const sn = $('.setx-nav'), son = sn && $('.setx-nav a.on'); if (son && sn.scrollWidth > sn.clientWidth) sn.scrollLeft = son.offsetLeft - 12;
-  if (nav) { window.scrollTo(0, 0); document.title = ADMIN_RE.test(h) ? S.store.name + ' · Haat admin' : STORE_RE.test(h) ? S.store.name : 'Haat — commerce platform'; }
+  if (nav) { window.scrollTo(0, 0); if (was) wshim(ADMIN_RE.test(h) ? $('main.pg') : STORE_RE.test(h) ? $('.sf main') || $('.sf > :nth-child(3)') : null, ADMIN_RE.test(h) ? 'page' : 'store'); document.title = ADMIN_RE.test(h) ? S.store.name + ' · Haat admin' : STORE_RE.test(h) ? S.store.name : 'Haat — commerce platform'; }
 }
 const go = h => { if (location.hash.slice(1) === h) render(); else location.hash = h; };
 
@@ -944,8 +963,8 @@ const ACT = {
   metric: k => { ui.metric = k; render(); },
   step: k => { ui.step = ui.step === k ? '' : k; render(); },
   hideguide: () => { S.flags.guideHidden = true; save(); render(); },
-  otab: k => { ui.ordTab = k; IX.ord.page = 0; ui.sel.clear(); if (location.hash.slice(1) !== 'admin-orders') location.hash = 'admin-orders'; else render(); },
-  ptab: k => { ui.prodTab = k; IX.prod.page = 0; ui.sel.clear(); render(); },
+  otab: k => { ui.ordTab = k; IX.ord.page = 0; ui.sel.clear(); if (location.hash.slice(1) !== 'admin-orders') location.hash = 'admin-orders'; else { render(); wshim($('main.pg .card .scroll'), 'rows'); } },
+  ptab: k => { ui.prodTab = k; IX.prod.page = 0; ui.sel.clear(); render(); wshim($('main.pg .card .scroll'), 'rows'); },
   'bulk-clear': () => { ui.sel.clear(); render(); },
   'bulk-ful': () => { let n = 0; S.orders.forEach(o => { if (ui.sel.has(o.no) && o.fulfill === 'unfulfilled' && o.payment !== 'refunded') { o.fulfill = 'fulfilled'; o.events.push({ t: Date.now(), m: 'Marked as fulfilled' }); n++; } }); ui.sel.clear(); save(); render(); toast(n ? `${n} order${n > 1 ? 's' : ''} marked as fulfilled` : 'Nothing to fulfil in the selection'); },
   'bulk-paid': () => undoable(() => { let n = 0; S.orders.forEach(o => { if (ui.sel.has(o.no) && o.payment === 'pending') { o.payment = 'paid'; o.events.push({ t: Date.now(), m: 'Payment of ' + money(o.total) + ' marked as received' }); n++; } }); ui.sel.clear(); save(); render(); toast(n ? `${n} payment${n > 1 ? 's' : ''} captured` : 'No pending payments in the selection'); }),

@@ -863,10 +863,10 @@ const A = {
   range: () => openSheet(sheetHead('Date range') + `<div class="pb2"><div class="acts">${[[1, 'Today'], [7, 'Last 7 days'], [30, 'Last 30 days'], [90, 'Last 90 days']].map(([v, l]) => `<button data-a="setrange" data-id="${v}">${l}<span style="flex:1"></span>${v === u.range ? ic('check', 18) : ''}</button>`).join('')}</div></div>`),
   setrange: v => { u.range = +v; closeSheet(); draw(); },
   ordsort: () => sortSheet(OSORT, u.ordSort, u.ordDesc, 'setsort'),
-  setsort: k => { if (u.ordSort === k) u.ordDesc = !u.ordDesc; else { u.ordSort = k; u.ordDesc = k !== 'cust'; } draw(); fadeIn($('#olist', scr)); A.ordsort(); },
+  setsort: k => { if (u.ordSort === k) u.ordDesc = !u.ordDesc; else { u.ordSort = k; u.ordDesc = k !== 'cust'; } draw(); { const l = $('#olist', scr); if (l) shimmerList(l); } A.ordsort(); },
   ordfilt: () => filterSheet(OFILT, u.ordF, 'setof', () => plural(ordRows().length, 'order')),
-  setof: id => { setF(u.ordF, id); u.ordLim = 50; draw(); fadeIn($('#olist', scr)); A.ordfilt(); },
-  unof: k => { u.ordF[k] = ''; draw(); fadeIn($('#olist', scr)); },
+  setof: id => { setF(u.ordF, id); u.ordLim = 50; draw(); { const l = $('#olist', scr); if (l) shimmerList(l); } A.ordfilt(); },
+  unof: k => { u.ordF[k] = ''; draw(); { const l = $('#olist', scr); if (l) shimmerList(l); } },
   prodsort: () => sortSheet(PSORT, u.prodSort, u.prodDesc, 'setpsort'),
   setpsort: k => { if (u.prodSort === k) u.prodDesc = !u.prodDesc; else { u.prodSort = k; u.prodDesc = k === 'created' || k === 'stock'; } draw(); A.prodsort(); },
   prodfilt: () => filterSheet(PFILT, u.prodF, 'setpf', () => plural(prodRows().length, 'product')),
@@ -1171,6 +1171,32 @@ function closeDrop() { if (closeDrop.t) return; const d = scr.querySelector('.dr
   d.classList.add('out'); if (sc) sc.classList.add('out'); closeDrop.t = setTimeout(fin, 100); }
 let lastR = '';
 const marks = {}, trail = []; // where each screen was scrolled to, and the screens passed through (to tell going back from going on)
+/* Opening a screen or switching a list's tabs: for about a third of a second the coming content shows as soft grey outlines
+   with a shine passing from left to right, then the real content shows through. The real content is already there underneath
+   (taps, screen readers and keys reach it at once); the outline only covers it while it fades. Reduced motion: none. */
+const SKROW = '<div class="skr"><i class="sk sq"></i><span><i class="sk w6"></i><i class="sk w3"></i></span></div>';
+const SKCARD = '<div class="skc"><i class="sk w5"></i><i class="sk w9"></i><i class="sk w7"></i></div>';
+function skelBg(el) { for (let e = el; e && e !== document.documentElement; e = e.parentElement) { const b = getComputedStyle(e).backgroundColor; if (!/^(transparent|rgba\(0, 0, 0, 0\))$/.test(b)) return b; } return getComputedStyle(phone).backgroundColor; }
+function shimmer(top, kind, bg, round) { try {
+  if (calm() || !phone.animate) return;
+  const h = phone.clientHeight - top; if (h < 90) return;
+  phone.querySelectorAll('.skw').forEach(x => x.remove());
+  const c = document.createElement('div'); c.className = 'skw ' + kind; c.setAttribute('aria-hidden', 'true'); c.inert = true;
+  c.style.top = Math.round(top) + 'px'; c.style.background = bg; if (round) c.style.borderRadius = '26px 26px 0 0';
+  c.innerHTML = kind === 'cards' ? '<i class="sk w4 hh"></i>' + SKCARD.repeat(Math.ceil(h / 140)) : kind === 'home' ? '<div class="skt"><i class="sk"></i><i class="sk"></i><i class="sk"></i></div><i class="sk ch"></i>' + SKROW.repeat(Math.ceil(h / 140)) : SKROW.repeat(Math.ceil(h / 64));
+  phone.insertBefore(c, nav);
+  const a = c.animate([{ opacity: 1 }, { opacity: 1, offset: .62 }, { opacity: 0 }], { duration: 440, easing: 'ease-out', fill: 'forwards' });
+  const done = () => c.remove(); a.onfinish = done; setTimeout(done, 700);
+} catch (e) { phone.querySelectorAll('.skw').forEach(x => x.remove()); } }
+/* a new screen: its header shows at once; below it, the outline of what the screen holds */
+function shimmerScreen(r) { const pr = phone.getBoundingClientRect(), sh = scr.querySelector(':scope > .sh'), tb = scr.querySelector(':scope > .tb, :scope > .mtop');
+  const ch = sh && sh.querySelector('.chips');
+  if (ch) shimmer(ch.getBoundingClientRect().bottom - pr.top + 6, 'rows', skelBg(sh)); // a list: its search and tabs show at once, the rows below come in
+  else if (sh) shimmer(sh.getBoundingClientRect().top - pr.top, r === 'home' ? 'home' : sh.classList.contains('gray') ? 'cards' : 'rows', skelBg(sh), true);
+  else if (tb) shimmer(tb.getBoundingClientRect().bottom - pr.top, scr.classList.contains('cards') ? 'cards' : 'rows', skelBg(scr)); }
+/* a list's tab changed: the outline covers the list, from its top (or the bottom of the tabs, once scrolled) down */
+function shimmerList(l) { const pr = phone.getBoundingClientRect(), ch = scr.querySelector('.chips'), t = Math.max(l.getBoundingClientRect().top, ch ? ch.getBoundingClientRect().bottom : 0, pr.top) - pr.top;
+  if (calm() || !phone.animate) return fadeIn(l); shimmer(t, 'rows', skelBg(l)); }
 function draw() {
   H.freshen();
   if (closeDrop.t) { clearTimeout(closeDrop.t); closeDrop.t = 0; u.drop = false; }
@@ -1182,9 +1208,11 @@ function draw() {
   const moved = key !== lastR, back = moved && trail[trail.length - 2] === key, rep = go.rep; go.rep = false;
   if (!lastR) trail.push(key); else if (moved) { marks[lastR] = scr.scrollTop; if (back) trail.pop(); else if (rep) trail[trail.length - 1] = key; else { trail.push(key); if (trail.length > 40) trail.shift(); } }
   const keep = !moved ? scr.scrollTop : back ? marks[key] || 0 : 0; if (moved) u.drop = false; // going back returns to the same place in the list
-  if (moved && lastR) { if (r === 'menu' || scr.classList.contains('mn')) fadeCopy(r !== 'menu'); else coverOld(pushed || scr.classList.contains('wh')); }
+  const sk = moved && lastR && !back && r !== 'menu' && r !== 'sale' && !scr.classList.contains('mn');
+  if (moved && lastR) { if (r === 'menu' || scr.classList.contains('mn')) fadeCopy(r !== 'menu'); else if (!sk) coverOld(pushed || scr.classList.contains('wh')); }
   CH.length = 0; scr.innerHTML = v(id); scr.className = pushed ? (['order', 'draft', 'product', 'customer', 'discount'].includes(r) ? 'wh cards' : 'wh') : r === 'menu' ? 'mn' : ''; $('.sbar').classList.toggle('dk', pushed);
   fitTa($('textarea.ttin', scr)); scr.scrollTop = keep; lastR = key; miniTitle();
+  if (sk) shimmerScreen(r);
   if (r === 'home') metInView(false); // the chosen number stays in view
   chipInView(false);
   const t = TABOF[r] || 'home', hideNav = ['fulfil', 'neworder', 'product', 'refund', 'menu', 'sale'].includes(r), unf = S().orders.some(o => o.fulfill === 'unfulfilled' && o.payment !== 'refunded' && !o.cancelled);
@@ -1197,7 +1225,7 @@ function draw() {
 /* a list's tabs switch in place: the header, search and scroll stay, only the rows change, with the same short fade */
 function tabIn(act, id, sel, html) { const l = $(sel, scr); if (!l) return draw();
   scr.querySelectorAll(`.chips [data-a=${act}]`).forEach(b => { const on = b.dataset.id === id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
-  l.innerHTML = html(); fadeIn(l); chipInView(true); }
+  l.innerHTML = html(); shimmerList(l); chipInView(true); }
 /* Show more: the rows already there stay as they are (same elements, same place); only the new rows are added, and they ease in.
    When the pressed button goes away, the first new row takes the focus, so a screen reader carries on from there */
 function moreIn(sel, row, html) { const l = $(sel, scr); if (!l) return; const n = l.querySelectorAll(row).length, t = document.createElement('div'); t.innerHTML = html();

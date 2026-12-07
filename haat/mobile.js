@@ -8,11 +8,13 @@ const phone = $('#phone'), scr = $('#scr'), nav = $('#nav'), sheet = $('#sheet')
 /* no movement when the phone asks for less motion, or while the app is in the background */
 const calm = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || document.visibilityState === 'hidden';
 /* a short vibration at key moments. The Android app uses the phone's own touch feedback (so it follows the phone's setting);
-   a phone browser gets a tiny buzz, and only right after a tap. Kinds: confirm, reject, on, off, tick, heavy. */
+   a phone browser gets a tiny buzz, and only right after a tap. Kinds: confirm, reject, on, off, tick, heavy, plus the light ones
+   felt while using the app: select (a tab, filter or option chosen), tap (the Create button, a quantity step) and scrub (each
+   point passed while dragging along a chart; these may come close together, so only the Android app plays them). */
 const COARSE = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
-function buzz(kind) { const now = Date.now(); if (now - (buzz.t || 0) < 90) return; buzz.t = now; buzz.last = kind;
+function buzz(kind) { const now = Date.now(); if (now - (buzz.t || 0) < (kind === 'scrub' ? 28 : 90)) return; buzz.t = now; buzz.last = kind;
   try { const A = window.Android; if (A && A.haptic) { A.haptic(kind); return; }
-    const ua = navigator.userActivation; if (COARSE && navigator.vibrate && (!ua || ua.isActive)) navigator.vibrate({ confirm: 12, reject: [16, 60, 16], on: 10, off: 6, tick: 5, heavy: 22 }[kind] || 8); } catch (e) { /* this device cannot vibrate */ } }
+    const ua = navigator.userActivation; if (kind !== 'scrub' && COARSE && navigator.vibrate && (!ua || ua.isActive)) navigator.vibrate({ confirm: 12, reject: [16, 60, 16], on: 10, off: 6, tick: 5, heavy: 22, select: 6, tap: 7, scrub: 3 }[kind] || 8); } catch (e) { /* this device cannot vibrate */ } }
 const MI = { chev: 'M9 6l6 6-6 6', chevd: 'M6 9l6 6 6-6', chevu: 'M6 15l6-6 6 6', dots: 'M5 12h.01M12 12h.01M19 12h.01', print: 'M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z',
   mail: 'M3 5h18v14H3zM3 6l9 7 9-7', moon: 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z', sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4', share: 'M4 13v7h16v-7M12 3v12M7 8l5-5 5 5', dl: 'M12 4v11M7 10l5 5 5-5M5 20h14', ul: 'M12 16V5M7 10l5-5 5 5M5 20h14', wa: 'M4.5 20l1.3-3.9A8.5 8.5 0 1 1 8.6 19z', call: 'M5 3h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2z', clip: 'M9 4h6v3H9zM7 5H5v16h14V5h-2', plusc: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 8v8M8 12h8',
   hash: 'M5 9h14M5 15h14M10 4L8 20M16 4l-2 16', live: 'M12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM8.5 15.5a5 5 0 0 1 0-7M15.5 8.5a5 5 0 0 1 0 7M5.6 18.4a9 9 0 0 1 0-12.8M18.4 5.6a9 9 0 0 1 0 12.8',
@@ -115,7 +117,7 @@ function chartBlock(cur, prev, key, fmt, type = 'line', o = {}) {
 }
 /* show day i of a chart: a line down through the day, a dot on each line, and the two days' values beside the line (on the side with room).
    Everything moves with transforms, so following a finger costs no layout of the page */
-function chAt(pl, i) { const c = CH[+pl.dataset.ch], s = $('.scrub', pl); if (!c || !s) return; const n = c.vals.length; i = Math.max(0, Math.min(n - 1, i)); if (i === c.i && s.classList.contains('on')) return; c.i = i;
+function chAt(pl, i) { const c = CH[+pl.dataset.ch], s = $('.scrub', pl); if (!c || !s) return; const n = c.vals.length; i = Math.max(0, Math.min(n - 1, i)); if (i === c.i && s.classList.contains('on')) return; if (s.classList.contains('on')) buzz('scrub'); c.i = i;
   const W = pl.clientWidth, Hh = pl.clientHeight, x = c.bar ? (i + .5) * W / n : n > 1 ? i / (n - 1) * W : W / 2, y = v => (150 - v / c.mx * 144) * Hh / 150;
   const pts = s.querySelectorAll('.pt'), rows = s.querySelectorAll('.chr'), t = $('.cht', s);
   $('.gl', s).style.transform = `translateX(${x.toFixed(1)}px)`;
@@ -861,16 +863,16 @@ const A = {
   tipsnooze: id => tipAway(id, 'snooze', `You’ll see this tip again in ${SNOOZE} days`),
   tipvote: k => { const [id, v] = k.split('|'); tipAway(id, v === 'y' ? 'helpful' : 'unhelpful', v === 'y' ? 'Glad it helped' : 'Thanks. You won’t see this tip again.'); },
   range: () => openSheet(sheetHead('Date range') + `<div class="pb2"><div class="acts">${[[1, 'Today'], [7, 'Last 7 days'], [30, 'Last 30 days'], [90, 'Last 90 days']].map(([v, l]) => `<button data-a="setrange" data-id="${v}">${l}<span style="flex:1"></span>${v === u.range ? ic('check', 18) : ''}</button>`).join('')}</div></div>`),
-  setrange: v => { u.range = +v; closeSheet(); draw(); },
+  setrange: v => { buzz('select'); u.range = +v; closeSheet(); draw(); },
   ordsort: () => sortSheet(OSORT, u.ordSort, u.ordDesc, 'setsort'),
-  setsort: k => { if (u.ordSort === k) u.ordDesc = !u.ordDesc; else { u.ordSort = k; u.ordDesc = k !== 'cust'; } draw(); { const l = $('#olist', scr); if (l) ghostList(l); } A.ordsort(); },
+  setsort: k => { buzz('select'); if (u.ordSort === k) u.ordDesc = !u.ordDesc; else { u.ordSort = k; u.ordDesc = k !== 'cust'; } draw(); { const l = $('#olist', scr); if (l) ghostList(l); } A.ordsort(); },
   ordfilt: () => filterSheet(OFILT, u.ordF, 'setof', () => plural(ordRows().length, 'order')),
-  setof: id => { setF(u.ordF, id); u.ordLim = 50; draw(); { const l = $('#olist', scr); if (l) ghostList(l); } A.ordfilt(); },
-  unof: k => { u.ordF[k] = ''; draw(); { const l = $('#olist', scr); if (l) ghostList(l); } },
+  setof: id => { buzz('select'); setF(u.ordF, id); u.ordLim = 50; draw(); { const l = $('#olist', scr); if (l) ghostList(l); } A.ordfilt(); },
+  unof: k => { buzz('select'); u.ordF[k] = ''; draw(); { const l = $('#olist', scr); if (l) ghostList(l); } },
   prodsort: () => sortSheet(PSORT, u.prodSort, u.prodDesc, 'setpsort'),
-  setpsort: k => { if (u.prodSort === k) u.prodDesc = !u.prodDesc; else { u.prodSort = k; u.prodDesc = k === 'created' || k === 'stock'; } draw(); A.prodsort(); },
+  setpsort: k => { buzz('select'); if (u.prodSort === k) u.prodDesc = !u.prodDesc; else { u.prodSort = k; u.prodDesc = k === 'created' || k === 'stock'; } draw(); A.prodsort(); },
   prodfilt: () => filterSheet(PFILT, u.prodF, 'setpf', () => plural(prodRows().length, 'product')),
-  setpf: id => { setF(u.prodF, id); u.prodLim = 50; draw(); A.prodfilt(); },
+  setpf: id => { buzz('select'); setF(u.prodF, id); u.prodLim = 50; draw(); A.prodfilt(); },
   unpf: k => { u.prodF[k] = ''; u.prodLim = 50; draw(); },
   custsort: () => sortSheet(CSORT, u.custSort, u.custDesc, 'setcsort'),
   setcsort: k => { if (u.custSort === k) u.custDesc = !u.custDesc; else { u.custSort = k; u.custDesc = k === 'spent' || k === 'n' || k === 'last'; } draw(); A.custsort(); },
@@ -894,7 +896,7 @@ const A = {
   sdisc: code => { remember(u.sq); closeSheet(); go('discount/' + encodeURIComponent(code)); },
   search: () => { u.sq = ''; const k = sScope(); openSheet(`<div class="ph" style="grid-template-columns:minmax(0,1fr) auto;gap:8px"><label class="srch">${ic('search', 18)}<input data-in="sq" type="search" enterkeyhint="search" placeholder="${sPh(k)}" aria-label="Search everything" autocomplete="off" autofocus></label><button class="pb" data-a="close">Cancel</button></div>
     <div class="chips ssc" role="group" aria-label="Search in">${SSCOPE.map(([x, l]) => `<button class="${x === k ? 'on' : ''}" data-a="sscope" data-id="${x}" aria-pressed="${x === k}">${l}</button>`).join('')}</div><p class="sro" id="scount" aria-live="polite"></p><div class="pb2" id="sres">${searchSheet()}</div>`, true); },
-  create: () => openSheet(`<div class="pb2"><div class="acts"><h3>Create</h3><button data-a="neworder">${ic('inbox', 20)}Order</button><button data-a="newprod">${ic('tag', 20)}Product</button><button data-a="newcust">${ic('user', 20)}Customer</button><button data-a="newdisc">${ic('disc', 20)}Discount code</button><button data-a="qsale">${ic('regi', 20)}Quick sale</button></div></div>`),
+  create: () => buzz('tap') || openSheet(`<div class="pb2"><div class="acts"><h3>Create</h3><button data-a="neworder">${ic('inbox', 20)}Order</button><button data-a="newprod">${ic('tag', 20)}Product</button><button data-a="newcust">${ic('user', 20)}Customer</button><button data-a="newdisc">${ic('disc', 20)}Discount code</button><button data-a="qsale">${ic('regi', 20)}Quick sale</button></div></div>`),
   qsale: () => { closeSheet(); go('sale'); },
   qsadd: id => { const p = H.prod(id); if (!p) return; if (!p.variants.length) { if (qsAdd(p)) draw(); return; }
     openSheet(sheetHead(esc(p.title)) + `<div class="pb2"><p class="hint" style="margin:0 0 4px">Choose ${esc((p.option || 'an option').toLowerCase())}</p>${p.variants.map((v, k) => { const st = qsLeft(p, v); return `<button class="row" data-a="qsvar" data-id="${esc(p.id)}|${k}" ${st ? '' : 'disabled'}><span class="x">${esc(v.name)}<small>${st ? st + ' in stock' : 'Sold out'}</small></span><b style="font-weight:600">${money(+v.price || p.price)}</b></button>`; }).join('')}</div>`); },
@@ -1083,7 +1085,7 @@ const A = {
     S().orders.push({ no, date: now, cid: D.cid, items: D.items.map(i => ({ ...i })), ...T, channel: 'Haat app', ship: D.ship, payment: D.later ? 'pending' : 'paid', fulfill: D.ship === 'pickup' && !D.later ? 'fulfilled' : 'unfulfilled', tracking: '', note: '', tags: [], events: ev });
     H.takeStock(D.items); u.no = null; save(D.later ? 'Order created' : 'Payment collected'); go('order/' + no, true); },
   /* product edit */
-  stp: id => { const [k, d] = id.split('|'); setStock(k, readStock(k) + +d); draw(); },
+  stp: id => { const [k, d] = id.split('|'); buzz('tap'); setStock(k, readStock(k) + +d); draw(); },
   pkind: k => { readForm(); u.pd.p.kind = k; draw(); },
   pstatus: () => openSheet(sheetHead('Product status') + `<div class="pb2"><div class="acts">${[['active', 'Active', 'Sell in your store'], ['draft', 'Draft', 'Hidden from your store'], ['archived', 'Archived', 'Hidden and taken out of lists']].map(([k, l, s]) => `<button data-a="setps" data-id="${k}"><span style="flex:1">${l}<small style="display:block;color:var(--mute);font-size:12px">${s}</small></span>${u.pd.p.status === k ? ic('check', 18) : ''}</button>`).join('')}</div></div>`),
   setps: k => { readForm(); u.pd.p.status = k; closeSheet(); draw(); },
@@ -1226,7 +1228,7 @@ function draw() {
 
 /* the chosen tab in a row of tabs stays in view; a tap slides the row along, a fresh screen just starts there */
 /* a list's tabs switch in place: the header, search and scroll stay, only the rows change, with the same short fade */
-function tabIn(act, id, sel, html) { const l = $(sel, scr); if (!l) return draw();
+function tabIn(act, id, sel, html) { const l = $(sel, scr); if (!l) return draw(); buzz('select');
   scr.querySelectorAll(`.chips [data-a=${act}]`).forEach(b => { const on = b.dataset.id === id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
   const at = listSpot(l); l.innerHTML = html(); ghostList(l, at); chipInView(true); }
 /* Show more: the rows already there stay as they are (same elements, same place); only the new rows are added, and they ease in.
@@ -1241,7 +1243,7 @@ function chipInView(slide) { const on = $('.chips .on', scr), row = on && on.par
   if (d) row.scrollTo({ left: row.scrollLeft + d, behavior: slide && !calm() ? 'smooth' : 'auto' }); }
 /* ---------- events ---------- */
 phone.addEventListener('click', e => {
-  const na = e.target.closest('#nav a'); if (na && na.getAttribute('href') === location.hash) { e.preventDefault(); scr.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+  const na = e.target.closest('#nav a'); if (na) buzz('select'); if (na && na.getAttribute('href') === location.hash) { e.preventDefault(); scr.scrollTo({ top: 0, behavior: 'smooth' }); return; }
   // a link to the screen just before this one goes back to it, so history matches what the person did and Back never bounces
   const ln = e.target.closest('a[href^="#/"]'), lt = ln && ln.dataset.a;
   if (ln && (!lt || lt === 'close' || lt === 'tab') && isPrev(ln.getAttribute('href')) && keyOf(ln.getAttribute('href')) !== lastR) { e.preventDefault();

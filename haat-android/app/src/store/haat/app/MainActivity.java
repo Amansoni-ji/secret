@@ -205,6 +205,10 @@ public class MainActivity extends Activity {
           case "off": c = sdk >= 34 ? 22 /* TOGGLE_OFF */ : HapticFeedbackConstants.CLOCK_TICK; break;
           case "tick": c = sdk >= 34 ? 23 /* GESTURE_THRESHOLD_ACTIVATE */ : HapticFeedbackConstants.CLOCK_TICK; break;
           case "heavy": c = HapticFeedbackConstants.LONG_PRESS; break;
+          // light ones while using the app: a tab or option chosen, a button like Create, each point passed along a chart
+          case "select": c = sdk >= 34 ? 26 /* SEGMENT_TICK */ : 3 /* KEYBOARD_TAP */; break;
+          case "tap": c = 3 /* KEYBOARD_TAP */; break;
+          case "scrub": c = sdk >= 34 ? 27 /* SEGMENT_FREQUENT_TICK */ : sdk >= 27 ? 9 /* TEXT_HANDLE_MOVE */ : HapticFeedbackConstants.CLOCK_TICK; break;
           default: return;
         }
         web.performHapticFeedback(c);

@@ -23,7 +23,7 @@ const fails = [], ok = (c, m) => { if (!c) fails.push(m); };
   // customers
   await p.goto(B + 'app.html#/customers'); await p.waitForTimeout(300);
   ok(await count('#clist a.li') === 50, 'customers: 50 shown first');
-  ok(((await p.textContent('#clist .grp')) || '').includes('800 customers'), 'customers: total count shown');
+  ok(((await p.textContent('#clist [data-a=cmoreload]')) || '').includes('750 more'), 'customers: Show more says how many are left');
   await p.fill('[data-in=custQ]', 'Bulk Buyer 799'); await p.waitForTimeout(150); ok(await count('#clist a.li') === 1, 'customers: search past the first 50');
   await p.fill('[data-in=custQ]', '10000799'); await p.waitForTimeout(150); ok((await p.textContent('#clist')).includes('Bulk Buyer 799'), 'customers: search by phone');
   // customer totals match a plain count

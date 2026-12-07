@@ -158,7 +158,7 @@ const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) +
   const D2 = await p.evaluate(() => { const r = document.querySelector('.li.o'); return { href: r.getAttribute('href'), tags: [...r.querySelectorAll('.bd')].map(x => x.textContent) }; });
   ok(/^#\/order\/\d+$/.test(made) && D2.href === made && D2.tags[0] === 'Completed' && D2.tags[1] === 'Order ' + made.replace('#/order/', '#'), 'a finished draft says so and opens its order: ' + JSON.stringify([made, D2]));
   ok(!(await p.evaluate(() => document.querySelector('#scr').classList.contains('cards'))), 'list pages are not card pages');
-  await go('customer/c1'); ok(!(await p.evaluate(() => document.querySelector('#scr').classList.contains('cards'))), 'the customer page keeps its own layout this round');
+  await go('customer/c1'); ok(await p.evaluate(() => document.querySelector('#scr').classList.contains('cards')), 'the customer page is a card page too (round 18)');
 
   // 6. the timeline: a heading for each day, newest first; a comment is added in place and the box keeps focus
   await fresh(); await go('order/1086');

@@ -31,6 +31,7 @@ run "menu, quick sale, back" node round14.js "$OUT"
 run "home: greeting, setup guide, numbers, tips" node round15.js "$OUT"
 run "orders: day groups, tabs in place, cards, timeline" node round16.js "$OUT"
 run "products: rows, tabs in place, inventory, product cards" node round17.js "$OUT"
+run "customers: rows, search in place, show more, customer cards" node round18.js "$OUT"
 echo "== large text (130%) at 360px"; node large-text.js "" 360 1.3
 [ -d ../haat-android/app/assets ] && run "apk csp" node csp.js
 echo "== button crawler (lists dead or erroring buttons; links that open the web admin are expected)"

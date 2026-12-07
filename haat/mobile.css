@@ -692,3 +692,30 @@ html[data-theme=dark] .pr.iv .step input:focus{box-shadow:inset 0 0 0 2px #e6e6e
 .cdx{padding:10px 12px 0}
 html[data-theme=dark] #phone .pst .row:active{background:none}
 textarea.ttin{resize:none;overflow:hidden;field-sizing:content;min-height:0}
+
+/* round 18, after the reference app. Customers: rows like the orders list (no lines, a facts line, a tag for marketing email);
+   the customer page is white cards on the grey page, with the five newest orders and Show all for the rest */
+.li.cu{border-bottom:0;padding:10px 12px 12px;gap:4px}
+.li.cu .t b{font-weight:600}
+.li .m.cn{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--mute);min-width:0}
+.li .m.cn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.li .m.cn svg{flex:none}
+#clist>.hint{margin:6px 0 14px}
+.dh>.bs{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.nt{white-space:pre-wrap;overflow-wrap:anywhere}
+.row .x .tags{margin-top:6px}
+.row.tg{cursor:default}
+.row.tg label.x{cursor:pointer}
+.co .cbox{padding-top:2px;padding-bottom:2px}
+.cbox .li.o{background:none;padding:10px 0;border-bottom:1px solid var(--line)}
+.cbox .li.o:last-child{border-bottom:0}
+#cords>.big{margin:10px 0}
+/* a customer's facts: the money and the order count stay whole; the city shortens first, then steps aside on very narrow screens or very large text */
+.li.cu .m.ln>span:not(:first-child){flex-shrink:0}
+@container (max-width:16em){.li.cu .m.ln>span:first-child{display:none}.li.cu .m.ln>span:nth-child(2)::before{display:none}.li.cu .m.ln>span:not(:first-child){flex-shrink:1}}
+.li.cu .t>.bd{flex:none}
+.li.cu .t b{min-width:0;overflow-wrap:break-word}
+.cbox .lbl{overflow-wrap:break-word}
+.cbox .kv>span:last-child{flex-shrink:0}
+.cbox .kv>span:first-child{overflow-wrap:break-word}
+.row .x small{overflow-wrap:break-word}

@@ -529,27 +529,39 @@ function custRows() {
   const q = u.custQ.trim().toLowerCase(), qd = q.replace(/\D/g, ''), dir = u.custDesc ? -1 : 1;
   return S().customers.filter(c => !q || (c.name + ' ' + c.email + ' ' + c.city).toLowerCase().includes(q) || (qd.length >= 3 && String(c.phone || '').replace(/\D/g, '').includes(qd))).map(c => ({ c, ...H.custStats(c) })).sort((a, b) => dir * CSORT[u.custSort][1](a, b));
 }
+/* a customer row, like an order row: the name, a line of facts (where they are, what they have spent, how many orders) and whether they get marketing email */
+const custRow = r => `<a class="li cu" href="#/customer/${r.c.id}"><div class="t"><b>${esc(r.c.name)}</b>${r.c.unsub ? '<span class="bd">No marketing</span>' : '<span class="bd ok">Subscribed</span>'}</div>${facts(esc(r.c.city), money(r.spent), plural(r.n, 'order'))}${r.c.note ? `<div class="m cn">${ic('doc', 14)}<span>${esc(r.c.note)}</span></div>` : ''}</a>`;
+function custEmpty() {
+  if (u.custQ.trim()) return `<div class="empty">${ic('search', 28)}<b>No customers match</b>Try another name, email, phone number or city.<button class="pb" data-a="custclear">Clear search</button></div>`;
+  return `<div class="empty">${ic('user', 28)}<b>Add your first customer</b>Customers show here with what they have bought, so you can follow up and sell to them again.<button class="pb dk" data-a="newcust">Add customer</button></div>`;
+}
 function custList() {
   const rows = custRows(), show = rows.slice(0, u.custLim || 50);
-  return `<div class="grp">${plural(rows.length, 'customer')}</div>` + (show.map(r => `<a class="li" href="#/customer/${r.c.id}"><div class="t"><b style="font-weight:600">${esc(r.c.name)}</b>${r.c.unsub ? '' : '<span class="bd ok">Subscribed</span>'}</div><div class="m">${esc(r.c.city)}</div><div class="m">${money(r.spent)} • ${plural(r.n, 'order')}</div>${r.c.note ? `<div class="m" style="color:var(--mute);display:flex;gap:6px;align-items:center">${ic('doc', 14)}${esc(r.c.note)}</div>` : ''}</a>`).join('') || `<div class="empty"><b>No customers found</b></div>`) + moreBtn2('cmoreload', rows.length - show.length, 'customers');
+  if (!show.length) return custEmpty();
+  return show.map(custRow).join('') + (rows.length > show.length ? moreBtn2('cmoreload', rows.length - show.length, 'customers') : `<p class="hint" style="text-align:center">${plural(rows.length, 'customer')}</p>`);
 }
 function vCustomers() {
   return tabPage('customers', 'Customers', plusBtn('newcust', 'Add customer'), `<div class="tools"><label class="srch">${ic('search', 18)}<input data-in="custQ" value="${esc(u.custQ)}" placeholder="Search" aria-label="Search customers"></label>${toolBtns('custsort', u.custSort !== 'spent' || !u.custDesc)}</div>
   <div id="clist">${custList()}</div>`);
 }
+/* a customer's orders, newest first; the page shows the five newest and Show all adds the rest in place */
+const custOrders = c => S().orders.filter(o => o.cid === c.id).sort((a, b) => b.date - a.date);
+const cOrdRow = o => `<a class="li o" href="#/order/${o.no}"><div class="t"><b>#${o.no}</b><span>${money(o.total)}</span></div>${facts(plural(H.itemsCount(o), 'item'), dayLabel(o.date), tm(o.date))}<div class="bs">${fulBd(o)}${payBd(o)}</div></a>`;
+const cOrds = (c, os) => { const show = u.cOrdAll === c.id ? os : os.slice(0, 5); return show.map(cOrdRow).join('') + (show.length < os.length ? `<button class="big wh" data-a="cordsall" data-id="${c.id}">Show all ${plural(os.length, 'order')}</button>` : ''); };
 function vCustomer(id) {
   const c = H.cust(id); if (!c) return push('Customer', backBtn('customers'), '', '<div class="empty"><b>Customer not found</b></div>');
-  const st = H.custStats(c), os = S().orders.filter(o => o.cid === c.id).sort((a, b) => b.date - a.date);
-  return push('', backBtn('customers'), `<button class="cb" data-a="cmore" data-id="${c.id}" aria-label="More">${ic('dots', 20)}</button>`, `<div class="dh"><h1>${esc(c.name)}</h1><p>Since ${new Date(c.created || os[os.length - 1]?.date || Date.now()).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })} • ${esc(c.city)}, India</p>
-    <div class="bs" style="display:flex;gap:6px;margin-top:8px">${c.unsub ? '<span class="bd y">No marketing</span>' : '<span class="bd ok">Subscribed</span>'}${st.n >= 8 ? '<span class="bd in">Loyal customer</span>' : ''}</div></div>
-  <div class="sec"><h2>Insights</h2><div class="kv"><span>Total spend</span><span>${money(st.spent)}</span></div><div class="kv"><span>Last order</span><span>${st.last ? dayLabel(st.last) : '—'}</span></div><div class="kv"><span>Total orders</span><span>${st.n}</span></div><div class="kv"><span>Average order</span><span>${st.n ? money(Math.round(st.spent / st.n)) : '—'}</span></div></div>
-  <div class="sec"><h2>Contact information<span class="sp"></span><button class="lnk" data-a="cedit" data-id="${c.id}">Edit</button></h2>${contactBtns(c, 'Hi ' + c.name.split(' ')[0] + ', ', 'margin-top:0')}
-    <div class="lbl">${esc(c.email)}${c.phone ? ' • ' + esc(c.phone) : ''}</div><div class="lbl" style="margin-top:10px;display:flex">Default address<span class="sp" style="flex:1"></span><button class="lnk" data-a="caddr" data-id="${c.id}">Edit</button></div><div class="addr"><span>${esc(c.name)}<br>${esc(c.address || '')}<br>${esc(c.city)}, India</span><button class="cb" data-a="copy" data-id="${esc(c.name + ', ' + (c.address || '') + ', ' + c.city)}" aria-label="Copy address">${ic('clip', 18)}</button></div></div>
-  <div class="sec"><h2>Note<span class="sp"></span><button class="lnk" data-a="cnote" data-id="${c.id}">Edit</button></h2>${c.note ? esc(c.note) : '<span style="color:var(--mute)">No note yet</span>'}</div>
-  <div class="sec">${(c.tags || []).length ? `<h2>Tags<span class="sp"></span><button class="lnk" data-a="ctags" data-id="${c.id}">Edit</button></h2><div class="tags">${c.tags.map(t => `<span class="bd">${esc(t)}</span>`).join('')}</div>` : `<button class="row" data-a="ctags" data-id="${c.id}" style="padding:2px 0">${ic('hash', 20)}<span class="x">Add tags</span>${ic('chev', 18)}</button>`}</div>
-  <div class="sec"><h2>Email marketing</h2><div class="tgrow" style="padding:0"><span>Subscribed to email</span><label class="tog"><input type="checkbox" data-csub="${c.id}" ${c.unsub ? '' : 'checked'} aria-label="Subscribed to email"><i></i></label></div></div>
-  <div class="sec" style="padding-bottom:0"><h2>Order history<span class="sp"></span><button class="lnk" data-a="custorder" data-id="${c.id}">Create order</button></h2><p style="margin:-6px 0 4px;font-size:13px;color:var(--mute)">${plural(os.length, 'order')}</p></div>
-  ${os.slice(0, 20).map(o => `<a class="li o" href="#/order/${o.no}"><div class="t"><b>#${o.no}</b><span>${money(o.total)}</span></div>${facts(plural(H.itemsCount(o), 'item'), dayLabel(o.date), tm(o.date))}<div class="bs">${fulBd(o)}${payBd(o)}</div></a>`).join('')}
+  const st = H.custStats(c), os = custOrders(c), tags = c.tags || [];
+  const since = new Date(c.created || os[os.length - 1]?.date || Date.now()).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  /* white cards on the grey page, as on the order page; the name moves up into the top bar once it scrolls away */
+  return push('', backBtn('customers'), `<button class="cb" data-a="cmore" data-id="${c.id}" aria-label="More">${ic('dots', 20)}</button>`, `<div class="dh"><h1>${esc(c.name)}</h1><p>Since ${since} • ${esc(c.city)}, India</p>
+    <div class="bs">${c.unsub ? '<span class="bd y">No marketing</span>' : '<span class="bd ok">Subscribed</span>'}${st.n >= 8 ? '<span class="bd in">Loyal customer</span>' : ''}</div></div>
+  ${cardSec('Insights', `<div class="kv"><span>Total spend</span><span>${money(st.spent)}</span></div><div class="kv"><span>Last order</span><span>${st.last ? dayLabel(st.last) : '—'}</span></div><div class="kv"><span>Total orders</span><span>${st.n}</span></div><div class="kv"><span>Average order</span><span>${st.n ? money(Math.round(st.spent / st.n)) : '—'}</span></div>`)}
+  ${cardSec('Contact information', `${contactBtns(c, 'Hi ' + c.name.split(' ')[0] + ', ', 'margin-top:0')}<div class="lbl">${esc(c.email)}${c.phone ? ' • ' + esc(c.phone) : ''}</div>
+    <div class="lbl" style="margin-top:10px;display:flex">Default address<span class="sp" style="flex:1"></span><button class="lnk" data-a="caddr" data-id="${c.id}" aria-label="Edit default address">Edit</button></div><div class="addr"><span>${esc(c.name)}<br>${esc(c.address || '')}<br>${esc(c.city)}, India</span><button class="cb" data-a="copy" data-id="${esc(c.name + ', ' + (c.address || '') + ', ' + c.city)}" aria-label="Copy address">${ic('clip', 18)}</button></div>`, '', `<button class="lnk" data-a="cedit" data-id="${c.id}" aria-label="Edit contact information">Edit</button>`)}
+  ${cardSec('Note', c.note ? `<div class="nt">${esc(c.note)}</div>` : '<span style="color:var(--mute)">No note yet</span>', '', c.note ? `<button class="lnk" data-a="cnote" data-id="${c.id}" aria-label="Edit note">Edit</button>` : `<button class="lnk" data-a="cnote" data-id="${c.id}">Add note</button>`)}
+  ${cardSec('', `<button class="row" data-a="ctags" data-id="${c.id}">${ic('hash', 20)}<span class="x">Tags${tags.length ? `<span class="tags">${tags.map(t => `<span class="bd">${esc(t)}</span>`).join('')}</span>` : '<small>Add tags</small>'}</span>${ic('chev', 18)}</button>
+    <div class="row tg">${ic('mail', 20)}<label class="x" for="csub-${c.id}">Email marketing<small>${c.unsub ? 'Not subscribed' : 'Subscribed to email'}</small></label><label class="tog"><input type="checkbox" id="csub-${c.id}" data-csub="${c.id}" ${c.unsub ? '' : 'checked'} aria-label="Subscribed to email"><i></i></label></div>`, 'rows')}
+  ${cardSec(`<span>Order history</span> <span class="hm">(${os.length})</span>`, os.length ? `<div id="cords">${cOrds(c, os)}</div>` : '<span style="color:var(--mute)">No orders yet. Orders this customer places show here.</span>', 'co', `<button class="lnk" data-a="custorder" data-id="${c.id}">Create order</button>`)}
   ${tlSec('ccomment', c.id, custEvents(c, os))}`);
 }
 /* after a comment is saved: the timeline updates in place, the new comment fades in at the top, and the box is ready for the next one */
@@ -704,7 +716,9 @@ const A = {
   ordclear: () => { u.ordQ = ''; u.ordF = { pay: '', ful: '', ch: '' }; u.ordLim = 50; draw(); fadeIn($('#olist', scr)); const i = $('[data-in=ordQ]', scr); if (i) i.focus({ preventScroll: true }); },
   pmoreload: () => moreIn('#plist', '.pr', () => { u.prodLim = (u.prodLim || 50) + 50; return prodList(); }),
   prodclear: () => { u.prodQ = ''; u.prodF = { type: '', stock: '', vendor: '' }; u.prodLim = 50; draw(); fadeIn($('#plist', scr)); const i = $('[data-in=prodQ]', scr); if (i) i.focus({ preventScroll: true }); },
-  cmoreload: () => { u.custLim = (u.custLim || 50) + 50; $('#clist').innerHTML = custList(); },
+  cmoreload: () => moreIn('#clist', '.li', () => { u.custLim = (u.custLim || 50) + 50; return custList(); }),
+  custclear: () => { u.custQ = ''; u.custLim = 50; const l = $('#clist', scr), i = $('[data-in=custQ]', scr); if (l) { l.innerHTML = custList(); fadeIn(l); } if (i) { i.value = ''; i.focus({ preventScroll: true }); } },
+  cordsall: id => { const c = H.cust(id); if (!c) return; u.cOrdAll = id; moreIn('#cords', '.li', () => cOrds(c, custOrders(c))); },
   imoreload: () => moreIn('#ilist', '.pr', () => { u.invLim = (u.invLim || 50) + 50; return invList(); }),
   invclear: () => { u.invQ = ''; u.invLim = 50; const l = $('#ilist', scr), i = $('[data-in=invQ]', scr); if (l) { l.innerHTML = invList(); fadeIn(l); } if (i) { i.value = ''; i.focus({ preventScroll: true }); } },
   ordmoreload: () => moreIn('#olist', '.li', () => { u.ordLim = (u.ordLim || 50) + 50; return ordList(); }),
@@ -1025,7 +1039,7 @@ function draw() {
   if (!lastR) trail.push(key); else if (moved) { marks[lastR] = scr.scrollTop; if (back) trail.pop(); else if (rep) trail[trail.length - 1] = key; else { trail.push(key); if (trail.length > 40) trail.shift(); } }
   const keep = !moved ? scr.scrollTop : back ? marks[key] || 0 : 0; if (moved) u.drop = false; // going back returns to the same place in the list
   if (moved && lastR) { if (r === 'menu' || scr.classList.contains('mn')) fadeCopy(r !== 'menu'); else coverOld(pushed || scr.classList.contains('wh')); }
-  scr.innerHTML = v(id); scr.className = pushed ? (['order', 'draft', 'product'].includes(r) ? 'wh cards' : 'wh') : r === 'menu' ? 'mn' : ''; $('.sbar').classList.toggle('dk', pushed);
+  scr.innerHTML = v(id); scr.className = pushed ? (['order', 'draft', 'product', 'customer'].includes(r) ? 'wh cards' : 'wh') : r === 'menu' ? 'mn' : ''; $('.sbar').classList.toggle('dk', pushed);
   fitTa($('textarea.ttin', scr)); scr.scrollTop = keep; lastR = key; miniTitle();
   if (r === 'home') { const ms = $('.mets', scr), on = ms && $('.met.on', ms); if (on && on.offsetLeft + on.offsetWidth > ms.clientWidth) ms.scrollLeft = on.offsetLeft + on.offsetWidth - ms.clientWidth + 8; } // the chosen number stays in view
   chipInView(false);
@@ -1040,8 +1054,13 @@ function draw() {
 function tabIn(act, id, sel, html) { const l = $(sel, scr); if (!l) return draw();
   scr.querySelectorAll(`.chips [data-a=${act}]`).forEach(b => { const on = b.dataset.id === id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
   l.innerHTML = html(); fadeIn(l); chipInView(true); }
-/* "Show more" adds rows under the ones already there; only the new rows fade in */
-function moreIn(sel, row, html) { const l = $(sel, scr); if (!l) return; const n = l.querySelectorAll(row).length; l.innerHTML = html(); l.querySelectorAll(row).forEach((r, i) => { if (i >= n) fadeIn(r, 150); }); }
+/* Show more: the rows already there stay as they are (same elements, same place); only the new rows are added, and they ease in.
+   When the pressed button goes away, the first new row takes the focus, so a screen reader carries on from there */
+function moreIn(sel, row, html) { const l = $(sel, scr); if (!l) return; const n = l.querySelectorAll(row).length, t = document.createElement('div'); t.innerHTML = html();
+  const a = [...l.children], b = [...t.children]; let i = 0; while (i < a.length && i < b.length && a[i].outerHTML === b[i].outerHTML) i++;
+  const lost = a.slice(i).some(x => x.contains(document.activeElement)); a.slice(i).forEach(x => x.remove()); l.append(...b.slice(i));
+  const fresh = [...l.querySelectorAll(row)].slice(n); fresh.forEach(r => fadeIn(r, 150));
+  if (lost && fresh[0] && fresh[0].matches('a[href],button')) fresh[0].focus({ preventScroll: true }); }
 function chipInView(slide) { const on = $('.chips .on', scr), row = on && on.parentElement; if (!row) return;
   const a = row.getBoundingClientRect(), b = on.getBoundingClientRect(), d = b.right > a.right - 12 ? b.right - a.right + 24 : b.left < a.left + 12 ? b.left - a.left - 24 : 0;
   if (d) row.scrollTo({ left: row.scrollLeft + d, behavior: slide && !calm() ? 'smooth' : 'auto' }); }

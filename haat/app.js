@@ -911,7 +911,7 @@ function hGhost(root, box, bg) {
   const walk = (el, ecs) => {
     for (let c = el.firstChild; c && n <= 500; c = c.nextSibling) {
       if (c.nodeType === 3) { if (c.data.trim()) words(c, ecs || getComputedStyle(el)); continue; }
-      if (c.nodeType !== 1 || c.classList.contains('gh') || c.classList.contains('xr')) continue;
+      if (c.nodeType !== 1 || c.classList.contains('ghst') || c.classList.contains('xr')) continue;
       const r = c.getBoundingClientRect(); if (r.bottom <= top || r.top >= bot || !r.width || !r.height) continue;
       const cs = getComputedStyle(c); if (cs.visibility === 'hidden' || +cs.opacity < .05 || cs.position === 'fixed') continue;
       const tag = c.tagName.toLowerCase(), rad = cs.borderRadius;
@@ -937,7 +937,7 @@ function hGhost(root, box, bg) {
     }
   };
   try { walk(root); } catch (e) { /* a part that cannot be traced is left plain */ }
-  const g = document.createElement('div'); g.className = 'gh'; g.setAttribute('aria-hidden', 'true'); g.inert = true; g.style.background = bg;
+  const g = document.createElement('div'); g.className = 'ghst'; g.setAttribute('aria-hidden', 'true'); g.inert = true; g.style.background = bg;
   g.innerHTML = `<div class="ghs">${S1.join('')}</div><div class="ght">${S2.join('')}</div>`;
   return g;
 }
@@ -954,14 +954,14 @@ const wcalm = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion:
 /* Website: opening a page or switching a table's tabs, the part that changed shows as its ghost first (above), about half a second */
 function wshim(el, ms) { try {
   if (!el || wcalm() || !el.animate) return;
-  document.querySelectorAll('.gh.w').forEach(x => x.remove());
+  document.querySelectorAll('.ghst.w').forEach(x => x.remove());
   const r = el.getBoundingClientRect(), top = Math.max(r.top, 0), h = Math.min(r.bottom, innerHeight) - top; if (h < 60 || r.width < 120) return;
   let bg = ''; for (let e = el; e && e !== document.documentElement; e = e.parentElement) { const b = getComputedStyle(e).backgroundColor; if (!/^(transparent|rgba\(0, 0, 0, 0\))$/.test(b)) { bg = b; break; } }
-  const c = bg || getComputedStyle(document.body).backgroundColor, g = document.createElement('div'); g.className = 'gh w'; g.setAttribute('aria-hidden', 'true'); g.inert = true; g.style.background = c;
+  const c = bg || getComputedStyle(document.body).backgroundColor, g = document.createElement('div'); g.className = 'ghst w'; g.setAttribute('aria-hidden', 'true'); g.inert = true; g.style.background = c;
   Object.assign(g.style, { left: r.left + 'px', top: top + 'px', width: r.width + 'px', height: h + 'px' });
   document.body.appendChild(g); setTimeout(() => g.isConnected && g.remove(), (ms || 520) + 600);
   requestAnimationFrame(() => requestAnimationFrame(() => { try { if (!g.isConnected || !el.isConnected) return g.remove(); g.append(...hGhost(el, { left: r.left, top, width: r.width, height: h }, c).childNodes); hGhostPlay(g, ms || 520); } catch (e) { g.remove(); } })); // traced a frame later, so each frame stays short
-} catch (e) { document.querySelectorAll('.gh.w').forEach(x => x.remove()); } }
+} catch (e) { document.querySelectorAll('.ghst.w').forEach(x => x.remove()); } }
 function render() {
   freshen();
   obs.forEach(o => o.disconnect()); obs = [];

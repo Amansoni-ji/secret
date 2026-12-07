@@ -1177,16 +1177,16 @@ const marks = {}, trail = []; // where each screen was scrolled to, and the scre
    underneath, so taps, keys and screen readers reach it at once, and a touch hurries the rest along. Reduced motion: none of it. */
 function ghostAt(root, top, bg, ms, round) { try {
   if (calm() || !phone.animate) return;
-  phone.querySelectorAll('.gh.p').forEach(x => x.remove());
+  phone.querySelectorAll('.ghst.p').forEach(x => x.remove());
   const pr = phone.getBoundingClientRect(), h = phone.clientHeight - top; if (h < 80) return;
   /* this frame: a plain cover in the screen's colour (the screen being left is still on top of it); a frame later: the ghost is
      traced into it and starts to play. Splitting the work keeps each frame short on a slow phone. */
-  const g = document.createElement('div'); g.className = 'gh p'; g.setAttribute('aria-hidden', 'true'); g.inert = true; g.style.background = bg;
+  const g = document.createElement('div'); g.className = 'ghst p'; g.setAttribute('aria-hidden', 'true'); g.inert = true; g.style.background = bg;
   g.style.cssText += `left:0;right:0;top:${Math.round(top)}px;height:${Math.round(h)}px;` + (round ? 'border-radius:26px 26px 0 0' : '');
   phone.insertBefore(g, nav); setTimeout(() => g.isConnected && g.remove(), ms + 600);
   requestAnimationFrame(() => requestAnimationFrame(() => { try { if (!g.isConnected) return; const q = phone.getBoundingClientRect();
     g.append(...H.ghost(root, { left: q.left, top: q.top + top, width: q.width, height: h }, bg).childNodes); H.ghostPlay(g, ms); } catch (e) { g.remove(); } }));
-} catch (e) { phone.querySelectorAll('.gh.p').forEach(x => x.remove()); } }
+} catch (e) { phone.querySelectorAll('.ghst.p').forEach(x => x.remove()); } }
 /* a new screen: what stays in place (the top bar with Back, a tab's title, Home's dark summary) shows at once; the rest is ghosted */
 function ghostScreen(ms) { const pr = phone.getBoundingClientRect(), sh = scr.querySelector(':scope > .sh'), hd = scr.querySelector(':scope > .hd'), tb = scr.querySelector(':scope > .tb, :scope > .mtop');
   if (sh) { const st = sh.getBoundingClientRect().top - pr.top, hb = hd ? hd.getBoundingClientRect().bottom - pr.top : 0; ghostAt(scr, Math.max(st, 0), skelBg(sh), ms, hd && st >= hb - 1 && getComputedStyle(sh).borderTopLeftRadius !== '0px'); }
@@ -1208,7 +1208,7 @@ function leaveOld(ms) { try {
   const done = () => c.remove(); a.onfinish = done; setTimeout(done, ms + 300);
 } catch (e) { phone.querySelectorAll('.xo').forEach(x => x.remove()); } }
 /* a touch while a screen is still coming in hurries it along */
-phone.addEventListener('pointerdown', () => phone.querySelectorAll('.gh.p, .xo, .xr').forEach(x => x.getAnimations().forEach(a => { if (a.playbackRate < 4) a.updatePlaybackRate(4); })), true);
+phone.addEventListener('pointerdown', () => phone.querySelectorAll('.ghst.p, .xo, .xr').forEach(x => x.getAnimations().forEach(a => { if (a.playbackRate < 4) a.updatePlaybackRate(4); })), true);
 /* a list's tab changed: from the top of the list (or the bottom of the tabs, once scrolled) down, the new rows show as their ghost.
    Where it goes is measured before the list changes. */
 function listSpot(l) { if (calm() || !phone.animate) return null; const pr = phone.getBoundingClientRect(), ch = scr.querySelector('.chips');

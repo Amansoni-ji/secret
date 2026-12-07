@@ -799,14 +799,14 @@ html[data-theme=dark] .caught .ic{color:#4fc98a}
 #sres{contain:content}
 
 /* the ghost of a screen or list that is opening (hGhost() in app.js), and the screen being left as it fades away (.xo) */
-.gh.p{position:absolute;z-index:19}
+.ghst.p{position:absolute;z-index:19}
 .xo{z-index:20;pointer-events:none}
-.gh{pointer-events:none;overflow:hidden;contain:strict}
-.gh>div{position:absolute;inset:0}
-.gh i{position:absolute;display:block;box-sizing:border-box}
-.gh i img,.gh i svg{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.ghst{pointer-events:none;overflow:hidden;contain:strict}
+.ghst>div{position:absolute;inset:0}
+.ghst i{position:absolute;display:block;box-sizing:border-box}
+.ghst i img,.ghst i svg{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
 .ght{will-change:opacity,filter}
-.gh::after{content:'';position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);transform:translateX(-100%);animation:ghshine .9s cubic-bezier(.4,0,.6,1) .08s forwards}
+.ghst::after{content:'';position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);transform:translateX(-100%);animation:ghshine .9s cubic-bezier(.4,0,.6,1) .08s forwards}
 @keyframes ghshine{to{transform:translateX(100%)}}
-html[data-theme=dark] .gh::after{background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.06) 50%,transparent 70%)}
-@media (prefers-reduced-motion:reduce){.gh,.xo,.xr{display:none}}
+html[data-theme=dark] .ghst::after{background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.06) 50%,transparent 70%)}
+@media (prefers-reduced-motion:reduce){.ghst,.xo,.xr{display:none}}

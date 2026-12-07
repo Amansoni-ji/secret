@@ -851,13 +851,13 @@ html[data-theme=dark] select{background-image:url("data:image/svg+xml,%3Csvg xml
 /* DARK:END */
 
 /* the ghost of a page or table that is opening (hGhost() in app.js) */
-.gh.w{position:fixed;z-index:30}
-.gh{pointer-events:none;overflow:hidden;contain:strict}
-.gh>div{position:absolute;inset:0}
-.gh i{position:absolute;display:block;box-sizing:border-box}
-.gh i img,.gh i svg{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.ghst.w{position:fixed;z-index:30}
+.ghst{pointer-events:none;overflow:hidden;contain:strict}
+.ghst>div{position:absolute;inset:0}
+.ghst i{position:absolute;display:block;box-sizing:border-box}
+.ghst i img,.ghst i svg{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
 .ght{will-change:opacity,filter}
-.gh::after{content:'';position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);transform:translateX(-100%);animation:ghshine .9s cubic-bezier(.4,0,.6,1) .08s forwards}
+.ghst::after{content:'';position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);transform:translateX(-100%);animation:ghshine .9s cubic-bezier(.4,0,.6,1) .08s forwards}
 @keyframes ghshine{to{transform:translateX(100%)}}
-html[data-theme=dark] .gh::after{background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.06) 50%,transparent 70%)}
-@media (prefers-reduced-motion:reduce){.gh,.xo{display:none}}
+html[data-theme=dark] .ghst::after{background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.06) 50%,transparent 70%)}
+@media (prefers-reduced-motion:reduce){.ghst,.xo{display:none}}

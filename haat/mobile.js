@@ -1177,9 +1177,9 @@ const marks = {}, trail = []; // where each screen was scrolled to, and the scre
 const SKROW = '<div class="skr"><i class="sk sq"></i><span><i class="sk w6"></i><i class="sk w3"></i></span></div>';
 const SKCARD = '<div class="skc"><i class="sk w5"></i><i class="sk w9"></i><i class="sk w7"></i></div>';
 function skelBg(el) { for (let e = el; e && e !== document.documentElement; e = e.parentElement) { const b = getComputedStyle(e).backgroundColor; if (!/^(transparent|rgba\(0, 0, 0, 0\))$/.test(b)) return b; } return getComputedStyle(phone).backgroundColor; }
-function shimmer(top, kind, bg, round) { try {
+function shimmer(top, kind, bg, round, ph) { try {
   if (calm() || !phone.animate) return;
-  const h = phone.clientHeight - top; if (h < 90) return;
+  const h = (ph || phone.clientHeight) - top; if (h < 90) return;
   phone.querySelectorAll('.skw').forEach(x => x.remove());
   const c = document.createElement('div'); c.className = 'skw ' + kind; c.setAttribute('aria-hidden', 'true'); c.inert = true;
   c.style.top = Math.round(top) + 'px'; c.style.background = bg; if (round) c.style.borderRadius = '26px 26px 0 0';
@@ -1195,8 +1195,10 @@ function shimmerScreen(r) { const pr = phone.getBoundingClientRect(), sh = scr.q
   else if (sh) shimmer(sh.getBoundingClientRect().top - pr.top, r === 'home' ? 'home' : sh.classList.contains('gray') ? 'cards' : 'rows', skelBg(sh), true);
   else if (tb) shimmer(tb.getBoundingClientRect().bottom - pr.top, scr.classList.contains('cards') ? 'cards' : 'rows', skelBg(scr)); }
 /* a list's tab changed: the outline covers the list, from its top (or the bottom of the tabs, once scrolled) down */
-function shimmerList(l) { const pr = phone.getBoundingClientRect(), ch = scr.querySelector('.chips'), t = Math.max(l.getBoundingClientRect().top, ch ? ch.getBoundingClientRect().bottom : 0, pr.top) - pr.top;
-  if (calm() || !phone.animate) return fadeIn(l); shimmer(t, 'rows', skelBg(l)); }
+/* where the outline goes is measured before the list changes, so the new rows are laid out once, with the next frame */
+function listSpot(l) { if (calm() || !phone.animate) return null; const pr = phone.getBoundingClientRect(), ch = scr.querySelector('.chips');
+  return [Math.max(l.getBoundingClientRect().top, ch ? ch.getBoundingClientRect().bottom : 0, pr.top) - pr.top, skelBg(l), phone.clientHeight]; }
+function shimmerList(l, at) { const g = at === undefined ? listSpot(l) : at; if (!g) return fadeIn(l); shimmer(g[0], 'rows', g[1], false, g[2]); }
 function draw() {
   H.freshen();
   if (closeDrop.t) { clearTimeout(closeDrop.t); closeDrop.t = 0; u.drop = false; }
@@ -1225,7 +1227,7 @@ function draw() {
 /* a list's tabs switch in place: the header, search and scroll stay, only the rows change, with the same short fade */
 function tabIn(act, id, sel, html) { const l = $(sel, scr); if (!l) return draw();
   scr.querySelectorAll(`.chips [data-a=${act}]`).forEach(b => { const on = b.dataset.id === id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
-  l.innerHTML = html(); shimmerList(l); chipInView(true); }
+  const at = listSpot(l); l.innerHTML = html(); shimmerList(l, at); chipInView(true); }
 /* Show more: the rows already there stay as they are (same elements, same place); only the new rows are added, and they ease in.
    When the pressed button goes away, the first new row takes the focus, so a screen reader carries on from there */
 function moreIn(sel, row, html) { const l = $(sel, scr); if (!l) return; const n = l.querySelectorAll(row).length, t = document.createElement('div'); t.innerHTML = html();

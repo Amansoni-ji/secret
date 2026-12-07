@@ -52,11 +52,11 @@ const J = JSON.stringify;
   await p.click('.chips [data-id=draft]'); await W(p, 200);
   const T = await p.evaluate(() => ({ rows: [...document.querySelectorAll('#plist a.pr b')].map(x => x.textContent), foot: (document.querySelector('#plist .hint') || {}).textContent,
     pressed: [...document.querySelectorAll('.chips [data-a=ptab]')].map(x => x.dataset.id + ':' + x.getAttribute('aria-pressed')).join(' '),
-    group: [document.querySelector('.chips').getAttribute('role'), document.querySelector('.chips').getAttribute('aria-label')].join('|'), an: window.__an.filter(a => a.el === 'plist').map(a => a.ms) }));
+    group: [document.querySelector('.chips').getAttribute('role'), document.querySelector('.chips').getAttribute('aria-label')].join('|'), an: window.__an.filter(a => a.el === 'plist' || /skw/.test(a.el)).map(a => a.ms) }));
   ok((await kept()) === '111', 'the header, search and list stay in place on a tab change: ' + (await kept()));
   ok(J(T.rows) === J(['Handloom Cotton Kurta']) && T.foot === '1 product', 'the Draft tab shows the draft: ' + J([T.rows, T.foot]));
   ok(T.pressed === 'all:false active:false draft:true archived:false' && T.group === 'group|Show products', 'tabs are pressed buttons in a named group: ' + J([T.pressed, T.group]));
-  ok(J(T.an) === J([100]), 'the rows fade in over 100 ms: ' + J(T.an));
+  ok(J(T.an) === J([440]), 'the rows come in under a shining outline (round 21): ' + J(T.an));
 
   // 3. every empty list explains itself and offers one way on
   await p.click('.chips [data-id=archived]'); await W(p, 200);

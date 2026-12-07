@@ -59,14 +59,14 @@ const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) +
   await p.bringToFront();
   const watchXf = () => p.evaluate(() => { window.__xf = []; const o = new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.classList && n.classList.contains('xf')) window.__xf.push({ bg: getComputedStyle(n).backgroundColor, body: n.firstElementChild ? getComputedStyle(n.firstElementChild).backgroundColor : null, hidden: n.getAttribute('aria-hidden') }); }))); o.observe(document.querySelector('#phone'), { childList: true }); });
   await go('home'); await watchXf(); await p.click('#nav a[href="#/orders"]'); await W(p, 60);
-  const tabCover = await p.evaluate(() => window.__xf[0] || { none: document.visibilityState });
-  ok(tabCover && /rgba\(0, 0, 0, 0\)|transparent/.test(tabCover.bg) && tabCover.body && tabCover.hidden === 'true', 'tab switch fades the content only: ' + JSON.stringify(tabCover));
+  const tabCover = await p.evaluate(() => { const e = document.querySelector('.skw'); return e && { hidden: e.getAttribute('aria-hidden'), top: e.getBoundingClientRect().top, chips: document.querySelector('#scr .chips').getBoundingClientRect().bottom }; });
+  ok(tabCover && tabCover.hidden === 'true' && tabCover.top >= tabCover.chips, 'tab switch: the header, search and tabs show at once, the rows come in under a shining outline (round 21): ' + JSON.stringify(tabCover));
   await W(p, 300); ok(!(await p.locator('.xf').count()), 'tab fade cleaned up');
   await p.evaluate(() => { document.querySelector('#scr').scrollTop = 640; }); await W(p, 100); const y0 = await p.evaluate(() => document.querySelector('#scr').scrollTop);
   const href = await p.evaluate(() => [...document.querySelectorAll('#olist a.li')].find(a => a.getBoundingClientRect().top > 220).getAttribute('href'));
   await watchXf(); await p.click(`#olist a[href="${href}"]`); await W(p, 60);
-  const pushCover = await p.evaluate(() => window.__xf[0] && window.__xf[0].bg);
-  ok(pushCover && !/rgba\(0, 0, 0, 0\)/.test(pushCover), 'opening an order fades the whole screen: ' + pushCover);
+  const pushCover = await p.evaluate(() => { const e = document.querySelector('.skw'); return e && e.classList.contains('cards') && Math.round(e.getBoundingClientRect().top); });
+  ok(pushCover >= 40, 'opening an order: the top bar shows at once, card outlines shine below it (round 21): ' + pushCover);
   await W(p, 350); ok(!(await p.locator('.xf').count()), 'detail fade cleaned up');
 
   // 5. big title shrinks into the top bar when scrolled under it

@@ -239,7 +239,9 @@ function custCheck(c, selfId) {
   return '';
 }
 const contactHtml = (c, msg) => { const t = telNum(c.phone), w = waLink(c.phone, msg); return `<a class="lnk" href="mailto:${esc(c.email)}">${esc(c.email)}</a>${t ? `<br><a class="lnk" href="tel:${esc(t)}">${esc(c.phone)}</a>` : ''}${w ? `<br><a class="btn sm" style="margin-top:8px" href="${esc(w)}" target="_blank" rel="noopener">Message on WhatsApp</a>` : ''}`; };
-function money(n) { const v = Math.round(n * 100) / 100, f = v % 1 ? 2 : 0; return ((S && S.settings.cur) || '₹') + v.toLocaleString('en-IN', { minimumFractionDigits: f, maximumFractionDigits: f }); }
+/* one number format each for whole rupees and for paise, made once: lists and charts format hundreds of amounts */
+const NF = {};
+function money(n) { const v = Math.round(n * 100) / 100, f = v % 1 ? 2 : 0; return ((S && S.settings.cur) || '₹') + (NF[f] || (NF[f] = new Intl.NumberFormat('en-IN', { minimumFractionDigits: f, maximumFractionDigits: f }))).format(v); }
 /* Date formatters are built once and reused: building one per call made long lists slow on phones */
 const DTF = {};
 const fmtd = (t, o, loc = 'en-IN') => { const k = loc + JSON.stringify(o); return (DTF[k] || (DTF[k] = new Intl.DateTimeFormat(loc, o))).format(t); };

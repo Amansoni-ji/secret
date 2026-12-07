@@ -795,3 +795,5 @@ html[data-theme=dark] .caught .ic{color:#4fc98a}
 /* large text: a field's label grows with the text, so the space above the typing grows with it; a long label ends in … rather than running into what is typed */
 .fld{font-size:12px;padding-top:calc(6px + 1.2em)}
 .fld>span:first-child{right:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* typing in search redraws only the results: their layout stays inside them */
+#sres{contain:content}

@@ -785,7 +785,7 @@ function searchSheet() {
   return `<div class="empty"><b>No results for “${esc(raw)}”</b>Try an order number, product, SKU, customer name, phone or discount code.</div>`;
 }
 /* the results follow every key at once; the count for a screen reader waits for a pause, so it is not read out letter by letter */
-function sPaint() { const r = $('#sres'); if (r) r.innerHTML = searchSheet(); clearTimeout(sPaint.t); sPaint.t = setTimeout(() => { const c = $('#scount'); if (!c) return; const q = u.sq.trim(), n = q ? sCount() : 0; c.textContent = q ? (n ? plural(n, 'result') : 'No results') : ''; }, 600); }
+function sPaint() { const r = $('#sres'), h = r && searchSheet(), ch = !!r && h !== r.__h; if (ch) { r.innerHTML = h; r.__h = h; } clearTimeout(sPaint.t); sPaint.t = setTimeout(() => { const c = $('#scount'); if (!c) return; const q = u.sq.trim(), n = q ? sCount() : 0; c.textContent = q ? (n ? plural(n, 'result') : 'No results') : ''; }, 600); return ch; }
 
 /* ---------- sheets ---------- */
 function nameSheet(el) { if (!el) return; if (el.querySelector('[data-in=sq]')) { el.removeAttribute('aria-labelledby'); el.setAttribute('aria-label', 'Search'); } else H.nameDialog(el, 'Options'); }
@@ -884,7 +884,7 @@ const A = {
   sclear: () => { try { localStorage.removeItem(RECENT); } catch (e) {} sPaint(); const n = $('[data-in="sq"]'); if (n) n.focus(); },
   sscope: k => { if (!SSCOPE.some(([x]) => x === k)) return; const from = document.activeElement, inRes = from && from.closest && from.closest('#sres'); u.sScope = k;
     sheet.querySelectorAll('[data-a=sscope]').forEach(b => { if (!b.closest('.ssc')) return; const on = b.dataset.id === k; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
-    const n = $('[data-in="sq"]'); if (n) n.placeholder = sPh(k); const r = $('#sres'); sPaint(); if (r) { r.scrollTop = 0; fadeIn(r); }
+    const n = $('[data-in="sq"]'); if (n) n.placeholder = sPh(k); const r = $('#sres'); if (sPaint() && r) { r.scrollTop = 0; fadeIn(r); }
     const c = sheet.querySelector('.ssc .on'); if (c) c.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: calm() ? 'auto' : 'smooth' }); if (inRes && c) c.focus({ preventScroll: true }); },
   sopen: k => { const q = u.sq.trim(); remember(q); closeSheet();
     if (k === 'orders') { u.ordTab = 'all'; u.ordF = { pay: '', ful: '', ch: '' }; u.ordQ = q; u.ordLim = 50; } else if (k === 'products') { u.prodTab = 'all'; u.prodF = { type: '', stock: '', vendor: '' }; u.prodQ = q; u.prodLim = 50; }

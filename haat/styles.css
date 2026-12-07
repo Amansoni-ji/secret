@@ -850,22 +850,14 @@ html[data-theme=dark] .dn{color:#ff8a95}html[data-theme=dark] .up{color:#7fe0a8}
 html[data-theme=dark] select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M7 8l3-3 3 3M7 12l3 3 3-3' fill='none' stroke='%23d5d5d5' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
 /* DARK:END */
 
-/* the outline shown while a page or a table's tab opens (wshim()): grey shapes, one soft shine passing left to right */
-.wskw{position:fixed;z-index:30;pointer-events:none;overflow:hidden;padding:20px 24px;box-sizing:border-box}
-.wskw.rows{padding:6px 16px}
-.wskw::after{content:'';position:absolute;inset:0;background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,.6) 50%,transparent 65%);transform:translateX(-100%);animation:wskshine .8s linear forwards}
-@keyframes wskshine{to{transform:translateX(100%)}}
-.wsk{display:block;height:12px;border-radius:6px;background:#e6e6e6}
-.wsk.hh{height:22px;margin:2px 0 18px}
-.wskw .w3{width:28%}.wskw .w4{width:40%}.wskw .w5{width:50%}.wskw .w7{width:70%}.wskw .w9{width:90%}
-.wskr{display:flex;align-items:center;gap:16px;height:52px;border-bottom:1px solid #ececec}
-.wskr .sq{width:32px;height:32px;border-radius:8px;flex:none}.wskr .a{flex:2}.wskr .b{flex:1}.wskr .c{flex:1;max-width:90px}
-.wskc{background:#fff;border-radius:12px;box-shadow:0 0 0 1px #e3e3e3;padding:18px 16px;display:grid;gap:12px;margin-bottom:16px}
-.wskg{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}.wskg .wsk{height:84px;border-radius:12px}
-.wsks{display:grid;grid-template-columns:1fr 1fr;gap:40px;max-width:1100px;margin:16px auto}.wsks .im{height:420px;border-radius:16px}.wsks>div{display:grid;gap:14px;align-content:start}
-@media (max-width:760px){.wsks{grid-template-columns:1fr}.wsks .im{height:280px}.wskg{grid-template-columns:1fr 1fr}}
-@media (prefers-reduced-motion:reduce){.wskw{display:none}}
-html[data-theme=dark] .wsk{background:#2e2e2e}
-html[data-theme=dark] .wskc{background:#1f1f1f;box-shadow:0 0 0 1px #333}
-html[data-theme=dark] .wskr{border-color:#333}
-html[data-theme=dark] .wskw::after{background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,.07) 50%,transparent 65%)}
+/* the ghost of a page or table that is opening (hGhost() in app.js) */
+.gh.w{position:fixed;z-index:30}
+.gh{pointer-events:none;overflow:hidden;contain:strict}
+.gh>div{position:absolute;inset:0}
+.gh i{position:absolute;display:block;box-sizing:border-box}
+.gh i img,.gh i svg{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.ght{will-change:opacity,filter}
+.gh::after{content:'';position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);transform:translateX(-100%);animation:ghshine .9s cubic-bezier(.4,0,.6,1) .08s forwards}
+@keyframes ghshine{to{transform:translateX(100%)}}
+html[data-theme=dark] .gh::after{background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.06) 50%,transparent 70%)}
+@media (prefers-reduced-motion:reduce){.gh,.xo{display:none}}

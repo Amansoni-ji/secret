@@ -895,25 +895,73 @@ const WTHEME = 'haat-web-theme', WTHEMES = [['system', 'Same as device'], ['ligh
 function wthemePref() { try { const v = localStorage.getItem(WTHEME); return WTHEMES.some(t => t[0] === v) ? v : 'system'; } catch (e) { return 'system'; } }
 const wsysDark = () => !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
 function applyWTheme() { const p = wthemePref(), h = decodeURIComponent(location.hash.slice(1)), dark = ADMIN_RE.test(h) && h !== 'pos' && (p === 'dark' || (p === 'system' && wsysDark())); document.documentElement.dataset.theme = dark ? 'dark' : 'light'; }
-/* Opening a page or switching a table's tabs: for about a third of a second the coming content shows as soft grey outlines
-   with a shine passing from left to right, then the real content (already there underneath, so clicks and keys reach it) shows through.
-   Not with reduced motion. */
+/* The coming page as a soft ghost of itself, traced from the real layout just drawn (as the reference app shows a page that
+   is still loading): its cards, fields, tags and lines in their own colours, its words, icons and pictures as soft blurred blobs.
+   box is the part of the viewport to cover; bg the colour behind it. Shared by the website and the phone app. */
+function hGhost(root, box, bg) {
+  const top = box.top, bot = box.top + box.height, left = box.left, right = box.left + box.width, S1 = [], S2 = [], rg = document.createRange();
+  let n = 0;
+  const parts = c => { const m = /rgba?\(([^)]+)\)/.exec(c || ''); return m ? m[1].split(/[\s,\/]+/).filter(Boolean).map(Number) : null; };
+  const alpha = c => { const p = parts(c); return !p ? 0 : p.length > 3 ? p[3] : 1; };
+  const tint = (c, k) => { const p = parts(c) || [128, 128, 128]; return `rgba(${p[0]},${p[1]},${p[2]},${k})`; };
+  const put = (to, x, y, w, h, css, inner) => { if (n > 500 || w < 2 || h < 1 || y + h <= top || y >= bot || x + w <= left || x >= right) return; n++;
+    to.push(`<i style="left:${Math.round(x - left)}px;top:${Math.round(y - top)}px;width:${Math.round(w)}px;height:${Math.round(h)}px;${css}">${inner || ''}</i>`); };
+  const words = (t, cs) => { rg.selectNodeContents(t); const fs = parseFloat(cs.fontSize) || 14, col = tint(cs.color, .55);
+    for (const r of rg.getClientRects()) { const h = Math.min(r.height, Math.max(5, fs * .7)); put(S2, r.left, r.top + (r.height - h) / 2, r.width, h, `background:${col};border-radius:${h / 2}px`); } };
+  const walk = (el, ecs) => {
+    for (let c = el.firstChild; c && n <= 500; c = c.nextSibling) {
+      if (c.nodeType === 3) { if (c.data.trim()) words(c, ecs || getComputedStyle(el)); continue; }
+      if (c.nodeType !== 1 || c.classList.contains('gh') || c.classList.contains('xr')) continue;
+      const r = c.getBoundingClientRect(); if (r.bottom <= top || r.top >= bot || !r.width || !r.height) continue;
+      const cs = getComputedStyle(c); if (cs.visibility === 'hidden' || +cs.opacity < .05 || cs.position === 'fixed') continue;
+      const tag = c.tagName.toLowerCase(), rad = cs.borderRadius;
+      if (tag === 'img') { put(S2, r.left, r.top, r.width, r.height, `border-radius:${rad};overflow:hidden`, `<img src="${c.currentSrc || c.src}" alt="">`); continue; }
+      if (tag === 'svg') { if (r.width > 30 && r.height > 30) { const k = c.cloneNode(true); k.removeAttribute('class'); put(S2, r.left, r.top, r.width, r.height, `border-radius:${rad}`, k.outerHTML); }
+        else put(S2, r.left + r.width * .1, r.top + r.height * .1, r.width * .8, r.height * .8, `background:${tint(cs.color, .45)};border-radius:50%`); continue; }
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || tag === 'canvas' || tag === 'video') {
+        const fb = alpha(cs.backgroundColor) > .04 && cs.backgroundColor !== bg, fl = parseFloat(cs.borderTopWidth) > 0 && alpha(cs.borderTopColor) > .05;
+        if (fb || fl) put(S1, r.left, r.top, r.width, r.height, (fb ? `background:${cs.backgroundColor};` : '') + (fl ? `box-shadow:inset 0 0 0 1px ${cs.borderTopColor};` : '') + `border-radius:${rad}`);
+        if (tag !== 'canvas' && tag !== 'video' && c.value && c.type !== 'checkbox' && c.type !== 'radio' && c.type !== 'range') { const fs = parseFloat(cs.fontSize) || 14, pl = parseFloat(cs.paddingLeft) || 8, h = fs * .7;
+          put(S2, r.left + pl, r.top + Math.min(r.height / 2, fs * 1.1) - h / 2, Math.min(r.width - pl * 2, c.value.length * fs * .52), h, `background:${tint(cs.color, .55)};border-radius:${h / 2}px`); }
+        continue; }
+      const bgc = cs.backgroundColor, bw = parseFloat(cs.borderTopWidth) > 0 && alpha(cs.borderTopColor) > .05, bb = parseFloat(cs.borderBottomWidth) > 0 && alpha(cs.borderBottomColor) > .05;
+      let css = '';
+      if (alpha(bgc) > .04 && bgc !== bg) css += `background:${bgc};`;
+      if (/url\(/.test(cs.backgroundImage)) css += `background:${tint(cs.color, .14)};`;
+      if (cs.boxShadow !== 'none' && css) css += `box-shadow:${cs.boxShadow};`;
+      if (bw && parseFloat(cs.borderLeftWidth) > 0) css += `box-shadow:inset 0 0 0 1px ${cs.borderTopColor};`;
+      if (css) put(S1, r.left, r.top, r.width, r.height, css + `border-radius:${rad}`);
+      else if (bw) put(S1, r.left, r.top, r.width, 1, `background:${cs.borderTopColor}`);
+      if (bb && !(bw && parseFloat(cs.borderLeftWidth) > 0)) put(S1, r.left, r.bottom - 1, r.width, 1, `background:${cs.borderBottomColor}`);
+      walk(c, cs);
+    }
+  };
+  try { walk(root); } catch (e) { /* a part that cannot be traced is left plain */ }
+  const g = document.createElement('div'); g.className = 'gh'; g.setAttribute('aria-hidden', 'true'); g.inert = true; g.style.background = bg;
+  g.innerHTML = `<div class="ghs">${S1.join('')}</div><div class="ght">${S2.join('')}</div>`;
+  return g;
+}
+/* How a ghost plays: it shows at once (under whatever is fading away), breathes while a shine passes left to right, then melts
+   away (its blobs blur out) as the real page underneath comes through. ms is the whole time; the last ~230 ms are the melt. */
+function hGhostPlay(g, ms) {
+  const k = 1 - Math.min(.6, 230 / ms), t = g.querySelector('.ght'), s = g.querySelector('.ghs');
+  const a = g.animate([{ opacity: 1 }, { opacity: 1, offset: k }, { opacity: 0 }], { duration: ms, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
+  if (t) t.animate([{ opacity: .75, filter: 'blur(2.5px)' }, { opacity: .4, filter: 'blur(2.5px)', offset: k * .55 }, { opacity: .8, filter: 'blur(2.5px)', offset: k }, { opacity: .5, filter: 'blur(9px)' }], { duration: ms, easing: 'ease-in-out', fill: 'forwards' });
+  if (s) s.animate([{ opacity: .8 }, { opacity: .65, offset: k * .55 }, { opacity: .85, offset: k }, { opacity: .6 }], { duration: ms, easing: 'ease-in-out', fill: 'forwards' });
+  const done = () => g.remove(); a.onfinish = done; setTimeout(done, ms + 400); return a;
+}
 const wcalm = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || document.visibilityState === 'hidden';
-function wshim(el, kind) { try {
+/* Website: opening a page or switching a table's tabs, the part that changed shows as its ghost first (above), about half a second */
+function wshim(el, ms) { try {
   if (!el || wcalm() || !el.animate) return;
-  document.querySelectorAll('.wskw').forEach(x => x.remove());
-  const r = el.getBoundingClientRect(), top = Math.max(r.top, 0), h = Math.min(r.bottom, innerHeight) - top; if (h < 80 || r.width < 120) return;
-  let bg = 'transparent'; for (let e = el; e && e !== document.documentElement; e = e.parentElement) { const b = getComputedStyle(e).backgroundColor; if (!/^(transparent|rgba\(0, 0, 0, 0\))$/.test(b)) { bg = b; break; } }
-  if (bg === 'transparent') bg = getComputedStyle(document.body).backgroundColor;
-  const c = document.createElement('div'); c.className = 'wskw ' + kind; c.setAttribute('aria-hidden', 'true'); c.inert = true;
-  Object.assign(c.style, { left: r.left + 'px', top: top + 'px', width: r.width + 'px', height: h + 'px', background: bg });
-  const row = '<div class="wskr"><i class="wsk sq"></i><i class="wsk a"></i><i class="wsk b"></i><i class="wsk c"></i></div>', card = '<div class="wskc"><i class="wsk w5"></i><i class="wsk w9"></i><i class="wsk w7"></i></div>';
-  c.innerHTML = kind === 'rows' ? row.repeat(Math.ceil(h / 52)) : kind === 'store' ? '<div class="wsks"><i class="wsk im"></i><div><i class="wsk w7 hh"></i><i class="wsk w4"></i><i class="wsk w9"></i><i class="wsk w9"></i><i class="wsk w5"></i></div></div>'
-    : '<i class="wsk w3 hh"></i>' + '<div class="wskg"><i class="wsk"></i><i class="wsk"></i><i class="wsk"></i><i class="wsk"></i></div>' + card + '<div class="wskc">' + row.repeat(Math.max(1, Math.ceil((h - 280) / 52))) + '</div>';
-  document.body.appendChild(c);
-  const a = c.animate([{ opacity: 1 }, { opacity: 1, offset: .62 }, { opacity: 0 }], { duration: 440, easing: 'ease-out', fill: 'forwards' });
-  const done = () => c.remove(); a.onfinish = done; setTimeout(done, 700);
-} catch (e) { document.querySelectorAll('.wskw').forEach(x => x.remove()); } }
+  document.querySelectorAll('.gh.w').forEach(x => x.remove());
+  const r = el.getBoundingClientRect(), top = Math.max(r.top, 0), h = Math.min(r.bottom, innerHeight) - top; if (h < 60 || r.width < 120) return;
+  let bg = ''; for (let e = el; e && e !== document.documentElement; e = e.parentElement) { const b = getComputedStyle(e).backgroundColor; if (!/^(transparent|rgba\(0, 0, 0, 0\))$/.test(b)) { bg = b; break; } }
+  const c = bg || getComputedStyle(document.body).backgroundColor, g = document.createElement('div'); g.className = 'gh w'; g.setAttribute('aria-hidden', 'true'); g.inert = true; g.style.background = c;
+  Object.assign(g.style, { left: r.left + 'px', top: top + 'px', width: r.width + 'px', height: h + 'px' });
+  document.body.appendChild(g); setTimeout(() => g.isConnected && g.remove(), (ms || 520) + 600);
+  requestAnimationFrame(() => requestAnimationFrame(() => { try { if (!g.isConnected || !el.isConnected) return g.remove(); g.append(...hGhost(el, { left: r.left, top, width: r.width, height: h }, c).childNodes); hGhostPlay(g, ms || 520); } catch (e) { g.remove(); } })); // traced a frame later, so each frame stays short
+} catch (e) { document.querySelectorAll('.gh.w').forEach(x => x.remove()); } }
 function render() {
   freshen();
   obs.forEach(o => o.disconnect()); obs = [];
@@ -931,7 +979,7 @@ function render() {
   const [html, after] = view(h);
   app.innerHTML = html; applyWTheme(); if (after) after();
   const sn = $('.setx-nav'), son = sn && $('.setx-nav a.on'); if (son && sn.scrollWidth > sn.clientWidth) sn.scrollLeft = son.offsetLeft - 12;
-  if (nav) { window.scrollTo(0, 0); if (was) wshim(ADMIN_RE.test(h) ? $('main.pg') : STORE_RE.test(h) ? $('.sf main') || $('.sf > :nth-child(3)') : null, ADMIN_RE.test(h) ? 'page' : 'store'); document.title = ADMIN_RE.test(h) ? S.store.name + ' · Haat admin' : STORE_RE.test(h) ? S.store.name : 'Haat — commerce platform'; }
+  if (nav) { window.scrollTo(0, 0); if (was) wshim(ADMIN_RE.test(h) ? $('main.pg') : STORE_RE.test(h) ? $('.sf main') || $('.sf > :nth-child(3)') : null, ADMIN_RE.test(h) ? 560 : 520); document.title = ADMIN_RE.test(h) ? S.store.name + ' · Haat admin' : STORE_RE.test(h) ? S.store.name : 'Haat — commerce platform'; }
 }
 const go = h => { if (location.hash.slice(1) === h) render(); else location.hash = h; };
 
@@ -963,8 +1011,8 @@ const ACT = {
   metric: k => { ui.metric = k; render(); },
   step: k => { ui.step = ui.step === k ? '' : k; render(); },
   hideguide: () => { S.flags.guideHidden = true; save(); render(); },
-  otab: k => { ui.ordTab = k; IX.ord.page = 0; ui.sel.clear(); if (location.hash.slice(1) !== 'admin-orders') location.hash = 'admin-orders'; else { render(); wshim($('main.pg .card .scroll'), 'rows'); } },
-  ptab: k => { ui.prodTab = k; IX.prod.page = 0; ui.sel.clear(); render(); wshim($('main.pg .card .scroll'), 'rows'); },
+  otab: k => { ui.ordTab = k; IX.ord.page = 0; ui.sel.clear(); if (location.hash.slice(1) !== 'admin-orders') location.hash = 'admin-orders'; else { render(); wshim($('main.pg .card .scroll'), 440); } },
+  ptab: k => { ui.prodTab = k; IX.prod.page = 0; ui.sel.clear(); render(); wshim($('main.pg .card .scroll'), 440); },
   'bulk-clear': () => { ui.sel.clear(); render(); },
   'bulk-ful': () => { let n = 0; S.orders.forEach(o => { if (ui.sel.has(o.no) && o.fulfill === 'unfulfilled' && o.payment !== 'refunded') { o.fulfill = 'fulfilled'; o.events.push({ t: Date.now(), m: 'Marked as fulfilled' }); n++; } }); ui.sel.clear(); save(); render(); toast(n ? `${n} order${n > 1 ? 's' : ''} marked as fulfilled` : 'Nothing to fulfil in the selection'); },
   'bulk-paid': () => undoable(() => { let n = 0; S.orders.forEach(o => { if (ui.sel.has(o.no) && o.payment === 'pending') { o.payment = 'paid'; o.events.push({ t: Date.now(), m: 'Payment of ' + money(o.total) + ' marked as received' }); n++; } }); ui.sel.clear(); save(); render(); toast(n ? `${n} payment${n > 1 ? 's' : ''} captured` : 'No pending payments in the selection'); }),
@@ -1946,6 +1994,6 @@ window.addEventListener('hashchange', () => { if (!ov.hidden) closeOv(); render(
 
 S = load();
 /* the phone app (app.html) loads this file in data-only mode and shares the same store */
-if (window.HAAT_DATA_ONLY) window.HAAT = { get S() { return S; }, reset() { S = fill(seed()); save(); }, reload() { S = load(); }, save, totals, money, freshen, nameDialog, trapTab, focusIn, focusBack, storeUse, storeMeter, FULL_MSG, shrinkImage, slipHtml, orderText, printPage, backupText, backupName, readBackup, restoreData, lastBackup, markBackup, GUIDE, guideDone, downloadText, waLink, orderMsg, custCheck, fdate, sdate, tm, sod, DAY, stats, custStats, cust, prod, stockOf, takeStock, restock, nextNo, art, esc, ic, I, initials, itemsCount, alertsList, KEY, csv, fmtd };
+if (window.HAAT_DATA_ONLY) window.HAAT = { get S() { return S; }, reset() { S = fill(seed()); save(); }, reload() { S = load(); }, save, totals, money, freshen, nameDialog, trapTab, focusIn, focusBack, storeUse, storeMeter, FULL_MSG, shrinkImage, slipHtml, orderText, printPage, backupText, backupName, readBackup, restoreData, lastBackup, markBackup, GUIDE, guideDone, downloadText, waLink, orderMsg, custCheck, fdate, sdate, tm, sod, DAY, stats, custStats, cust, prod, stockOf, takeStock, restock, nextNo, art, esc, ic, I, initials, itemsCount, alertsList, KEY, csv, fmtd, ghost: hGhost, ghostPlay: hGhostPlay };
 else render();
 }

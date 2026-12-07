@@ -863,10 +863,10 @@ const A = {
   range: () => openSheet(sheetHead('Date range') + `<div class="pb2"><div class="acts">${[[1, 'Today'], [7, 'Last 7 days'], [30, 'Last 30 days'], [90, 'Last 90 days']].map(([v, l]) => `<button data-a="setrange" data-id="${v}">${l}<span style="flex:1"></span>${v === u.range ? ic('check', 18) : ''}</button>`).join('')}</div></div>`),
   setrange: v => { u.range = +v; closeSheet(); draw(); },
   ordsort: () => sortSheet(OSORT, u.ordSort, u.ordDesc, 'setsort'),
-  setsort: k => { if (u.ordSort === k) u.ordDesc = !u.ordDesc; else { u.ordSort = k; u.ordDesc = k !== 'cust'; } draw(); { const l = $('#olist', scr); if (l) shimmerList(l); } A.ordsort(); },
+  setsort: k => { if (u.ordSort === k) u.ordDesc = !u.ordDesc; else { u.ordSort = k; u.ordDesc = k !== 'cust'; } draw(); { const l = $('#olist', scr); if (l) ghostList(l); } A.ordsort(); },
   ordfilt: () => filterSheet(OFILT, u.ordF, 'setof', () => plural(ordRows().length, 'order')),
-  setof: id => { setF(u.ordF, id); u.ordLim = 50; draw(); { const l = $('#olist', scr); if (l) shimmerList(l); } A.ordfilt(); },
-  unof: k => { u.ordF[k] = ''; draw(); { const l = $('#olist', scr); if (l) shimmerList(l); } },
+  setof: id => { setF(u.ordF, id); u.ordLim = 50; draw(); { const l = $('#olist', scr); if (l) ghostList(l); } A.ordfilt(); },
+  unof: k => { u.ordF[k] = ''; draw(); { const l = $('#olist', scr); if (l) ghostList(l); } },
   prodsort: () => sortSheet(PSORT, u.prodSort, u.prodDesc, 'setpsort'),
   setpsort: k => { if (u.prodSort === k) u.prodDesc = !u.prodDesc; else { u.prodSort = k; u.prodDesc = k === 'created' || k === 'stock'; } draw(); A.prodsort(); },
   prodfilt: () => filterSheet(PFILT, u.prodF, 'setpf', () => plural(prodRows().length, 'product')),
@@ -1171,38 +1171,63 @@ function closeDrop() { if (closeDrop.t) return; const d = scr.querySelector('.dr
   d.classList.add('out'); if (sc) sc.classList.add('out'); closeDrop.t = setTimeout(fin, 100); }
 let lastR = '';
 const marks = {}, trail = []; // where each screen was scrolled to, and the screens passed through (to tell going back from going on)
-/* Opening a screen or switching a list's tabs: for about a third of a second the coming content shows as soft grey outlines
-   with a shine passing from left to right, then the real content shows through. The real content is already there underneath
-   (taps, screen readers and keys reach it at once); the outline only covers it while it fades. Reduced motion: none. */
-const SKROW = '<div class="skr"><i class="sk sq"></i><span><i class="sk w6"></i><i class="sk w3"></i></span></div>';
-const SKCARD = '<div class="skc"><i class="sk w5"></i><i class="sk w9"></i><i class="sk w7"></i></div>';
-function skelBg(el) { for (let e = el; e && e !== document.documentElement; e = e.parentElement) { const b = getComputedStyle(e).backgroundColor; if (!/^(transparent|rgba\(0, 0, 0, 0\))$/.test(b)) return b; } return getComputedStyle(phone).backgroundColor; }
-function shimmer(top, kind, bg, round, ph) { try {
+/* Moving between screens, as the reference app does it: the screen being left fades away and goes out of focus (about 200 ms),
+   while the new one shows first as a soft ghost of itself (its cards, tags and lines in place, its words and pictures as blurred
+   blobs) that breathes as a shine passes over it, then melts into the real screen. The real screen is there from the start
+   underneath, so taps, keys and screen readers reach it at once, and a touch hurries the rest along. Reduced motion: none of it. */
+function ghostAt(root, top, bg, ms, round) { try {
   if (calm() || !phone.animate) return;
-  const h = (ph || phone.clientHeight) - top; if (h < 90) return;
-  phone.querySelectorAll('.skw').forEach(x => x.remove());
-  const c = document.createElement('div'); c.className = 'skw ' + kind; c.setAttribute('aria-hidden', 'true'); c.inert = true;
-  c.style.top = Math.round(top) + 'px'; c.style.background = bg; if (round) c.style.borderRadius = '26px 26px 0 0';
-  c.innerHTML = kind === 'cards' ? '<i class="sk w4 hh"></i>' + SKCARD.repeat(Math.ceil(h / 140)) : kind === 'home' ? '<div class="skt"><i class="sk"></i><i class="sk"></i><i class="sk"></i></div><i class="sk ch"></i>' + SKROW.repeat(Math.ceil(h / 140)) : SKROW.repeat(Math.ceil(h / 64));
-  phone.insertBefore(c, nav);
-  const a = c.animate([{ opacity: 1 }, { opacity: 1, offset: .62 }, { opacity: 0 }], { duration: 440, easing: 'ease-out', fill: 'forwards' });
-  const done = () => c.remove(); a.onfinish = done; setTimeout(done, 700);
-} catch (e) { phone.querySelectorAll('.skw').forEach(x => x.remove()); } }
-/* a new screen: its header shows at once; below it, the outline of what the screen holds */
-function shimmerScreen(r) { const pr = phone.getBoundingClientRect(), sh = scr.querySelector(':scope > .sh'), tb = scr.querySelector(':scope > .tb, :scope > .mtop');
-  const ch = sh && sh.querySelector('.chips');
-  if (ch) shimmer(ch.getBoundingClientRect().bottom - pr.top + 6, 'rows', skelBg(sh)); // a list: its search and tabs show at once, the rows below come in
-  else if (sh) shimmer(sh.getBoundingClientRect().top - pr.top, r === 'home' ? 'home' : sh.classList.contains('gray') ? 'cards' : 'rows', skelBg(sh), true);
-  else if (tb) shimmer(tb.getBoundingClientRect().bottom - pr.top, scr.classList.contains('cards') ? 'cards' : 'rows', skelBg(scr)); }
-/* a list's tab changed: the outline covers the list, from its top (or the bottom of the tabs, once scrolled) down */
-/* where the outline goes is measured before the list changes, so the new rows are laid out once, with the next frame */
+  phone.querySelectorAll('.gh.p').forEach(x => x.remove());
+  const pr = phone.getBoundingClientRect(), h = phone.clientHeight - top; if (h < 80) return;
+  /* this frame: a plain cover in the screen's colour (the screen being left is still on top of it); a frame later: the ghost is
+     traced into it and starts to play. Splitting the work keeps each frame short on a slow phone. */
+  const g = document.createElement('div'); g.className = 'gh p'; g.setAttribute('aria-hidden', 'true'); g.inert = true; g.style.background = bg;
+  g.style.cssText += `left:0;right:0;top:${Math.round(top)}px;height:${Math.round(h)}px;` + (round ? 'border-radius:26px 26px 0 0' : '');
+  phone.insertBefore(g, nav); setTimeout(() => g.isConnected && g.remove(), ms + 600);
+  requestAnimationFrame(() => requestAnimationFrame(() => { try { if (!g.isConnected) return; const q = phone.getBoundingClientRect();
+    g.append(...H.ghost(root, { left: q.left, top: q.top + top, width: q.width, height: h }, bg).childNodes); H.ghostPlay(g, ms); } catch (e) { g.remove(); } }));
+} catch (e) { phone.querySelectorAll('.gh.p').forEach(x => x.remove()); } }
+/* a new screen: what stays in place (the top bar with Back, a tab's title, Home's dark summary) shows at once; the rest is ghosted */
+function ghostScreen(ms) { const pr = phone.getBoundingClientRect(), sh = scr.querySelector(':scope > .sh'), hd = scr.querySelector(':scope > .hd'), tb = scr.querySelector(':scope > .tb, :scope > .mtop');
+  if (sh) { const st = sh.getBoundingClientRect().top - pr.top, hb = hd ? hd.getBoundingClientRect().bottom - pr.top : 0; ghostAt(scr, Math.max(st, 0), skelBg(sh), ms, hd && st >= hb - 1 && getComputedStyle(sh).borderTopLeftRadius !== '0px'); }
+  else ghostAt(scr, tb ? tb.getBoundingClientRect().bottom - pr.top : 0, skelBg(scr), ms); }
+function skelBg(el) { for (let e = el; e && e !== document.documentElement; e = e.parentElement) { const b = getComputedStyle(e).backgroundColor; if (!/^(transparent|rgba\(0, 0, 0, 0\))$/.test(b)) return b; } return getComputedStyle(phone).backgroundColor; }
+/* the screen being left: its own elements (not copies) are moved into a lifeless layer over the new screen, which fades and blurs away.
+   Only what was on show goes with it; rows further down are dropped first. */
+function leaveOld(ms) { try {
+  if (calm() || !phone.animate || !scr.firstElementChild) return;
+  phone.querySelectorAll('.xo').forEach(x => x.remove());
+  const pr = phone.getBoundingClientRect(), y = scr.scrollTop, lim = pr.bottom + 40;
+  const cut = el => { for (const k of Array.from(el.children)) { const r = k.getBoundingClientRect(); if (r.top > lim) k.remove(); else if (r.bottom > lim && r.height > pr.height * .6) cut(k); } };
+  cut(scr);
+  const c = document.createElement('main'); c.className = 'xo ' + scr.className; c.setAttribute('aria-hidden', 'true'); c.inert = true;
+  const bg = getComputedStyle(scr).backgroundColor; c.style.background = /^(transparent|rgba\(0, 0, 0, 0\))$/.test(bg) ? getComputedStyle(phone).backgroundColor : bg;
+  c.append(...scr.childNodes); c.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
+  if (y && c.firstElementChild) { c.style.overflow = 'hidden'; c.firstElementChild.style.marginTop = -y + 'px'; } phone.insertBefore(c, nav); // where it was scrolled to, without measuring anything
+  const a = c.animate([{ opacity: 1, filter: 'blur(0)' }, { opacity: .55, filter: 'blur(3px)', offset: .45 }, { opacity: 0, filter: 'blur(7px)' }], { duration: ms, easing: 'cubic-bezier(.3,0,.3,1)', fill: 'forwards' });
+  const done = () => c.remove(); a.onfinish = done; setTimeout(done, ms + 300);
+} catch (e) { phone.querySelectorAll('.xo').forEach(x => x.remove()); } }
+/* a touch while a screen is still coming in hurries it along */
+phone.addEventListener('pointerdown', () => phone.querySelectorAll('.gh.p, .xo, .xr').forEach(x => x.getAnimations().forEach(a => { if (a.playbackRate < 4) a.updatePlaybackRate(4); })), true);
+/* a list's tab changed: from the top of the list (or the bottom of the tabs, once scrolled) down, the new rows show as their ghost.
+   Where it goes is measured before the list changes. */
 function listSpot(l) { if (calm() || !phone.animate) return null; const pr = phone.getBoundingClientRect(), ch = scr.querySelector('.chips');
-  return [Math.max(l.getBoundingClientRect().top, ch ? ch.getBoundingClientRect().bottom : 0, pr.top) - pr.top, skelBg(l), phone.clientHeight]; }
-function shimmerList(l, at) { const g = at === undefined ? listSpot(l) : at; if (!g) return fadeIn(l); shimmer(g[0], 'rows', g[1], false, g[2]); }
+  return [Math.max(l.getBoundingClientRect().top, ch ? ch.getBoundingClientRect().bottom : 0, pr.top) - pr.top, skelBg(l)]; }
+/* the rows being left: moved (not copied) into a lifeless layer just where they were, above the ghost, which fades and blurs away */
+function leaveRows(l) { try {
+  const pr = phone.getBoundingClientRect(), sr = scr.getBoundingClientRect(), lr = l.getBoundingClientRect(), lim = pr.bottom + 40;
+  for (const k of Array.from(l.children)) if (k.getBoundingClientRect().top > lim) k.remove();
+  const c = document.createElement('div'); c.className = 'xr ' + l.className; c.setAttribute('aria-hidden', 'true'); c.inert = true;
+  c.style.cssText = `position:absolute;z-index:21;pointer-events:none;left:${lr.left - sr.left}px;top:${lr.top - sr.top + scr.scrollTop}px;width:${lr.width}px`;
+  c.append(...l.childNodes); c.querySelectorAll('[id]').forEach(x => x.removeAttribute('id')); l.after(c);
+  const a = c.animate([{ opacity: 1, filter: 'blur(0)' }, { opacity: 0, filter: 'blur(5px)' }], { duration: 170, easing: 'cubic-bezier(.3,0,.3,1)', fill: 'forwards' });
+  const done = () => c.remove(); a.onfinish = done; setTimeout(done, 450);
+} catch (e) { scr.querySelectorAll('.xr').forEach(x => x.remove()); } }
+function ghostList(l, at) { const g = at === undefined ? listSpot(l) : at; if (!g) return fadeIn(l); ghostAt(l, g[0], g[1], 460); }
 function draw() {
   H.freshen();
   if (closeDrop.t) { clearTimeout(closeDrop.t); closeDrop.t = 0; u.drop = false; }
-  const { r, id } = cur(), v = VIEWS[r] || vHome, key = r + '/' + (id || ''), pushed = ['order', 'fulfil', 'neworder', 'product', 'customer', 'discount', 'draft', 'refund', 'sale'].includes(r);
+  const lastR0 = lastR.split('/')[0], { r, id } = cur(), v = VIEWS[r] || vHome, key = r + '/' + (id || ''), pushed = ['order', 'fulfil', 'neworder', 'product', 'customer', 'discount', 'draft', 'refund', 'sale'].includes(r);
   if (r !== 'refund' && u.rf) u.rf = null;
   if (r !== 'product' && u.pd) u.pd = null;
   if (r !== 'sale' && u.qs && u.qs.step === 'done') u.qs = null;
@@ -1210,11 +1235,11 @@ function draw() {
   const moved = key !== lastR, back = moved && trail[trail.length - 2] === key, rep = go.rep; go.rep = false;
   if (!lastR) trail.push(key); else if (moved) { marks[lastR] = scr.scrollTop; if (back) trail.pop(); else if (rep) trail[trail.length - 1] = key; else { trail.push(key); if (trail.length > 40) trail.shift(); } }
   const keep = !moved ? scr.scrollTop : back ? marks[key] || 0 : 0; if (moved) u.drop = false; // going back returns to the same place in the list
-  const sk = moved && lastR && !back && r !== 'menu' && r !== 'sale' && !scr.classList.contains('mn');
-  if (moved && lastR) { if (r === 'menu' || scr.classList.contains('mn')) fadeCopy(r !== 'menu'); else if (!sk) coverOld(pushed || scr.classList.contains('wh')); }
+  const menu = r === 'menu' || scr.classList.contains('mn'), sk = moved && lastR && !back && !menu && r !== 'sale', fromTab = !scr.querySelector(':scope > .tb');
+  if (moved && lastR) { if (menu) fadeCopy(r !== 'menu'); else if (r === 'sale') coverOld(true); else leaveOld(back ? 220 : 200); }
   CH.length = 0; scr.innerHTML = v(id); scr.className = pushed ? (['order', 'draft', 'product', 'customer', 'discount'].includes(r) ? 'wh cards' : 'wh') : r === 'menu' ? 'mn' : ''; $('.sbar').classList.toggle('dk', pushed);
   fitTa($('textarea.ttin', scr)); scr.scrollTop = keep; lastR = key; miniTitle();
-  if (sk) shimmerScreen(r);
+  if (sk) ghostScreen(pushed ? 640 : fromTab && TABOF[r] !== TABOF[lastR0] ? 540 : 600);
   if (r === 'home') metInView(false); // the chosen number stays in view
   chipInView(false);
   const t = TABOF[r] || 'home', hideNav = ['fulfil', 'neworder', 'product', 'refund', 'menu', 'sale'].includes(r), unf = S().orders.some(o => o.fulfill === 'unfulfilled' && o.payment !== 'refunded' && !o.cancelled);
@@ -1227,7 +1252,7 @@ function draw() {
 /* a list's tabs switch in place: the header, search and scroll stay, only the rows change, with the same short fade */
 function tabIn(act, id, sel, html) { const l = $(sel, scr); if (!l) return draw();
   scr.querySelectorAll(`.chips [data-a=${act}]`).forEach(b => { const on = b.dataset.id === id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
-  const at = listSpot(l); l.innerHTML = html(); shimmerList(l, at); chipInView(true); }
+  const at = listSpot(l); if (at) leaveRows(l); l.innerHTML = html(); ghostList(l, at); chipInView(true); }
 /* Show more: the rows already there stay as they are (same elements, same place); only the new rows are added, and they ease in.
    When the pressed button goes away, the first new row takes the focus, so a screen reader carries on from there */
 function moreIn(sel, row, html) { const l = $(sel, scr); if (!l) return; const n = l.querySelectorAll(row).length, t = document.createElement('div'); t.innerHTML = html();

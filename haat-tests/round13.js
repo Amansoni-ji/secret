@@ -59,15 +59,15 @@ const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) +
   await p.bringToFront();
   const watchXf = () => p.evaluate(() => { window.__xf = []; const o = new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.classList && n.classList.contains('xf')) window.__xf.push({ bg: getComputedStyle(n).backgroundColor, body: n.firstElementChild ? getComputedStyle(n.firstElementChild).backgroundColor : null, hidden: n.getAttribute('aria-hidden') }); }))); o.observe(document.querySelector('#phone'), { childList: true }); });
   await go('home'); await watchXf(); await p.click('#nav a[href="#/orders"]'); await W(p, 60);
-  const tabCover = await p.evaluate(() => { const e = document.querySelector('.skw'); return e && { hidden: e.getAttribute('aria-hidden'), top: e.getBoundingClientRect().top, chips: document.querySelector('#scr .chips').getBoundingClientRect().bottom }; });
-  ok(tabCover && tabCover.hidden === 'true' && tabCover.top >= tabCover.chips, 'tab switch: the header, search and tabs show at once, the rows come in under a shining outline (round 21): ' + JSON.stringify(tabCover));
-  await W(p, 300); ok(!(await p.locator('.xf').count()), 'tab fade cleaned up');
+  const tabCover = await p.evaluate(() => { const e = document.querySelector('.gh.p'); return e && { hidden: e.getAttribute('aria-hidden'), top: e.getBoundingClientRect().top, hd: document.querySelector('#scr > .hd').getBoundingClientRect().bottom }; });
+  ok(tabCover && tabCover.hidden === 'true' && tabCover.top >= tabCover.hd - 1, 'tab switch: the title shows at once, the rest comes in as a ghost of itself (round 22): ' + JSON.stringify(tabCover));
+  await W(p, 900); ok(!(await p.locator('.xf, .xo, .gh').count()), 'tab fade cleaned up');
   await p.evaluate(() => { document.querySelector('#scr').scrollTop = 640; }); await W(p, 100); const y0 = await p.evaluate(() => document.querySelector('#scr').scrollTop);
   const href = await p.evaluate(() => [...document.querySelectorAll('#olist a.li')].find(a => a.getBoundingClientRect().top > 220).getAttribute('href'));
   await watchXf(); await p.click(`#olist a[href="${href}"]`); await W(p, 60);
-  const pushCover = await p.evaluate(() => { const e = document.querySelector('.skw'); return e && e.classList.contains('cards') && Math.round(e.getBoundingClientRect().top); });
-  ok(pushCover >= 40, 'opening an order: the top bar shows at once, card outlines shine below it (round 21): ' + pushCover);
-  await W(p, 350); ok(!(await p.locator('.xf').count()), 'detail fade cleaned up');
+  const pushCover = await p.evaluate(() => { const e = document.querySelector('.gh.p'); return e && Math.round(e.getBoundingClientRect().top); });
+  ok(pushCover >= 40, 'opening an order: the top bar shows at once, the ghost of its cards below it (round 22): ' + pushCover);
+  await W(p, 900); ok(!(await p.locator('.xf, .xo, .gh').count()), 'detail fade cleaned up');
 
   // 5. big title shrinks into the top bar when scrolled under it
   const no = href.split('/').pop();
@@ -96,7 +96,7 @@ const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) +
     const q = await page({ colorScheme: scheme }); const cdp = await q.context().newCDPSession(q); await cdp.send('DOM.enable'); await cdp.send('CSS.enable');
     const seen = new Set(), miss = [];
     const audit = async where => { await W(q, 250);
-      const n = await q.evaluate(() => { const els = [...document.querySelectorAll('a[href], button:not([disabled]), label.tog, label.addp, [role=button], .li')].filter(el => { const r = el.getBoundingClientRect(); return r.width && r.height && r.bottom > 0 && r.top < innerHeight && !el.closest('.sghost, .xf') && getComputedStyle(el).pointerEvents !== 'none'; }); els.forEach((el, i) => el.setAttribute('data-pi', i)); return els.length; });
+      const n = await q.evaluate(() => { const els = [...document.querySelectorAll('a[href], button:not([disabled]), label.tog, label.addp, [role=button], .li')].filter(el => { const r = el.getBoundingClientRect(); return r.width && r.height && r.bottom > 0 && r.top < innerHeight && !el.closest('.sghost, .xf, .xo, .xr, .gh') && getComputedStyle(el).pointerEvents !== 'none'; }); els.forEach((el, i) => el.setAttribute('data-pi', i)); return els.length; });
       const { root } = await cdp.send('DOM.getDocument', { depth: -1 });
       for (let i = 0; i < n; i++) {
         const st = el => { const c = getComputedStyle(el); return [c.backgroundColor, c.color, c.transform, c.opacity, c.filter, c.boxShadow].join('|'); };
@@ -143,7 +143,7 @@ const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) +
 
   // 10. reduce motion: nothing slides or fades, things just appear and go
   const rm = await page({ reducedMotion: 'reduce' }); await rm.goto(B + 'app.html#/home'); await W(rm);
-  await rm.click('#nav a[href="#/orders"]'); ok(!(await rm.locator('.xf').count()), 'reduce motion: no screen fade');
+  await rm.click('#nav a[href="#/orders"]'); ok(!(await rm.locator('.xf, .xo, .gh').count()), 'reduce motion: no screen fade');
   await rm.click('[data-a=ordsort]'); await W(rm); await rm.click('#sheet [data-a=close]'); ok(!(await rm.locator('.sghost').count()), 'reduce motion: sheet closes without sliding');
   await rm.click('.hd .ttl'); await W(rm, 150); await rm.click('.hd .ttl'); ok(!(await rm.locator('.drop').count()), 'reduce motion: title menu closes at once');
 

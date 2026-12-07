@@ -1171,16 +1171,16 @@ function closeDrop() { if (closeDrop.t) return; const d = scr.querySelector('.dr
   d.classList.add('out'); if (sc) sc.classList.add('out'); closeDrop.t = setTimeout(fin, 100); }
 let lastR = '';
 const marks = {}, trail = []; // where each screen was scrolled to, and the screens passed through (to tell going back from going on)
-/* Moving between screens, as the reference app does it: the screen being left fades away and goes out of focus (about 200 ms),
-   while the new one shows first as a soft ghost of itself (its cards, tags and lines in place, its words and pictures as blurred
+/* Moving between screens, as the reference app does it: the new screen's title or top bar shows at once, and below it the
+   screen shows first as a soft ghost of itself (its cards, tags and lines in place, its words and pictures as blurred
    blobs) that breathes as a shine passes over it, then melts into the real screen. The real screen is there from the start
    underneath, so taps, keys and screen readers reach it at once, and a touch hurries the rest along. Reduced motion: none of it. */
 function ghostAt(root, top, bg, ms, round) { try {
   if (calm() || !phone.animate) return;
   phone.querySelectorAll('.ghst.p').forEach(x => x.remove());
   const pr = phone.getBoundingClientRect(), h = phone.clientHeight - top; if (h < 80) return;
-  /* this frame: a plain cover in the screen's colour (the screen being left is still on top of it); a frame later: the ghost is
-     traced into it and starts to play. Splitting the work keeps each frame short on a slow phone. */
+  /* this frame: a plain cover in the screen's colour, so the tap is answered with very little work; a frame later the ghost is
+     traced into it and fades in. Splitting the work keeps each frame short on a slow phone. */
   const g = document.createElement('div'); g.className = 'ghst p'; g.setAttribute('aria-hidden', 'true'); g.inert = true; g.style.background = bg;
   g.style.cssText += `left:0;right:0;top:${Math.round(top)}px;height:${Math.round(h)}px;` + (round ? 'border-radius:26px 26px 0 0' : '');
   phone.insertBefore(g, nav); setTimeout(() => g.isConnected && g.remove(), ms + 600);
@@ -1192,38 +1192,13 @@ function ghostScreen(ms) { const pr = phone.getBoundingClientRect(), sh = scr.qu
   if (sh) { const st = sh.getBoundingClientRect().top - pr.top, hb = hd ? hd.getBoundingClientRect().bottom - pr.top : 0; ghostAt(scr, Math.max(st, 0), skelBg(sh), ms, hd && st >= hb - 1 && getComputedStyle(sh).borderTopLeftRadius !== '0px'); }
   else ghostAt(scr, tb ? tb.getBoundingClientRect().bottom - pr.top : 0, skelBg(scr), ms); }
 function skelBg(el) { for (let e = el; e && e !== document.documentElement; e = e.parentElement) { const b = getComputedStyle(e).backgroundColor; if (!/^(transparent|rgba\(0, 0, 0, 0\))$/.test(b)) return b; } return getComputedStyle(phone).backgroundColor; }
-/* the screen being left: its own elements (not copies) are moved into a lifeless layer over the new screen, which fades and blurs away.
-   Only what was on show goes with it; rows further down are dropped first. */
-function leaveOld(ms) { try {
-  if (calm() || !phone.animate || !scr.firstElementChild) return;
-  phone.querySelectorAll('.xo').forEach(x => x.remove());
-  const pr = phone.getBoundingClientRect(), y = scr.scrollTop, lim = pr.bottom + 40;
-  const cut = el => { for (const k of Array.from(el.children)) { const r = k.getBoundingClientRect(); if (r.top > lim) k.remove(); else if (r.bottom > lim && r.height > pr.height * .6) cut(k); } };
-  cut(scr);
-  const c = document.createElement('main'); c.className = 'xo ' + scr.className; c.setAttribute('aria-hidden', 'true'); c.inert = true;
-  const bg = getComputedStyle(scr).backgroundColor; c.style.background = /^(transparent|rgba\(0, 0, 0, 0\))$/.test(bg) ? getComputedStyle(phone).backgroundColor : bg;
-  c.append(...scr.childNodes); c.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
-  if (y && c.firstElementChild) { c.style.overflow = 'hidden'; c.firstElementChild.style.marginTop = -y + 'px'; } phone.insertBefore(c, nav); // where it was scrolled to, without measuring anything
-  const a = c.animate([{ opacity: 1, filter: 'blur(0)' }, { opacity: .55, filter: 'blur(3px)', offset: .45 }, { opacity: 0, filter: 'blur(7px)' }], { duration: ms, easing: 'cubic-bezier(.3,0,.3,1)', fill: 'forwards' });
-  const done = () => c.remove(); a.onfinish = done; setTimeout(done, ms + 300);
-} catch (e) { phone.querySelectorAll('.xo').forEach(x => x.remove()); } }
 /* a touch while a screen is still coming in hurries it along */
-phone.addEventListener('pointerdown', () => phone.querySelectorAll('.ghst.p, .xo, .xr').forEach(x => x.getAnimations().forEach(a => { if (a.playbackRate < 4) a.updatePlaybackRate(4); })), true);
+phone.addEventListener('pointerdown', () => phone.querySelectorAll('.ghst.p').forEach(x => x.getAnimations().forEach(a => { if (a.playbackRate < 4) a.updatePlaybackRate(4); })), true);
 /* a list's tab changed: from the top of the list (or the bottom of the tabs, once scrolled) down, the new rows show as their ghost.
    Where it goes is measured before the list changes. */
 function listSpot(l) { if (calm() || !phone.animate) return null; const pr = phone.getBoundingClientRect(), ch = scr.querySelector('.chips');
   return [Math.max(l.getBoundingClientRect().top, ch ? ch.getBoundingClientRect().bottom : 0, pr.top) - pr.top, skelBg(l)]; }
-/* the rows being left: moved (not copied) into a lifeless layer just where they were, above the ghost, which fades and blurs away */
-function leaveRows(l) { try {
-  const pr = phone.getBoundingClientRect(), sr = scr.getBoundingClientRect(), lr = l.getBoundingClientRect(), lim = pr.bottom + 40;
-  for (const k of Array.from(l.children)) if (k.getBoundingClientRect().top > lim) k.remove();
-  const c = document.createElement('div'); c.className = 'xr ' + l.className; c.setAttribute('aria-hidden', 'true'); c.inert = true;
-  c.style.cssText = `position:absolute;z-index:21;pointer-events:none;left:${lr.left - sr.left}px;top:${lr.top - sr.top + scr.scrollTop}px;width:${lr.width}px`;
-  c.append(...l.childNodes); c.querySelectorAll('[id]').forEach(x => x.removeAttribute('id')); l.after(c);
-  const a = c.animate([{ opacity: 1, filter: 'blur(0)' }, { opacity: 0, filter: 'blur(5px)' }], { duration: 170, easing: 'cubic-bezier(.3,0,.3,1)', fill: 'forwards' });
-  const done = () => c.remove(); a.onfinish = done; setTimeout(done, 450);
-} catch (e) { scr.querySelectorAll('.xr').forEach(x => x.remove()); } }
-function ghostList(l, at) { const g = at === undefined ? listSpot(l) : at; if (!g) return fadeIn(l); ghostAt(l, g[0], g[1], 460); }
+function ghostList(l, at) { const g = at === undefined ? listSpot(l) : at; if (!g) return fadeIn(l); ghostAt(l, g[0], g[1], 320); }
 function draw() {
   H.freshen();
   if (closeDrop.t) { clearTimeout(closeDrop.t); closeDrop.t = 0; u.drop = false; }
@@ -1236,10 +1211,11 @@ function draw() {
   if (!lastR) trail.push(key); else if (moved) { marks[lastR] = scr.scrollTop; if (back) trail.pop(); else if (rep) trail[trail.length - 1] = key; else { trail.push(key); if (trail.length > 40) trail.shift(); } }
   const keep = !moved ? scr.scrollTop : back ? marks[key] || 0 : 0; if (moved) u.drop = false; // going back returns to the same place in the list
   const menu = r === 'menu' || scr.classList.contains('mn'), sk = moved && lastR && !back && !menu && r !== 'sale', fromTab = !scr.querySelector(':scope > .tb');
-  if (moved && lastR) { if (menu) fadeCopy(r !== 'menu'); else if (r === 'sale') coverOld(true); else leaveOld(back ? 220 : 200); }
+  if (moved && lastR) { if (menu) fadeCopy(r !== 'menu'); else if (r === 'sale') coverOld(true); }
   CH.length = 0; scr.innerHTML = v(id); scr.className = pushed ? (['order', 'draft', 'product', 'customer', 'discount'].includes(r) ? 'wh cards' : 'wh') : r === 'menu' ? 'mn' : ''; $('.sbar').classList.toggle('dk', pushed);
   fitTa($('textarea.ttin', scr)); scr.scrollTop = keep; lastR = key; miniTitle();
-  if (sk) ghostScreen(pushed ? 640 : fromTab && TABOF[r] !== TABOF[lastR0] ? 540 : 600);
+  if (moved && lastR && back && !menu && r !== 'sale') fadeIn(scr, 170); // going back: the screen is already known, it just fades up
+  if (sk) ghostScreen(pushed ? 420 : fromTab && TABOF[r] !== TABOF[lastR0] ? 360 : 400);
   if (r === 'home') metInView(false); // the chosen number stays in view
   chipInView(false);
   const t = TABOF[r] || 'home', hideNav = ['fulfil', 'neworder', 'product', 'refund', 'menu', 'sale'].includes(r), unf = S().orders.some(o => o.fulfill === 'unfulfilled' && o.payment !== 'refunded' && !o.cancelled);
@@ -1252,7 +1228,7 @@ function draw() {
 /* a list's tabs switch in place: the header, search and scroll stay, only the rows change, with the same short fade */
 function tabIn(act, id, sel, html) { const l = $(sel, scr); if (!l) return draw();
   scr.querySelectorAll(`.chips [data-a=${act}]`).forEach(b => { const on = b.dataset.id === id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
-  const at = listSpot(l); if (at) leaveRows(l); l.innerHTML = html(); ghostList(l, at); chipInView(true); }
+  const at = listSpot(l); l.innerHTML = html(); ghostList(l, at); chipInView(true); }
 /* Show more: the rows already there stay as they are (same elements, same place); only the new rows are added, and they ease in.
    When the pressed button goes away, the first new row takes the focus, so a screen reader carries on from there */
 function moreIn(sel, row, html) { const l = $(sel, scr); if (!l) return; const n = l.querySelectorAll(row).length, t = document.createElement('div'); t.innerHTML = html();

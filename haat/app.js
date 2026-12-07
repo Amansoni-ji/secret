@@ -896,7 +896,7 @@ function wthemePref() { try { const v = localStorage.getItem(WTHEME); return WTH
 const wsysDark = () => !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
 function applyWTheme() { const p = wthemePref(), h = decodeURIComponent(location.hash.slice(1)), dark = ADMIN_RE.test(h) && h !== 'pos' && (p === 'dark' || (p === 'system' && wsysDark())); document.documentElement.dataset.theme = dark ? 'dark' : 'light'; }
 /* The coming page as a soft ghost of itself, traced from the real layout just drawn (as the reference app shows a page that
-   is still loading): its cards, fields, tags and lines in their own colours, its words, icons and pictures as soft blurred blobs.
+   is still loading): its cards, fields, tags and lines in their own colours, its words, icons and pictures as soft blobs.
    box is the part of the viewport to cover; bg the colour behind it. Shared by the website and the phone app. */
 function hGhost(root, box, bg) {
   const top = box.top, bot = box.top + box.height, left = box.left, right = box.left + box.width, S1 = [], S2 = [], rg = document.createRange();
@@ -904,12 +904,12 @@ function hGhost(root, box, bg) {
   const parts = c => { const m = /rgba?\(([^)]+)\)/.exec(c || ''); return m ? m[1].split(/[\s,\/]+/).filter(Boolean).map(Number) : null; };
   const alpha = c => { const p = parts(c); return !p ? 0 : p.length > 3 ? p[3] : 1; };
   const tint = (c, k) => { const p = parts(c) || [128, 128, 128]; return `rgba(${p[0]},${p[1]},${p[2]},${k})`; };
-  const put = (to, x, y, w, h, css, inner) => { if (n > 500 || w < 2 || h < 1 || y + h <= top || y >= bot || x + w <= left || x >= right) return; n++;
+  const put = (to, x, y, w, h, css, inner) => { if (n > 320 || w < 2 || h < 1 || y + h <= top || y >= bot || x + w <= left || x >= right) return; n++;
     to.push(`<i style="left:${Math.round(x - left)}px;top:${Math.round(y - top)}px;width:${Math.round(w)}px;height:${Math.round(h)}px;${css}">${inner || ''}</i>`); };
   const words = (t, cs) => { rg.selectNodeContents(t); const fs = parseFloat(cs.fontSize) || 14, col = tint(cs.color, .55);
-    for (const r of rg.getClientRects()) { const h = Math.min(r.height, Math.max(5, fs * .7)); put(S2, r.left, r.top + (r.height - h) / 2, r.width, h, `background:${col};border-radius:${h / 2}px`); } };
+    for (const r of rg.getClientRects()) { const h = Math.min(r.height, Math.max(5, fs * .7)); put(S2, r.left, r.top + (r.height - h) / 2, r.width, h, `background:${col};border-radius:${h / 2}px;box-shadow:0 0 4px ${col}`); } };
   const walk = (el, ecs) => {
-    for (let c = el.firstChild; c && n <= 500; c = c.nextSibling) {
+    for (let c = el.firstChild; c && n <= 320; c = c.nextSibling) {
       if (c.nodeType === 3) { if (c.data.trim()) words(c, ecs || getComputedStyle(el)); continue; }
       if (c.nodeType !== 1 || c.classList.contains('ghst') || c.classList.contains('xr')) continue;
       const r = c.getBoundingClientRect(); if (r.bottom <= top || r.top >= bot || !r.width || !r.height) continue;
@@ -941,13 +941,14 @@ function hGhost(root, box, bg) {
   g.innerHTML = `<div class="ghs">${S1.join('')}</div><div class="ght">${S2.join('')}</div>`;
   return g;
 }
-/* How a ghost plays: it shows at once (under whatever is fading away), breathes while a shine passes left to right, then melts
-   away (its blobs blur out) as the real page underneath comes through. ms is the whole time; the last ~230 ms are the melt. */
+/* How a ghost plays: its shapes fade in over the plain cover, it breathes while a shine passes left to right, then melts
+   away as the real page underneath comes through. ms is the whole time; the last ~150 ms are the melt. Only opacity and
+   movement are animated (no blur), so a phone's graphics chip plays it without redrawing anything. */
 function hGhostPlay(g, ms) {
-  const k = 1 - Math.min(.6, 230 / ms), t = g.querySelector('.ght'), s = g.querySelector('.ghs');
-  const a = g.animate([{ opacity: 1 }, { opacity: 1, offset: k }, { opacity: 0 }], { duration: ms, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
-  if (t) t.animate([{ opacity: .75, filter: 'blur(2.5px)' }, { opacity: .4, filter: 'blur(2.5px)', offset: k * .55 }, { opacity: .8, filter: 'blur(2.5px)', offset: k }, { opacity: .5, filter: 'blur(9px)' }], { duration: ms, easing: 'ease-in-out', fill: 'forwards' });
-  if (s) s.animate([{ opacity: .8 }, { opacity: .65, offset: k * .55 }, { opacity: .85, offset: k }, { opacity: .6 }], { duration: ms, easing: 'ease-in-out', fill: 'forwards' });
+  const k = 1 - Math.min(.55, 150 / ms), t = g.querySelector('.ght'), s = g.querySelector('.ghs'), e = 'cubic-bezier(.4,0,.2,1)';
+  const a = g.animate([{ opacity: 1 }, { opacity: 1, offset: k }, { opacity: 0 }], { duration: ms, easing: e, fill: 'forwards' });
+  if (t) t.animate([{ opacity: 0 }, { opacity: .7, offset: .2 }, { opacity: .42, offset: k * .7 }, { opacity: .7, offset: k }, { opacity: .5 }], { duration: ms, easing: 'ease-in-out', fill: 'forwards' });
+  if (s) s.animate([{ opacity: 0 }, { opacity: .85, offset: .2 }, { opacity: .7, offset: k * .7 }, { opacity: .85 }], { duration: ms, easing: 'ease-in-out', fill: 'forwards' });
   const done = () => g.remove(); a.onfinish = done; setTimeout(done, ms + 400); return a;
 }
 const wcalm = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || document.visibilityState === 'hidden';
@@ -959,8 +960,8 @@ function wshim(el, ms) { try {
   let bg = ''; for (let e = el; e && e !== document.documentElement; e = e.parentElement) { const b = getComputedStyle(e).backgroundColor; if (!/^(transparent|rgba\(0, 0, 0, 0\))$/.test(b)) { bg = b; break; } }
   const c = bg || getComputedStyle(document.body).backgroundColor, g = document.createElement('div'); g.className = 'ghst w'; g.setAttribute('aria-hidden', 'true'); g.inert = true; g.style.background = c;
   Object.assign(g.style, { left: r.left + 'px', top: top + 'px', width: r.width + 'px', height: h + 'px' });
-  document.body.appendChild(g); setTimeout(() => g.isConnected && g.remove(), (ms || 520) + 600);
-  requestAnimationFrame(() => requestAnimationFrame(() => { try { if (!g.isConnected || !el.isConnected) return g.remove(); g.append(...hGhost(el, { left: r.left, top, width: r.width, height: h }, c).childNodes); hGhostPlay(g, ms || 520); } catch (e) { g.remove(); } })); // traced a frame later, so each frame stays short
+  document.body.appendChild(g); setTimeout(() => g.isConnected && g.remove(), (ms || 400) + 600);
+  requestAnimationFrame(() => requestAnimationFrame(() => { try { if (!g.isConnected || !el.isConnected) return g.remove(); g.append(...hGhost(el, { left: r.left, top, width: r.width, height: h }, c).childNodes); hGhostPlay(g, ms || 400); } catch (e) { g.remove(); } })); // traced a frame later, so each frame stays short
 } catch (e) { document.querySelectorAll('.ghst.w').forEach(x => x.remove()); } }
 function render() {
   freshen();
@@ -979,7 +980,7 @@ function render() {
   const [html, after] = view(h);
   app.innerHTML = html; applyWTheme(); if (after) after();
   const sn = $('.setx-nav'), son = sn && $('.setx-nav a.on'); if (son && sn.scrollWidth > sn.clientWidth) sn.scrollLeft = son.offsetLeft - 12;
-  if (nav) { window.scrollTo(0, 0); if (was) wshim(ADMIN_RE.test(h) ? $('main.pg') : STORE_RE.test(h) ? $('.sf main') || $('.sf > :nth-child(3)') : null, ADMIN_RE.test(h) ? 560 : 520); document.title = ADMIN_RE.test(h) ? S.store.name + ' · Haat admin' : STORE_RE.test(h) ? S.store.name : 'Haat — commerce platform'; }
+  if (nav) { window.scrollTo(0, 0); if (was) wshim(ADMIN_RE.test(h) ? $('main.pg') : STORE_RE.test(h) ? $('.sf main') || $('.sf > :nth-child(3)') : null, ADMIN_RE.test(h) ? 420 : 400); document.title = ADMIN_RE.test(h) ? S.store.name + ' · Haat admin' : STORE_RE.test(h) ? S.store.name : 'Haat — commerce platform'; }
 }
 const go = h => { if (location.hash.slice(1) === h) render(); else location.hash = h; };
 
@@ -1011,8 +1012,8 @@ const ACT = {
   metric: k => { ui.metric = k; render(); },
   step: k => { ui.step = ui.step === k ? '' : k; render(); },
   hideguide: () => { S.flags.guideHidden = true; save(); render(); },
-  otab: k => { ui.ordTab = k; IX.ord.page = 0; ui.sel.clear(); if (location.hash.slice(1) !== 'admin-orders') location.hash = 'admin-orders'; else { render(); wshim($('main.pg .card .scroll'), 440); } },
-  ptab: k => { ui.prodTab = k; IX.prod.page = 0; ui.sel.clear(); render(); wshim($('main.pg .card .scroll'), 440); },
+  otab: k => { ui.ordTab = k; IX.ord.page = 0; ui.sel.clear(); if (location.hash.slice(1) !== 'admin-orders') location.hash = 'admin-orders'; else { render(); wshim($('main.pg .card .scroll'), 320); } },
+  ptab: k => { ui.prodTab = k; IX.prod.page = 0; ui.sel.clear(); render(); wshim($('main.pg .card .scroll'), 320); },
   'bulk-clear': () => { ui.sel.clear(); render(); },
   'bulk-ful': () => { let n = 0; S.orders.forEach(o => { if (ui.sel.has(o.no) && o.fulfill === 'unfulfilled' && o.payment !== 'refunded') { o.fulfill = 'fulfilled'; o.events.push({ t: Date.now(), m: 'Marked as fulfilled' }); n++; } }); ui.sel.clear(); save(); render(); toast(n ? `${n} order${n > 1 ? 's' : ''} marked as fulfilled` : 'Nothing to fulfil in the selection'); },
   'bulk-paid': () => undoable(() => { let n = 0; S.orders.forEach(o => { if (ui.sel.has(o.no) && o.payment === 'pending') { o.payment = 'paid'; o.events.push({ t: Date.now(), m: 'Payment of ' + money(o.total) + ' marked as received' }); n++; } }); ui.sel.clear(); save(); render(); toast(n ? `${n} payment${n > 1 ? 's' : ''} captured` : 'No pending payments in the selection'); }),

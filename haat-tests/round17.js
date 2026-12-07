@@ -56,7 +56,7 @@ const J = JSON.stringify;
   ok((await kept()) === '111', 'the header, search and list stay in place on a tab change: ' + (await kept()));
   ok(J(T.rows) === J(['Handloom Cotton Kurta']) && T.foot === '1 product', 'the Draft tab shows the draft: ' + J([T.rows, T.foot]));
   ok(T.pressed === 'all:false active:false draft:true archived:false' && T.group === 'group|Show products', 'tabs are pressed buttons in a named group: ' + J([T.pressed, T.group]));
-  ok(J(T.an) === J([460]), 'the rows come in as a ghost of themselves (round 22): ' + J(T.an));
+  ok(J(T.an) === J([320]), 'the rows come in as a ghost of themselves (round 22): ' + J(T.an));
 
   // 3. every empty list explains itself and offers one way on
   await p.click('.chips [data-id=archived]'); await W(p, 200);

@@ -501,7 +501,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none}
 .btns .ob svg{flex:none}
 #mtoast.act{pointer-events:auto}
 #mtoast .undo{border:0;background:none;color:#9be0bb;font:inherit;font-weight:650;padding:4px 2px 4px 10px;margin-left:2px;cursor:pointer;border-left:1px solid #555}
-.media .addp{display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center;color:var(--ink,#303030);font-weight:550}
+.media .addp{display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center;color:var(--ink,#303030);font-weight:550;border:1px solid #e1e1e1;box-shadow:0 1px 0 rgba(0,0,0,.04)}
 .media .addp:focus-within,.media .addp:focus-visible{outline:2px solid #005bd3;outline-offset:2px}
 /* packing slip: only shown when printing */
 #pslip{display:none}
@@ -808,4 +808,9 @@ html[data-theme=dark] .caught .ic{color:#4fc98a}
 .ghst::after{content:'';position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);transform:translateX(-100%);animation:ghshine .62s cubic-bezier(.4,0,.6,1) .04s forwards}
 @keyframes ghshine{to{transform:translateX(100%)}}
 html[data-theme=dark] .ghst::after{background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.06) 50%,transparent 70%)}
+.ghst.spn::after{display:none}
+.ghst .spin{position:absolute;left:50%;width:26px;height:26px;margin-left:-13px;color:#303030;animation:ghspin .75s linear infinite}
+.ghst .spin circle{fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-dasharray:15 60}
+@keyframes ghspin{to{transform:rotate(360deg)}}
+html[data-theme=dark] .ghst .spin{color:#e3e3e3}
 @media (prefers-reduced-motion:reduce){.ghst{display:none}}

@@ -1,4 +1,5 @@
-// Round 22: screens and tabs change the way the reference recording shows. The screen being left fades and goes out of focus;
+// Round 22, changed in round 25: tabs show a small spinner and then fade in; detail pages open as their skeleton (cards and
+// headings in real words, grey bars for the rest). Round 22 first had: The screen being left fades and goes out of focus;
 // the new one shows first as a soft ghost traced from its own real layout (cards, tags, lines in place; words and pictures as
 // blurred blobs), which breathes under a shine and melts into the real screen. The real screen is there underneath at once
 // (tappable, read by screen readers); a touch hurries the rest; none of it with reduced motion. Same on the website.
@@ -14,43 +15,56 @@ const ok = (c, m) => { if (!c) fails.push(m); };
       top: Math.round(e.getBoundingClientRect().top), bg: cs.backgroundColor, blur: t ? getComputedStyle(t).filter : '', shine: getComputedStyle(e, '::after').animationName }; }, sel);
   const gone = p => p.locator('.ghst').count();
 
-  // 1. Home -> Orders: the title shows at once; below it a ghost of the real list
+  // 1. Home -> Orders (round 25): the title shows at once; below it, the screen's own colour with a small spinning ring, then the list fades in
   const p = await page(); await fresh(p);
-  await p.click('#nav a[href="#/orders"]'); await W(p, 90); let s = await gh(p);
-  ok(s && s.hidden === 'true' && s.inert && s.pe === 'none' && s.words > 20 && s.cards > 5 && s.shine === 'ghshine', 'Orders opens as a ghost that ignores taps and screen readers: ' + J(s));
-  ok(s && s.top >= await p.$eval('#scr > .hd', h => Math.round(h.getBoundingClientRect().bottom) - 1), 'the title row shows at once, above the ghost');
-  ok(s && s.blur === 'none', 'no blur filter on the ghost (smooth on phones): ' + (s && s.blur));
+  const spin = q => q.evaluate(() => { const e = document.querySelector('.ghst.p.spn'); if (!e) return null; const cs = getComputedStyle(e), sv = e.querySelector('svg.spin'), r = sv && sv.getBoundingClientRect(), er = e.getBoundingClientRect();
+    return { hidden: e.getAttribute('aria-hidden'), inert: e.inert, pe: cs.pointerEvents, top: Math.round(er.top), bg: cs.backgroundColor, ring: !!sv && getComputedStyle(sv).animationName, mid: r && Math.abs((r.left + r.width / 2) - (er.left + er.width / 2)) < 2, col: sv && getComputedStyle(sv).color, shapes: e.querySelectorAll('i').length }; });
+  await p.click('#nav a[href="#/orders"]'); await W(p, 90); let s = await spin(p);
+  ok(s && s.hidden === 'true' && s.inert && s.pe === 'none' && s.ring === 'ghspin' && s.mid && s.shapes === 0, 'Orders opens with a centred spinning ring that ignores taps and screen readers: ' + J(s));
+  ok(s && s.top >= await p.$eval('#scr > .hd', h => Math.round(h.getBoundingClientRect().bottom) - 1), 'the title row shows at once, above the spinner');
   const anims = await p.evaluate(() => document.getAnimations().map(a => a.effect && a.effect.getKeyframes ? a.effect.getKeyframes() : []).flat().filter(k => 'filter' in k || 'backdropFilter' in k).length);
   ok(anims === 0, 'nothing animates a blur while a screen opens: ' + anims);
-  // the ghost is traced from the real rows: each row's status tags are in the ghost, in place and in their own colour
-  const traced = await p.evaluate(() => { const g = document.querySelector('.ghst.p'), gr = g.getBoundingClientRect(), tag = [...document.querySelectorAll('#olist .bs > *, #olist .bd')].find(x => x.getBoundingClientRect().top > gr.top + 10);
-    if (!tag) return 'no tag'; const r = tag.getBoundingClientRect(), bg = getComputedStyle(tag).backgroundColor;
-    return [...g.querySelectorAll('.ghs i')].some(i => { const q = i.getBoundingClientRect(); return Math.abs(q.left - r.left) < 1.5 && Math.abs(q.top - r.top) < 1.5 && Math.abs(q.width - r.width) < 1.5 && i.style.background.replace(/\s/g, '') === bg.replace(/\s/g, ''); }) || J([r, bg]); });
-  ok(traced === true, 'the ghost is traced from the real layout (a status tag in place, in its colour): ' + traced);
-  ok(await p.$$eval('#olist a', a => a.length) > 3, 'the real rows are already there under the ghost');
-  await p.click('#scr a[href^="#/order/"] >> nth=0'); ok(p.url().includes('#/order/'), 'a row can be tapped through the ghost');
-  // 2. an order page: the top bar shows at once, the ghost of its cards below it, gone within a second
-  await W(p, 70); s = await gh(p);
-  ok(s && s.top >= await p.$eval('#scr > .tb', t => Math.round(t.getBoundingClientRect().bottom) - 1) && s.cards > 4 && s.words > 10, 'an order page opens as the ghost of its cards, under the top bar: ' + J(s));
+  ok(await p.$$eval('#olist a', a => a.length) > 3, 'the real rows are already there under it');
+  const op = await p.evaluate(() => new Promise(r => { const e = document.querySelector('.ghst.p.spn'), v = []; const t0 = performance.now(); const f = () => { if (!e.isConnected) return r(v); v.push(+getComputedStyle(e).opacity); if (performance.now() - t0 < 900) requestAnimationFrame(f); else r(v); }; f(); }));
+  ok(op.length > 3 && op[op.length - 1] < op[0] && op.some(x => x > .05 && x < .95), 'then the list fades in (the cover fades away smoothly): ' + J(op.map(x => +x.toFixed(2))));
+  ok(!(await gone(p)), 'the spinner is gone within 0.6 s');
+  await p.click('#scr a[href^="#/order/"] >> nth=0'); ok(p.url().includes('#/order/'), 'a row can be opened');
+  // 2. an order page (round 25): the top bar at once; below it the page's skeleton: its cards, its headings in real words, grey bars for the rest
+  await W(p, 120); s = await gh(p);
+  const sk = await p.evaluate(() => { const g = document.querySelector('.ghst.p'); if (!g || g.classList.contains('spn')) return null; const words = [...g.querySelectorAll('.ght i')].map(i => i.textContent.trim()).filter(Boolean);
+    const bars = [...g.querySelectorAll('.ght i')].filter(i => !i.textContent.trim() && /^rgba/.test(i.style.background)), h1 = document.querySelector('#scr .dh h1').firstChild.textContent.trim();
+    return { words, bars: bars.length, h1, grey: bars.every(i => { const m = i.style.background.match(/[\d.]+/g).map(Number); return m[0] === m[1] && m[1] === m[2] && m[3] < .2; }) }; });
+  ok(s && s.top >= await p.$eval('#scr > .tb', t => Math.round(t.getBoundingClientRect().bottom) - 1) && s.cards > 4, 'an order page opens as its skeleton, under the top bar: ' + J(s));
+  ok(sk && sk.words.includes(sk.h1) && sk.words.includes('Customer') && sk.bars > 10 && sk.grey, 'the skeleton shows the order number and headings in real words, the rest as plain grey bars: ' + J(sk));
   await W(p, 900); ok(!(await gone(p)), 'everything is cleaned up within a second');
   // a touch hurries it along
   await p.goBack(); await W(p, 600); await p.click('#scr a[href^="#/order/"] >> nth=1'); await W(p, 40); await p.mouse.move(200, 400); await p.mouse.down(); await p.mouse.up();
-  await W(p, 260); ok(!(await gone(p)), 'a touch while it comes in hurries the ghost away');
+  await W(p, 260); ok(!(await gone(p)), 'a touch while it comes in hurries the skeleton away');
   // 3. back: the list is there at once, no ghost
   await p.goBack(); await W(p, 40); const fb = await p.evaluate(() => document.querySelector('#scr').getAnimations().length);
   ok(fb > 0 && !(await p.locator('.ghst').count()), 'going back: the list fades up, no ghost: ' + fb);
   await W(p, 700);
-  // 4. a list tab: the new rows show as their ghost below the tabs
+  // 4. a list tab: a spinner below the tabs, then the new rows fade in
   await p.goto(B + 'app.html#/products'); await W(p, 900);
-  await p.click('#scr .chips [data-id=draft]'); await W(p, 40); s = await gh(p);
+  await p.click('#scr .chips [data-id=draft]'); await W(p, 40); s = await spin(p);
   const chipsB = await p.$eval('#scr .chips', c => c.getBoundingClientRect().bottom);
-  ok(s && s.top >= chipsB - 1 && s.words > 2, 'Draft tab: the new rows show as a ghost below the tabs: ' + J([s, chipsB]));
+  ok(s && s.top >= chipsB - 1 && s.ring === 'ghspin', 'Draft tab: a spinner below the tabs: ' + J([s, chipsB]));
   ok(await p.$eval('#scr .chips [data-id=draft]', b => b.getAttribute('aria-pressed')) === 'true', 'the tab is chosen at once');
-  await W(p, 750); ok(!(await gone(p)), 'tab ghost gone within 0.8 s');
-  // 5. dark mode: the ghost takes the dark screen's colours
+  await W(p, 600); ok(!(await gone(p)), 'tab spinner gone within 0.65 s');
+  // a product (round 25): its skeleton keeps the product's name and the section names in real words; photos are grey tiles
+  await p.click('#plist a.pr >> nth=0'); await W(p, 120);
+  const ps = await p.evaluate(() => { const g = document.querySelector('.ghst.p'); if (!g) return null; return { words: [...g.querySelectorAll('.ght i')].map(i => i.textContent.trim()).filter(Boolean), imgs: g.querySelectorAll('img').length, title: document.querySelector('#scr .ttin').value }; });
+  ok(ps && ps.words.includes(ps.title) && ps.words.includes('Product status') && ps.words.includes('Media') && ps.words.includes('Pricing') && ps.imgs === 0, 'a product opens as its skeleton: name and section names in words, no pictures: ' + J(ps));
+  const add = await p.evaluate(() => { const m = document.querySelector('#scr .media'), l = m && m.lastElementChild; return l && [l.matches('label.addp'), l.getAttribute('aria-label'), !!l.querySelector('input[type=file]')]; });
+  ok(J(add) === J([true, 'Add photo', true]), 'the media row ends with the add-photo tile: ' + J(add));
+  await W(p, 900);
+  // 5. dark mode: the spinner sits on the dark sheet and is light; a product's skeleton bars are light
   const d = await page({ colorScheme: 'dark' }); await fresh(d); await d.click('#nav a[href="#/products"]'); await W(d, 50);
-  const dc = await d.evaluate(() => { const g = document.querySelector('.ghst.p'), w = g && [...g.querySelectorAll('.ght i')].map(i => i.style.background).filter(x => /^rgba/.test(x)).sort((a, b) => +b.slice(5).split(',')[0] - +a.slice(5).split(',')[0])[0]; return g && [getComputedStyle(g).backgroundColor, getComputedStyle(document.querySelector('#scr > .sh')).backgroundColor, w]; });
-  ok(dc && dc[0] === dc[1] && /rgba\((2[0-5]\d|1[6-9]\d)/.test(dc[2]), 'dark: the ghost sits on the dark sheet and its words are light blobs: ' + J(dc));
+  s = await spin(d); const shb = await d.evaluate(() => getComputedStyle(document.querySelector('#scr > .sh')).backgroundColor);
+  ok(s && s.bg === shb && /rgb\((2[0-5]\d)/.test(s.col), 'dark: the spinner sits on the dark sheet and is light: ' + J([s, shb]));
+  await W(d, 700); await d.click('#plist a.pr >> nth=0'); await W(d, 120);
+  const dc = await d.evaluate(() => { const g = document.querySelector('.ghst.p'), w = g && [...g.querySelectorAll('.ght i')].map(i => i.style.background).filter(x => /^rgba/.test(x))[0]; return w; });
+  ok(/rgba\((2[0-5]\d|1[6-9]\d)/.test(dc || ''), 'dark: skeleton bars are light: ' + dc);
   // 6. reduced motion: none of it
   const rm = await page({ reducedMotion: 'reduce' }); await fresh(rm); await rm.click('#nav a[href="#/orders"]'); await W(rm, 20);
   ok(!(await gone(rm)), 'reduced motion: no ghost or fade on a new screen');
@@ -59,10 +73,10 @@ const ok = (c, m) => { if (!c) fails.push(m); };
   for (const q of [p, rm]) { await q.goto(B + 'app.html#/home'); await W(q, 500); const gb = q.locator('.guide button.gh');
     const a0 = await gb.getAttribute('aria-expanded'); const box = await gb.boundingBox(); await gb.click(); await W(q, 300);
     ok(box && box.height > 30 && (await gb.getAttribute('aria-expanded')) !== a0, 'the setup guide button shows and opens: ' + J([box, a0])); }
-  // 7. narrow screen with large text: the ghost follows the real layout there too
-  const n = await page({ viewport: { width: 320, height: 640 } }); await fresh(n); await n.evaluate(() => document.documentElement.style.fontSize = '150%');
-  await n.click('#nav a[href="#/products"]'); await W(n, 50); s = await gh(n);
-  ok(s && s.words > 5 && await n.evaluate(() => { const g = document.querySelector('.ghst.p'); return g.getBoundingClientRect().width <= 320 && [...g.querySelectorAll('i')].every(i => i.getBoundingClientRect().left >= -1); }), '320 px and large text: the ghost fits: ' + J(s));
+  // 7. narrow screen with large text: a product's skeleton follows the real layout there too
+  const n = await page({ viewport: { width: 320, height: 640 } }); await fresh(n, 'products'); await n.evaluate(() => document.documentElement.style.fontSize = '150%');
+  await n.click('#plist a.pr >> nth=0'); await W(n, 80); s = await gh(n);
+  ok(s && s.words > 5 && await n.evaluate(() => { const g = document.querySelector('.ghst.p'); return g.getBoundingClientRect().width <= 320 && [...g.querySelectorAll('i')].every(i => i.getBoundingClientRect().left >= -1); }), '320 px and large text: the skeleton fits: ' + J(s));
   // 8. at 4x slower CPU: the tap itself (one frame: the new screen is drawn and the old one lifted off) within 150 ms, then smooth frames
   const f = await page(); await fresh(f); await f.click('#nav a[href="#/products"]', { trial: true }); // load the test tool's own script before slowing the CPU
   await f.click('#nav a[href="#/orders"]'); await W(f, 900); await f.click('#nav a[href="#/home"]'); await W(f, 900); // the first transition sets up the graphics once; that is not what is measured

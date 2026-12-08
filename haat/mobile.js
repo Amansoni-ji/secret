@@ -529,7 +529,7 @@ function vProduct(id) {
   /* white cards on the grey page, as in the reference app; an existing product's name sits in its own card and moves up into the top bar once it scrolls away */
   return push(id === 'new' ? 'Add product' : '', pTopL(), pTopR(), `${id !== 'new' ? `<h1 class="sro" id="ptl">${esc(p.title || 'Product')}</h1>` : ''}<form id="pf" data-f="psave" onsubmit="return false">
   ${cardSec('', `<button type="button" class="row" data-a="pstatus"><span class="x"><b>Product status</b></span>${prodBd(p)}${ic('chev', 18)}</button>`, 'rows pst')}
-  <section class="sec cd md"><div class="cdh"><h2>Media</h2>${p.img ? '<button type="button" class="lnk" data-a="prmimg">Remove photo</button>' : ''}</div><div class="media">${thumb(p)}<label class="addm addp" tabindex="0">${ic('plus', 22)}<span>${p.img ? 'Change photo' : 'Add photo'}</span><input type="file" accept="image/*" data-pimg hidden></label>${(p.img ? [] : KINDS.filter(k => k !== p.kind).slice(0, 2)).map(k => `<button type="button" class="th alt" data-a="pkind" data-id="${k}" aria-label="Use ${k} picture">${H.art({ ...p, kind: k })}</button>`).join('')}<label class="addm">Colour<br><input type="color" data-pc value="${esc(p.color)}"></label></div></section>
+  <section class="sec cd md"><div class="cdh"><h2>Media</h2>${p.img ? '<button type="button" class="lnk" data-a="prmimg">Remove photo</button>' : ''}</div><div class="media">${thumb(p)}${(p.img ? [] : KINDS.filter(k => k !== p.kind).slice(0, 2)).map(k => `<button type="button" class="th alt" data-a="pkind" data-id="${k}" aria-label="Use ${k} picture">${H.art({ ...p, kind: k })}</button>`).join('')}<label class="addm">Colour<br><input type="color" data-pc value="${esc(p.color)}"></label><label class="addm addp" tabindex="0" aria-label="${p.img ? 'Change photo' : 'Add photo'}">${ic('plus', 26)}<input type="file" accept="image/*" data-pimg hidden></label></div></section>
   ${cardSec('', `<textarea class="ttin" data-pf="title" rows="1" placeholder="Product title" aria-label="Product title" enterkeyhint="done">${esc(p.title)}</textarea>
     <button type="button" class="row descrow" data-a="pdesc"><span class="x">Description<small class="${p.desc ? '' : 'emp'}">${p.desc ? esc(p.desc) : 'Add a description'}</small></span>${ic('chev', 18)}</button>`, 'ptc')}
   ${cardSec('Pricing', `<div class="two"><label class="fld"><span>Price (${esc(S().settings.cur)})</span><input data-pf="price" inputmode="decimal" value="${p.price || ''}"></label><label class="fld"><span>Compare-at price</span><input data-pf="compare" inputmode="decimal" value="${p.compare || ''}"></label></div>
@@ -1177,7 +1177,7 @@ const marks = {}, trail = []; // where each screen was scrolled to, and the scre
    screen shows first as a soft ghost of itself (its cards, tags and lines in place, its words and pictures as blurred
    blobs) that breathes as a shine passes over it, then melts into the real screen. The real screen is there from the start
    underneath, so taps, keys and screen readers reach it at once, and a touch hurries the rest along. Reduced motion: none of it. */
-function ghostAt(root, top, bg, ms, round) { try {
+function ghostAt(root, top, bg, ms, round, o) { try {
   if (calm() || !phone.animate) return;
   phone.querySelectorAll('.ghst.p').forEach(x => x.remove());
   const pr = phone.getBoundingClientRect(), h = phone.clientHeight - top; if (h < 80) return;
@@ -1187,12 +1187,31 @@ function ghostAt(root, top, bg, ms, round) { try {
   g.style.cssText += `left:0;right:0;top:${Math.round(top)}px;height:${Math.round(h)}px;` + (round ? 'border-radius:26px 26px 0 0' : '');
   phone.insertBefore(g, nav); setTimeout(() => g.isConnected && g.remove(), ms + 600);
   requestAnimationFrame(() => requestAnimationFrame(() => { try { if (!g.isConnected) return; const q = phone.getBoundingClientRect();
-    g.append(...H.ghost(root, { left: q.left, top: q.top + top, width: q.width, height: h }, bg).childNodes); H.ghostPlay(g, ms); } catch (e) { g.remove(); } }));
+    g.append(...H.ghost(root, { left: q.left, top: q.top + top, width: q.width, height: h }, bg, o).childNodes); H.ghostPlay(g, ms, o && o.sk); } catch (e) { g.remove(); } }));
 } catch (e) { phone.querySelectorAll('.ghst.p').forEach(x => x.remove()); } }
+/* Switching tabs (Home, Orders, Products) or a list's tab, sort or filter: the title and tabs stay, the space below shows a small
+   spinning ring in the screen's own colour for a moment, then the new list fades in, whole. A touch hurries it. */
+function spinAt(top, bg, hold, round) { try {
+  if (calm() || !phone.animate) return;
+  phone.querySelectorAll('.ghst.p').forEach(x => x.remove());
+  const h = phone.clientHeight - top; if (h < 80) return;
+  const g = document.createElement('div'); g.className = 'ghst p spn'; g.setAttribute('aria-hidden', 'true'); g.inert = true;
+  g.style.cssText = `background:${bg};left:0;right:0;top:${Math.round(top)}px;height:${Math.round(h)}px;` + (round ? 'border-radius:26px 26px 0 0' : '');
+  const vis = Math.min(h, phone.clientHeight - top - (nav.hidden ? 0 : 90)); // the ring sits in the middle of what can be seen
+  g.innerHTML = `<svg class="spin" viewBox="0 0 24 24" style="top:${Math.round(Math.max(40, Math.min(vis / 2, 360)) - 12)}px"><circle cx="12" cy="12" r="9.5"/></svg>`;
+  phone.insertBefore(g, nav);
+  const ms = hold + 210, a = g.animate([{ opacity: 1 }, { opacity: 1, offset: hold / ms }, { opacity: 0 }], { duration: ms, easing: 'ease-out', fill: 'forwards' });
+  g.firstChild.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, delay: 40, fill: 'backwards' });
+  const done = () => g.remove(); a.onfinish = done; setTimeout(done, ms + 400);
+} catch (e) { phone.querySelectorAll('.ghst.p').forEach(x => x.remove()); } }
+/* a detail page (an order, a product, a customer) opens as its skeleton: its cards and headings in place and in their real words,
+   everything else as grey bars and tiles, under a passing shine; then the page fades in */
+const SKEEP = 'h1:not(.sro),h2,h3,.ttin,.row .x > b,.fld > span,.kv > span:first-child,.cdh .lnk';
 /* a new screen: what stays in place (the top bar with Back, a tab's title, Home's dark summary) shows at once; the rest is ghosted */
-function ghostScreen(ms) { const pr = phone.getBoundingClientRect(), sh = scr.querySelector(':scope > .sh'), hd = scr.querySelector(':scope > .hd'), tb = scr.querySelector(':scope > .tb, :scope > .mtop');
-  if (sh) { const st = sh.getBoundingClientRect().top - pr.top, hb = hd ? hd.getBoundingClientRect().bottom - pr.top : 0; ghostAt(scr, Math.max(st, 0), skelBg(sh), ms, hd && st >= hb - 1 && getComputedStyle(sh).borderTopLeftRadius !== '0px'); }
-  else ghostAt(scr, tb ? tb.getBoundingClientRect().bottom - pr.top : 0, skelBg(scr), ms); }
+function ghostScreen(ms, detail) { const pr = phone.getBoundingClientRect(), sh = scr.querySelector(':scope > .sh'), hd = scr.querySelector(':scope > .hd'), tb = scr.querySelector(':scope > .tb, :scope > .mtop');
+  if (sh) { const st = sh.getBoundingClientRect().top - pr.top, hb = hd ? hd.getBoundingClientRect().bottom - pr.top : 0, rd = hd && st >= hb - 1 && getComputedStyle(sh).borderTopLeftRadius !== '0px';
+    if (detail) ghostAt(scr, Math.max(st, 0), skelBg(sh), ms, rd, { sk: true, keep: SKEEP }); else spinAt(Math.max(st, 0), skelBg(sh), ms, rd); }
+  else { const t = tb ? tb.getBoundingClientRect().bottom - pr.top : 0; if (detail) ghostAt(scr, t, skelBg(scr), ms, false, { sk: true, keep: SKEEP }); else spinAt(t, skelBg(scr), ms); } }
 function skelBg(el) { for (let e = el; e && e !== document.documentElement; e = e.parentElement) { const b = getComputedStyle(e).backgroundColor; if (!/^(transparent|rgba\(0, 0, 0, 0\))$/.test(b)) return b; } return getComputedStyle(phone).backgroundColor; }
 /* a touch while a screen is still coming in hurries it along */
 phone.addEventListener('pointerdown', () => phone.querySelectorAll('.ghst.p').forEach(x => x.getAnimations().forEach(a => { if (a.playbackRate < 4) a.updatePlaybackRate(4); })), true);
@@ -1200,7 +1219,7 @@ phone.addEventListener('pointerdown', () => phone.querySelectorAll('.ghst.p').fo
    Where it goes is measured before the list changes. */
 function listSpot(l) { if (calm() || !phone.animate) return null; const pr = phone.getBoundingClientRect(), ch = scr.querySelector('.chips');
   return [Math.max(l.getBoundingClientRect().top, ch ? ch.getBoundingClientRect().bottom : 0, pr.top) - pr.top, skelBg(l)]; }
-function ghostList(l, at) { const g = at === undefined ? listSpot(l) : at; if (!g) return fadeIn(l); ghostAt(l, g[0], g[1], 320); }
+function ghostList(l, at) { const g = at === undefined ? listSpot(l) : at; if (!g) return fadeIn(l); spinAt(g[0], g[1], 200); }
 function draw() {
   H.freshen();
   if (closeDrop.t) { clearTimeout(closeDrop.t); closeDrop.t = 0; u.drop = false; }
@@ -1217,7 +1236,7 @@ function draw() {
   CH.length = 0; scr.innerHTML = v(id); scr.className = pushed ? (['order', 'draft', 'product', 'customer', 'discount'].includes(r) ? 'wh cards' : 'wh') : r === 'menu' ? 'mn' : ''; $('.sbar').classList.toggle('dk', pushed);
   fitTa($('textarea.ttin', scr)); scr.scrollTop = keep; lastR = key; miniTitle();
   if (moved && lastR && back && !menu && r !== 'sale') fadeIn(scr, 170); // going back: the screen is already known, it just fades up
-  if (sk) ghostScreen(pushed ? 420 : fromTab && TABOF[r] !== TABOF[lastR0] ? 360 : 400);
+  if (sk) pushed ? ghostScreen(640, true) : ghostScreen(fromTab && TABOF[r] !== TABOF[lastR0] ? 300 : 260);
   if (r === 'home') metInView(false); // the chosen number stays in view
   chipInView(false);
   const t = TABOF[r] || 'home', hideNav = ['fulfil', 'neworder', 'product', 'refund', 'menu', 'sale'].includes(r), unf = S().orders.some(o => o.fulfill === 'unfulfilled' && o.payment !== 'refunded' && !o.cancelled);

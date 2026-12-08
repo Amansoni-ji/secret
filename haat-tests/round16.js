@@ -52,7 +52,7 @@ const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) +
     rows: [...document.querySelectorAll('#olist .li.o .bs')].every(x => /Unfulfilled/.test(x.textContent)), n: document.querySelectorAll('#olist .li.o').length,
     want: HAAT.S.orders.filter(o => o.fulfill === 'unfulfilled' && o.payment !== 'refunded' && !o.cancelled).length }));
   ok(T1.kept, 'the tab changed the list without redrawing the screen');
-  ok(T1.an.some(a => /\bghst\b/.test(a.el) && a.ms === 320), 'the new list comes in as a ghost of itself (round 22): ' + JSON.stringify(T1.an));
+  ok(T1.an.some(a => /\bspn\b/.test(a.el) && a.ms === 410), 'the new list comes in after a short spinner, with a fade (round 25): ' + JSON.stringify(T1.an));
   ok(T1.pressed.join() === 'Unfulfilled' && T1.on === 'Unfulfilled', 'only the chosen tab is pressed: ' + JSON.stringify(T1.pressed));
   ok(T1.rows && T1.n === Math.min(50, T1.want), 'the list shows only unfulfilled orders: ' + JSON.stringify([T1.n, T1.want]));
   await p.click('.chips [data-id=all]'); await W(p, 150);

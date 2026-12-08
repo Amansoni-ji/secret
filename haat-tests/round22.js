@@ -91,17 +91,29 @@ const ok = (c, m) => { if (!c) fails.push(m); };
     await frames(() => f.click('#scr a[href^="#/product/"] >> nth=0'), 'open a product'), await frames(() => f.goBack(), 'back')];
   for (const x of res) ok(x.n >= 10 && x.tap <= 150 && x.slow <= 2 && x.worst <= 67, 'at 4x slower CPU the tap is answered within 150 ms and the transition after it is smooth: ' + J(x));
   console.log('frames at 4x slower CPU:', J(res));
-  // 9. website: a new admin page, a table tab and a shop page open as their ghost; none with reduced motion
+  // 9. website (round 26): a list page and a table's tab show a spinner below the title; one order, product or shop item shows its skeleton; none with reduced motion
   const w = await (await b.newContext({ viewport: { width: 1280, height: 800 } })).newPage(); w.on('pageerror', e => errs.push(String(e)));
   await w.goto(B + 'index.html#admin'); await W(w, 400);
-  await w.evaluate(() => location.hash = 'admin-orders'); await W(w, 60); s = await gh(w, '.ghst.w');
-  ok(s && s.hidden === 'true' && s.pe === 'none' && s.words > 20 && s.cards > 5, 'website: a new admin page opens as its ghost: ' + J(s));
+  const wsp = () => w.evaluate(() => { const e = document.querySelector('.ghst.w'); return e && { spin: e.classList.contains('spn') && !!e.querySelector('svg.spin'), sk: e.classList.contains('sk'), hidden: e.getAttribute('aria-hidden'), pe: getComputedStyle(e).pointerEvents, top: Math.round(e.getBoundingClientRect().top),
+    words: [...e.querySelectorAll('.ght i')].map(i => i.textContent.trim()).filter(Boolean), bars: e.querySelectorAll('i.gsh').length }; });
+  await w.evaluate(() => location.hash = 'admin-orders'); await W(w, 60); s = await wsp();
+  const phB = await w.$eval('main.pg > .ph', h => Math.round(h.getBoundingClientRect().bottom));
+  ok(s && s.spin && s.hidden === 'true' && s.pe === 'none' && s.top >= phB - 1, 'website: a list page shows a spinner below its title: ' + J([s, phB]));
   ok(await w.$$eval('main.pg table tr', r => r.length) > 2, 'website: the table is there underneath at once');
-  await W(w, 800); ok(!(await w.locator('.ghst').count()), 'website: the ghost is gone within 0.8 s');
-  await w.click('main .tabs .tab >> nth=1'); await W(w, 30); s = await gh(w, '.ghst.w'); ok(s && s.words > 5, 'website: a table tab shows the ghost of the new rows: ' + J(s));
-  await W(w, 700); await w.evaluate(() => location.hash = 'item-p1'); await W(w, 60); s = await gh(w, '.ghst.w'); ok(s && s.words > 5, 'website: a product page opens as its ghost: ' + J(s));
+  await W(w, 700); ok(!(await w.locator('.ghst').count()), 'website: the spinner is gone within 0.8 s');
+  await w.click('main .tabs .tab >> nth=1'); await W(w, 30); s = await wsp(); ok(s && s.spin, 'website: a table tab shows a spinner over the rows: ' + J(s));
+  await W(w, 700); await w.evaluate(() => location.hash = 'order-1086'); await W(w, 120); s = await wsp();
+  ok(s && s.sk && s.words.includes('Customer') && s.bars > 10, 'website: an order page opens as its skeleton, headings in words, shining strips: ' + J(s && [s.words.slice(0, 8), s.bars]));
+  await W(w, 1100); await w.evaluate(() => location.hash = 'item-p1'); await W(w, 120); s = await wsp(); ok(s && s.sk && s.bars > 3, 'website: a shop item opens as its skeleton: ' + J(s));
   const wr = await (await b.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' })).newPage(); await wr.goto(B + 'index.html#admin'); await W(wr, 300);
-  await wr.evaluate(() => location.hash = 'admin-orders'); await W(wr, 40); ok(!(await wr.locator('.ghst').count()), 'website, reduced motion: no ghost');
+  await wr.evaluate(() => location.hash = 'admin-orders'); await W(wr, 40); ok(!(await wr.locator('.ghst').count()), 'website, reduced motion: none');
+  // 10. a slow page keeps its skeleton until it has loaded (a picture taking 1.5 s), then fades in; a touch still ends it at once
+  const sl = await page(); await sl.route('**/slow-pic.png', async r => { await new Promise(z => setTimeout(z, 1500)); r.fulfill({ status: 200, contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64') }); });
+  await fresh(sl, 'products'); await sl.click('#plist a.pr >> nth=0'); await sl.waitForSelector('.ghst.p', { state: 'attached' }); await sl.evaluate(() => { const i = new Image(); i.src = 'slow-pic.png'; i.style.cssText = 'width:112px;height:112px;flex:none;border-radius:14px'; document.querySelector('#scr .media').prepend(i); });
+  await W(sl, 1150); const still = await sl.locator('.ghst.p.sk').count(); await W(sl, 900); const after = await sl.locator('.ghst').count();
+  ok(still === 1 && after === 0, 'a slow page keeps its skeleton while it loads, then it goes: ' + J([still, after]));
+  await sl.goBack(); await W(sl, 500); await sl.click('#plist a.pr >> nth=1'); await sl.waitForSelector('.ghst.p', { state: 'attached' }); await sl.evaluate(() => { const i = new Image(); i.src = 'slow-pic.png?2'; i.style.cssText = 'width:112px;height:112px;flex:none;border-radius:14px'; document.querySelector('#scr .media').prepend(i); });
+  await W(sl, 900); await sl.mouse.move(200, 400); await sl.mouse.down(); await sl.mouse.up(); await W(sl, 250); ok(!(await sl.locator('.ghst').count()), 'a touch ends a long wait at once');
   await b.close();
   console.log(J({ fails, errs }, null, 1)); process.exit(fails.length || errs.length ? 1 : 0);
 })();

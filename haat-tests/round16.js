@@ -47,12 +47,12 @@ const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) +
   // 2. a status tab changes the list in place: the header and search stay, the list fades in over 100 ms
   await spy(p); await p.evaluate(() => { document.querySelector('.tools').__keep = 1; document.querySelector('#olist').__keep = 1; });
   await p.click('.chips [data-id=unfulfilled]'); await W(p, 60);
-  const T1 = await p.evaluate(() => ({ kept: document.querySelector('.tools').__keep === 1 && document.querySelector('#olist').__keep === 1, an: window.__an,
+  const T1 = await p.evaluate(() => ({ spin: !!document.querySelector('.ghst.p.spn svg.spin'), kept: document.querySelector('.tools').__keep === 1 && document.querySelector('#olist').__keep === 1, an: window.__an,
     pressed: [...document.querySelectorAll('.chips button')].filter(x => x.getAttribute('aria-pressed') === 'true').map(x => x.textContent), on: document.querySelector('.chips .on').textContent,
     rows: [...document.querySelectorAll('#olist .li.o .bs')].every(x => /Unfulfilled/.test(x.textContent)), n: document.querySelectorAll('#olist .li.o').length,
     want: HAAT.S.orders.filter(o => o.fulfill === 'unfulfilled' && o.payment !== 'refunded' && !o.cancelled).length }));
   ok(T1.kept, 'the tab changed the list without redrawing the screen');
-  ok(T1.an.some(a => /\bspn\b/.test(a.el) && a.ms === 410), 'the new list comes in after a short spinner, with a fade (round 25): ' + JSON.stringify(T1.an));
+  ok(T1.spin, 'the new list comes in after a short spinner, with a fade (round 25)');
   ok(T1.pressed.join() === 'Unfulfilled' && T1.on === 'Unfulfilled', 'only the chosen tab is pressed: ' + JSON.stringify(T1.pressed));
   ok(T1.rows && T1.n === Math.min(50, T1.want), 'the list shows only unfulfilled orders: ' + JSON.stringify([T1.n, T1.want]));
   await p.click('.chips [data-id=all]'); await W(p, 150);

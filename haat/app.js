@@ -958,6 +958,22 @@ function hGhost(root, box, bg, o) {
 /* How a ghost plays: its shapes fade in over the plain cover, it breathes while a shine passes left to right, then melts
    away as the real page underneath comes through. ms is the whole time; the last ~150 ms are the melt. Only opacity and
    movement are animated (no blur), so a phone's graphics chip plays it without redrawing anything. */
+/* Waiting for the real page: the spinner or skeleton stays at least its usual time, and longer if the new page is still
+   loading (pictures in view still coming in, the type not yet ready), up to a few seconds; then it fades away. */
+function hReady(root, cap) {
+  const vis = [...(root || document).querySelectorAll('img')].filter(i => { if (i.complete) return false; const r = i.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; });
+  const all = Promise.all([document.fonts ? document.fonts.ready : 0, ...vis.map(i => new Promise(r => { i.addEventListener('load', r, { once: true }); i.addEventListener('error', r, { once: true }); }))]);
+  return Promise.race([all, new Promise(r => setTimeout(r, cap))]);
+}
+function hHold(g, root, min, fade) {
+  let done = false;
+  const out = f => { if (done || !g.isConnected) return; done = true; const a = g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: f, easing: 'ease-out', fill: 'forwards' });
+    a.onfinish = () => g.remove(); setTimeout(() => g.remove(), f + 300); };
+  g._go = () => out(Math.min(fade, 120)); // a touch: finish now
+  new Promise(r => setTimeout(r, min)).then(() => hReady(root, 4000)).then(() => out(fade));
+  setTimeout(() => out(fade), min + 4600);
+}
+const hSpin = top => `<svg class="spin" viewBox="0 0 24 24" style="top:${Math.round(top) - 13}px"><circle cx="12" cy="12" r="9.5"/></svg>`;
 function hGhostPlay(g, ms, sk) {
   if (sk) { const k = 1 - Math.min(.5, 220 / ms), a = g.animate([{ opacity: 1 }, { opacity: 1, offset: k }, { opacity: 0 }], { duration: ms, easing: 'ease-in-out', fill: 'forwards' });
     g.querySelectorAll(':scope > div').forEach(d => d.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120, easing: 'ease-out', fill: 'backwards' }));
@@ -969,16 +985,23 @@ function hGhostPlay(g, ms, sk) {
   const done = () => g.remove(); a.onfinish = done; setTimeout(done, ms + 400); return a;
 }
 const wcalm = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || document.visibilityState === 'hidden';
-/* Website: opening a page or switching a table's tabs, the part that changed shows as its ghost first (above), about half a second */
-function wshim(el, ms) { try {
+/* Website, as in the app: a list page or a table's tab shows a small spinner below its title, then fades in; a page for one
+   thing (an order, a product, a customer, a shop item) shows its skeleton (headings in real words, grey shining strips for
+   the rest), then fades in. Each waits longer if the page is still loading. */
+const WKEEP = 'h1,h2,h3,h4,th,label';
+function wshim(el, ms, mode, below) { try {
   if (!el || wcalm() || !el.animate) return;
   document.querySelectorAll('.ghst.w').forEach(x => x.remove());
-  const r = el.getBoundingClientRect(), top = Math.max(r.top, 0), h = Math.min(r.bottom, innerHeight) - top; if (h < 60 || r.width < 120) return;
+  const r = el.getBoundingClientRect(), bt = below ? below.getBoundingClientRect().bottom : r.top, top = Math.max(r.top, bt, 0), h = Math.min(r.bottom, innerHeight) - top; if (h < 60 || r.width < 120) return;
   let bg = ''; for (let e = el; e && e !== document.documentElement; e = e.parentElement) { const b = getComputedStyle(e).backgroundColor; if (!/^(transparent|rgba\(0, 0, 0, 0\))$/.test(b)) { bg = b; break; } }
-  const c = bg || getComputedStyle(document.body).backgroundColor, g = document.createElement('div'); g.className = 'ghst w'; g.setAttribute('aria-hidden', 'true'); g.inert = true; g.style.background = c;
+  const c = bg || getComputedStyle(document.body).backgroundColor, g = document.createElement('div'); g.className = 'ghst w ' + (mode === 'spin' ? 'spn' : 'sk'); g.setAttribute('aria-hidden', 'true'); g.inert = true; g.style.background = c;
   Object.assign(g.style, { left: r.left + 'px', top: top + 'px', width: r.width + 'px', height: h + 'px' });
-  document.body.appendChild(g); setTimeout(() => g.isConnected && g.remove(), (ms || 400) + 600);
-  requestAnimationFrame(() => requestAnimationFrame(() => { try { if (!g.isConnected || !el.isConnected) return g.remove(); g.append(...hGhost(el, { left: r.left, top, width: r.width, height: h }, c).childNodes); hGhostPlay(g, ms || 400); } catch (e) { g.remove(); } })); // traced a frame later, so each frame stays short
+  document.body.appendChild(g);
+  if (mode === 'spin') { g.innerHTML = hSpin(Math.max(48, Math.min(h / 2, 260))); hHold(g, el, ms, 200); return; }
+  requestAnimationFrame(() => requestAnimationFrame(() => { try { if (!g.isConnected || !el.isConnected) return g.remove();
+    g.append(...hGhost(el, { left: r.left, top, width: r.width, height: h }, c, { sk: true, keep: WKEEP }).childNodes);
+    g.querySelectorAll(':scope > div').forEach(d => d.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120, easing: 'ease-out', fill: 'backwards' }));
+    hHold(g, el, ms, 220); } catch (e) { g.remove(); } })); // traced a frame later, so each frame stays short
 } catch (e) { document.querySelectorAll('.ghst.w').forEach(x => x.remove()); } }
 function render() {
   freshen();
@@ -997,7 +1020,8 @@ function render() {
   const [html, after] = view(h);
   app.innerHTML = html; applyWTheme(); if (after) after();
   const sn = $('.setx-nav'), son = sn && $('.setx-nav a.on'); if (son && sn.scrollWidth > sn.clientWidth) sn.scrollLeft = son.offsetLeft - 12;
-  if (nav) { window.scrollTo(0, 0); if (was) wshim(ADMIN_RE.test(h) ? $('main.pg') : STORE_RE.test(h) ? $('.sf main') || $('.sf > :nth-child(3)') : null, ADMIN_RE.test(h) ? 420 : 400); document.title = ADMIN_RE.test(h) ? S.store.name + ' · Haat admin' : STORE_RE.test(h) ? S.store.name : 'Haat — commerce platform'; }
+  if (nav) { window.scrollTo(0, 0); if (was) { const ad = ADMIN_RE.test(h), one = ad ? !/^(admin|pos$|settings-)/.test(h) : /^(item-|article-|info-|thanks-|checkout)/.test(h), m = ad ? $('main.pg') : STORE_RE.test(h) ? $('.sf main') || $('.sf > :nth-child(3)') : null;
+    wshim(m, one ? 630 : ad ? 300 : 280, one ? 'sk' : 'spin', ad && m ? m.querySelector(':scope > .ph') : null); } document.title = ADMIN_RE.test(h) ? S.store.name + ' · Haat admin' : STORE_RE.test(h) ? S.store.name : 'Haat — commerce platform'; }
 }
 const go = h => { if (location.hash.slice(1) === h) render(); else location.hash = h; };
 
@@ -1029,8 +1053,8 @@ const ACT = {
   metric: k => { ui.metric = k; render(); },
   step: k => { ui.step = ui.step === k ? '' : k; render(); },
   hideguide: () => { S.flags.guideHidden = true; save(); render(); },
-  otab: k => { ui.ordTab = k; IX.ord.page = 0; ui.sel.clear(); if (location.hash.slice(1) !== 'admin-orders') location.hash = 'admin-orders'; else { render(); wshim($('main.pg .card .scroll'), 320); } },
-  ptab: k => { ui.prodTab = k; IX.prod.page = 0; ui.sel.clear(); render(); wshim($('main.pg .card .scroll'), 320); },
+  otab: k => { ui.ordTab = k; IX.ord.page = 0; ui.sel.clear(); if (location.hash.slice(1) !== 'admin-orders') location.hash = 'admin-orders'; else { render(); wshim($('main.pg .card .scroll'), 200, 'spin'); } },
+  ptab: k => { ui.prodTab = k; IX.prod.page = 0; ui.sel.clear(); render(); wshim($('main.pg .card .scroll'), 200, 'spin'); },
   'bulk-clear': () => { ui.sel.clear(); render(); },
   'bulk-ful': () => { let n = 0; S.orders.forEach(o => { if (ui.sel.has(o.no) && o.fulfill === 'unfulfilled' && o.payment !== 'refunded') { o.fulfill = 'fulfilled'; o.events.push({ t: Date.now(), m: 'Marked as fulfilled' }); n++; } }); ui.sel.clear(); save(); render(); toast(n ? `${n} order${n > 1 ? 's' : ''} marked as fulfilled` : 'Nothing to fulfil in the selection'); },
   'bulk-paid': () => undoable(() => { let n = 0; S.orders.forEach(o => { if (ui.sel.has(o.no) && o.payment === 'pending') { o.payment = 'paid'; o.events.push({ t: Date.now(), m: 'Payment of ' + money(o.total) + ' marked as received' }); n++; } }); ui.sel.clear(); save(); render(); toast(n ? `${n} payment${n > 1 ? 's' : ''} captured` : 'No pending payments in the selection'); }),
@@ -2012,6 +2036,6 @@ window.addEventListener('hashchange', () => { if (!ov.hidden) closeOv(); render(
 
 S = load();
 /* the phone app (app.html) loads this file in data-only mode and shares the same store */
-if (window.HAAT_DATA_ONLY) window.HAAT = { get S() { return S; }, reset() { S = fill(seed()); save(); }, reload() { S = load(); }, save, totals, money, freshen, nameDialog, trapTab, focusIn, focusBack, storeUse, storeMeter, FULL_MSG, shrinkImage, slipHtml, orderText, printPage, backupText, backupName, readBackup, restoreData, lastBackup, markBackup, GUIDE, guideDone, downloadText, waLink, orderMsg, custCheck, fdate, sdate, tm, sod, DAY, stats, custStats, cust, prod, stockOf, takeStock, restock, nextNo, art, esc, ic, I, initials, itemsCount, alertsList, KEY, csv, fmtd, ghost: hGhost, ghostPlay: hGhostPlay };
+if (window.HAAT_DATA_ONLY) window.HAAT = { get S() { return S; }, reset() { S = fill(seed()); save(); }, reload() { S = load(); }, save, totals, money, freshen, nameDialog, trapTab, focusIn, focusBack, storeUse, storeMeter, FULL_MSG, shrinkImage, slipHtml, orderText, printPage, backupText, backupName, readBackup, restoreData, lastBackup, markBackup, GUIDE, guideDone, downloadText, waLink, orderMsg, custCheck, fdate, sdate, tm, sod, DAY, stats, custStats, cust, prod, stockOf, takeStock, restock, nextNo, art, esc, ic, I, initials, itemsCount, alertsList, KEY, csv, fmtd, ghost: hGhost, ghostPlay: hGhostPlay, hold: hHold, spin: hSpin };
 else render();
 }

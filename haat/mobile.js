@@ -1185,9 +1185,11 @@ function ghostAt(root, top, bg, ms, round, o) { try {
      traced into it and fades in. Splitting the work keeps each frame short on a slow phone. */
   const g = document.createElement('div'); g.className = 'ghst p'; g.setAttribute('aria-hidden', 'true'); g.inert = true; g.style.background = bg;
   g.style.cssText += `left:0;right:0;top:${Math.round(top)}px;height:${Math.round(h)}px;` + (round ? 'border-radius:26px 26px 0 0' : '');
-  phone.insertBefore(g, nav); setTimeout(() => g.isConnected && g.remove(), ms + 600);
+  phone.insertBefore(g, nav); if (!(o && o.sk)) setTimeout(() => g.isConnected && g.remove(), ms + 600); else H.hold(g, scr, ms - 220, 220); // a skeleton stays while the page is still loading
   requestAnimationFrame(() => requestAnimationFrame(() => { try { if (!g.isConnected) return; const q = phone.getBoundingClientRect();
-    const t = H.ghost(root, { left: q.left, top: q.top + top, width: q.width, height: h }, bg, o); g.append(...t.childNodes); if (o && o.sk) g.classList.add('sk'); H.ghostPlay(g, ms, o && o.sk); } catch (e) { g.remove(); } }));
+    const t = H.ghost(root, { left: q.left, top: q.top + top, width: q.width, height: h }, bg, o); g.append(...t.childNodes);
+    if (o && o.sk) { g.classList.add('sk'); g.querySelectorAll(':scope > div').forEach(d => d.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120, easing: 'ease-out', fill: 'backwards' })); }
+    else H.ghostPlay(g, ms); } catch (e) { g.remove(); } }));
 } catch (e) { phone.querySelectorAll('.ghst.p').forEach(x => x.remove()); } }
 /* Switching tabs (Home, Orders, Products) or a list's tab, sort or filter: the title and tabs stay, the space below shows a small
    spinning ring in the screen's own colour for a moment, then the new list fades in, whole. A touch hurries it. */
@@ -1198,11 +1200,10 @@ function spinAt(top, bg, hold, round) { try {
   const g = document.createElement('div'); g.className = 'ghst p spn'; g.setAttribute('aria-hidden', 'true'); g.inert = true;
   g.style.cssText = `background:${bg};left:0;right:0;top:${Math.round(top)}px;height:${Math.round(h)}px;` + (round ? 'border-radius:26px 26px 0 0' : '');
   const vis = Math.min(h, phone.clientHeight - top - (nav.hidden ? 0 : 90)); // the ring sits in the middle of what can be seen
-  g.innerHTML = `<svg class="spin" viewBox="0 0 24 24" style="top:${Math.round(Math.max(40, Math.min(vis / 2, 360)) - 12)}px"><circle cx="12" cy="12" r="9.5"/></svg>`;
+  g.innerHTML = H.spin(Math.max(40, Math.min(vis / 2, 360)) + 1);
   phone.insertBefore(g, nav);
-  const ms = hold + 210, a = g.animate([{ opacity: 1 }, { opacity: 1, offset: hold / ms }, { opacity: 0 }], { duration: ms, easing: 'ease-out', fill: 'forwards' });
   g.firstChild.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, delay: 40, fill: 'backwards' });
-  const done = () => g.remove(); a.onfinish = done; setTimeout(done, ms + 400);
+  H.hold(g, scr, hold, 210); // stays longer while the new screen is still loading
 } catch (e) { phone.querySelectorAll('.ghst.p').forEach(x => x.remove()); } }
 /* a detail page (an order, a product, a customer) opens as its skeleton: its cards and headings in place and in their real words,
    everything else as grey bars and tiles, under a passing shine; then the page fades in */
@@ -1214,7 +1215,7 @@ function ghostScreen(ms, detail) { const pr = phone.getBoundingClientRect(), sh 
   else { const t = tb ? tb.getBoundingClientRect().bottom - pr.top : 0; if (detail) ghostAt(scr, t, skelBg(scr), ms, false, { sk: true, keep: SKEEP }); else spinAt(t, skelBg(scr), ms); } }
 function skelBg(el) { for (let e = el; e && e !== document.documentElement; e = e.parentElement) { const b = getComputedStyle(e).backgroundColor; if (!/^(transparent|rgba\(0, 0, 0, 0\))$/.test(b)) return b; } return getComputedStyle(phone).backgroundColor; }
 /* a touch while a screen is still coming in hurries it along */
-phone.addEventListener('pointerdown', () => phone.querySelectorAll('.ghst.p').forEach(x => x.getAnimations().forEach(a => { if (a.playbackRate < 4) a.updatePlaybackRate(4); })), true);
+phone.addEventListener('pointerdown', () => phone.querySelectorAll('.ghst.p').forEach(x => x._go ? x._go() : x.getAnimations().forEach(a => { if (a.playbackRate < 4) a.updatePlaybackRate(4); })), true);
 /* a list's tab changed: from the top of the list (or the bottom of the tabs, once scrolled) down, the new rows show as their ghost.
    Where it goes is measured before the list changes. */
 function listSpot(l) { if (calm() || !phone.animate) return null; const pr = phone.getBoundingClientRect(), ch = scr.querySelector('.chips');

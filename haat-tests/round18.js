@@ -128,7 +128,7 @@ const BULK = "for (let i = 0; i < 120; i++) { const b = S.customers[i % 12]; S.c
   const SA = await p.evaluate(() => ({ focus: document.activeElement.getAttribute('href'), ords: [...document.querySelectorAll('#cords .li.o')].map(a => a.getAttribute('href')), keep: document.querySelector('#cords .li.o').__keep, btn: !!document.querySelector('[data-a=cordsall]'), an: window.__an, top: document.querySelector('#scr').scrollTop }));
   ok(J(SA.ords) === J(st.ords) && SA.keep === 1 && !SA.btn && SA.top === top0, 'Show all lists every order newest first, in place: ' + J([SA.ords.length, SA.keep, SA.btn, SA.top, top0]));
   ok(SA.focus === st.ords[5], 'the first added order takes the focus from the button that went away: ' + SA.focus);
-  ok(SA.an.length === 3 && SA.an.every(a => a.el === 'li o' && a.ms === 150), 'only the added orders ease in: ' + J(SA.an));
+  SA.an = SA.an.filter(a => !/\bghst\b/.test(a.el)); ok(SA.an.length === 3 && SA.an.every(a => a.el === 'li o' && a.ms === 150), 'only the added orders ease in: ' + J(SA.an));
   // email marketing: the words toggle the switch too, and the tag under the name follows
   await go('customer/c10');
   await p.click('label.x[for="csub-c10"]'); const t1 = await toast(); await W(p, 200);

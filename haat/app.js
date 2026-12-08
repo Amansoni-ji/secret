@@ -907,10 +907,10 @@ function hGhost(root, box, bg, o) {
   const parts = c => { const m = /rgba?\(([^)]+)\)/.exec(c || ''); return m ? m[1].split(/[\s,\/]+/).filter(Boolean).map(Number) : null; };
   const alpha = c => { const p = parts(c); return !p ? 0 : p.length > 3 ? p[3] : 1; };
   const tint = (c, k) => { const p = parts(c) || [128, 128, 128]; return `rgba(${p[0]},${p[1]},${p[2]},${k})`; };
-  const put = (to, x, y, w, h, css, inner) => { if (n > 320 || w < 2 || h < 1 || y + h <= top || y >= bot || x + w <= left || x >= right) return; n++;
-    to.push(`<i style="left:${Math.round(x - left)}px;top:${Math.round(y - top)}px;width:${Math.round(w)}px;height:${Math.round(h)}px;${css}">${inner || ''}</i>`); };
-  const words = (t, cs) => { rg.selectNodeContents(t); const fs = parseFloat(cs.fontSize) || 14, col = tint(sk ? ink : cs.color, sk ? .085 : .55);
-    for (const r of rg.getClientRects()) { const h = Math.min(r.height, Math.max(sk ? 8 : 5, fs * (sk ? .8 : .7))); put(S2, r.left, r.top + (r.height - h) / 2, r.width, h, `background:${col};border-radius:${h / 2}px` + (sk ? '' : `;box-shadow:0 0 4px ${col}`)); } };
+  const put = (to, x, y, w, h, css, inner, shine) => { if (n > 320 || w < 2 || h < 1 || y + h <= top || y >= bot || x + w <= left || x >= right) return; n++;
+    to.push(`<i${shine ? ' class="gsh"' : ''} style="left:${Math.round(x - left)}px;top:${Math.round(y - top)}px;width:${Math.round(w)}px;height:${Math.round(h)}px;${css}">${inner || ''}</i>`); };
+  const words = (t, cs) => { rg.selectNodeContents(t); const fs = parseFloat(cs.fontSize) || 14, col = tint(sk ? ink : cs.color, sk ? .11 : .55);
+    for (const r of rg.getClientRects()) { const h = Math.min(r.height, Math.max(sk ? 8 : 5, fs * (sk ? .8 : .7))); put(S2, r.left, r.top + (r.height - h) / 2, r.width, h, `background:${col};border-radius:${h / 2}px` + (sk ? '' : `;box-shadow:0 0 4px ${col}`), '', sk); } };
   const chroma = c => { const p = parts(c); return p ? Math.max(p[0], p[1], p[2]) - Math.min(p[0], p[1], p[2]) : 0; };
   /* the real words of a heading or label, in its own type, where it sits */
   const real = (c, r, cs, txt) => put(S2, r.left, r.top, r.width, r.height, `font-style:${cs.fontStyle};font-weight:${cs.fontWeight};font-size:${cs.fontSize};font-family:${cs.fontFamily.replace(/"/g, "'")};line-height:${cs.lineHeight};letter-spacing:${cs.letterSpacing};color:${cs.color};padding:${cs.paddingTop} ${cs.paddingRight} ${cs.paddingBottom} ${cs.paddingLeft};white-space:${c.tagName === 'TEXTAREA' ? 'pre-wrap' : cs.whiteSpace};text-align:${cs.textAlign};overflow:hidden;overflow-wrap:break-word`, esc(txt));
@@ -926,7 +926,7 @@ function hGhost(root, box, bg, o) {
       const cs = getComputedStyle(c); if (cs.visibility === 'hidden' || +cs.opacity < .05 || cs.position === 'fixed') continue;
       const tag = c.tagName.toLowerCase(), rad = cs.borderRadius;
       if (keep && (tag === 'textarea' || tag === 'input') && c.matches(keep)) { if (c.value) { real(c, r, cs, c.value); continue; } }
-      if (sk && (tag === 'img' || (tag === 'svg' && r.width > 30 && r.height > 30))) { put(S1, r.left, r.top, r.width, r.height, `background:${tint(ink, .07)};border-radius:${rad === '0px' ? '12px' : rad}`); continue; }
+      if (sk && (tag === 'img' || (tag === 'svg' && (r.width > 30 || r.height > 30)))) { put(S1, r.left, r.top, r.width, r.height, `background:${tint(ink, .09)};border-radius:${rad === '0px' ? '12px' : rad}`, '', true); continue; }
       if (sk && tag === 'svg') { const k = c.cloneNode(true); k.removeAttribute('class'); put(S2, r.left, r.top, r.width, r.height, `color:${cs.color};opacity:.6`, k.outerHTML); continue; }
       if (tag === 'img') { put(S2, r.left, r.top, r.width, r.height, `border-radius:${rad};overflow:hidden`, `<img src="${c.currentSrc || c.src}" alt="">`); continue; }
       if (tag === 'svg') { if (r.width > 30 && r.height > 30) { const k = c.cloneNode(true); k.removeAttribute('class'); put(S2, r.left, r.top, r.width, r.height, `border-radius:${rad}`, k.outerHTML); }
@@ -935,12 +935,12 @@ function hGhost(root, box, bg, o) {
         const fb = alpha(cs.backgroundColor) > .04 && cs.backgroundColor !== bg, fl = parseFloat(cs.borderTopWidth) > 0 && alpha(cs.borderTopColor) > .05;
         if (fb || fl) put(S1, r.left, r.top, r.width, r.height, (fb ? `background:${cs.backgroundColor};` : '') + (fl ? `box-shadow:inset 0 0 0 1px ${cs.borderTopColor};` : '') + `border-radius:${rad}`);
         if (tag !== 'canvas' && tag !== 'video' && c.value && c.type !== 'checkbox' && c.type !== 'radio' && c.type !== 'range') { const fs = parseFloat(cs.fontSize) || 14, pl = parseFloat(cs.paddingLeft) || 8, h = fs * .7;
-          put(S2, r.left + pl, r.top + Math.min(r.height / 2, fs * 1.1) - h / 2, Math.min(r.width - pl * 2, c.value.length * fs * .52), h, `background:${tint(sk ? ink : cs.color, sk ? .085 : .55)};border-radius:${h / 2}px`); }
+          put(S2, r.left + pl, r.top + Math.min(r.height / 2, fs * 1.1) - h / 2, Math.min(r.width - pl * 2, c.value.length * fs * .52), h, `background:${tint(sk ? ink : cs.color, sk ? .085 : .55)};border-radius:${h / 2}px`, '', sk); }
         continue; }
       const bgc = cs.backgroundColor, bw = parseFloat(cs.borderTopWidth) > 0 && alpha(cs.borderTopColor) > .05, bb = parseFloat(cs.borderBottomWidth) > 0 && alpha(cs.borderBottomColor) > .05;
       let css = '';
       if (alpha(bgc) > .04 && bgc !== bg) css += sk && (chroma(bgc) > 30 || r.height < 52 && c.matches('.bd,.pill,button:not(.row),.pb,[class*=bd]')) ? `background:${tint(ink, .085)};` : `background:${bgc};`;
-      if (sk && css && c.matches('.bd,[class*=bd]') && chroma(bgc) > 30) { put(S1, r.left, r.top, r.width, r.height, css + `border-radius:${rad}`); continue; }
+      if (sk && css && c.matches('.bd,[class*=bd]') && chroma(bgc) > 30) { put(S1, r.left, r.top, r.width, r.height, css + `border-radius:${rad}`, '', true); continue; }
       if (/url\(/.test(cs.backgroundImage)) css += `background:${tint(cs.color, .14)};`;
       if (cs.boxShadow !== 'none' && css) css += `box-shadow:${cs.boxShadow};`;
       if (bw && parseFloat(cs.borderLeftWidth) > 0) css += `box-shadow:inset 0 0 0 1px ${cs.borderTopColor};`;
@@ -951,7 +951,7 @@ function hGhost(root, box, bg, o) {
     }
   };
   try { walk(root); } catch (e) { /* a part that cannot be traced is left plain */ }
-  const g = document.createElement('div'); g.className = 'ghst'; g.setAttribute('aria-hidden', 'true'); g.inert = true; g.style.background = bg;
+  const g = document.createElement('div'); g.className = 'ghst' + (sk ? ' sk' : ''); g.setAttribute('aria-hidden', 'true'); g.inert = true; g.style.background = bg;
   g.innerHTML = `<div class="ghs">${S1.join('')}</div><div class="ght">${S2.join('')}</div>`;
   return g;
 }

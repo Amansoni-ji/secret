@@ -860,4 +860,11 @@ html[data-theme=dark] select{background-image:url("data:image/svg+xml,%3Csvg xml
 .ghst::after{content:'';position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);transform:translateX(-100%);animation:ghshine .62s cubic-bezier(.4,0,.6,1) .04s forwards}
 @keyframes ghshine{to{transform:translateX(100%)}}
 html[data-theme=dark] .ghst::after{background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.06) 50%,transparent 70%)}
+/* a skeleton's shine: each grey bar, tile and pill has its own soft shine running across it, again and again, all at once;
+   the cards around them stay still */
+.ghst.sk::after{display:none}
+.ghst i.gsh{overflow:hidden}
+.ghst i.gsh::after{content:'';position:absolute;inset:0;background:linear-gradient(100deg,rgba(255,255,255,0) 20%,rgba(255,255,255,.7) 50%,rgba(255,255,255,0) 80%);transform:translateX(-100%);animation:ghsweep 1s cubic-bezier(.45,0,.55,1) infinite}
+@keyframes ghsweep{to{transform:translateX(100%)}}
+html[data-theme=dark] .ghst i.gsh::after{background:linear-gradient(100deg,rgba(255,255,255,0) 20%,rgba(255,255,255,.1) 50%,rgba(255,255,255,0) 80%)}
 @media (prefers-reduced-motion:reduce){.ghst{display:none}}

@@ -813,4 +813,11 @@ html[data-theme=dark] .ghst::after{background:linear-gradient(100deg,transparent
 .ghst .spin circle{fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-dasharray:15 60}
 @keyframes ghspin{to{transform:rotate(360deg)}}
 html[data-theme=dark] .ghst .spin{color:#e3e3e3}
+/* a skeleton's shine: each grey bar, tile and pill has its own soft shine running across it, again and again, all at once;
+   the cards around them stay still */
+.ghst.sk::after{display:none}
+.ghst i.gsh{overflow:hidden}
+.ghst i.gsh::after{content:'';position:absolute;inset:0;background:linear-gradient(100deg,rgba(255,255,255,0) 20%,rgba(255,255,255,.7) 50%,rgba(255,255,255,0) 80%);transform:translateX(-100%);animation:ghsweep 1s cubic-bezier(.45,0,.55,1) infinite}
+@keyframes ghsweep{to{transform:translateX(100%)}}
+html[data-theme=dark] .ghst i.gsh::after{background:linear-gradient(100deg,rgba(255,255,255,0) 20%,rgba(255,255,255,.1) 50%,rgba(255,255,255,0) 80%)}
 @media (prefers-reduced-motion:reduce){.ghst{display:none}}

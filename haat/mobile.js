@@ -1187,7 +1187,7 @@ function ghostAt(root, top, bg, ms, round, o) { try {
   g.style.cssText += `left:0;right:0;top:${Math.round(top)}px;height:${Math.round(h)}px;` + (round ? 'border-radius:26px 26px 0 0' : '');
   phone.insertBefore(g, nav); setTimeout(() => g.isConnected && g.remove(), ms + 600);
   requestAnimationFrame(() => requestAnimationFrame(() => { try { if (!g.isConnected) return; const q = phone.getBoundingClientRect();
-    g.append(...H.ghost(root, { left: q.left, top: q.top + top, width: q.width, height: h }, bg, o).childNodes); H.ghostPlay(g, ms, o && o.sk); } catch (e) { g.remove(); } }));
+    const t = H.ghost(root, { left: q.left, top: q.top + top, width: q.width, height: h }, bg, o); g.append(...t.childNodes); if (o && o.sk) g.classList.add('sk'); H.ghostPlay(g, ms, o && o.sk); } catch (e) { g.remove(); } }));
 } catch (e) { phone.querySelectorAll('.ghst.p').forEach(x => x.remove()); } }
 /* Switching tabs (Home, Orders, Products) or a list's tab, sort or filter: the title and tabs stay, the space below shows a small
    spinning ring in the screen's own colour for a moment, then the new list fades in, whole. A touch hurries it. */
@@ -1236,7 +1236,9 @@ function draw() {
   CH.length = 0; scr.innerHTML = v(id); scr.className = pushed ? (['order', 'draft', 'product', 'customer', 'discount'].includes(r) ? 'wh cards' : 'wh') : r === 'menu' ? 'mn' : ''; $('.sbar').classList.toggle('dk', pushed);
   fitTa($('textarea.ttin', scr)); scr.scrollTop = keep; lastR = key; miniTitle();
   if (moved && lastR && back && !menu && r !== 'sale') fadeIn(scr, 170); // going back: the screen is already known, it just fades up
-  if (sk) pushed ? ghostScreen(640, true) : ghostScreen(fromTab && TABOF[r] !== TABOF[lastR0] ? 300 : 260);
+  if (sk) pushed ? ghostScreen(850, true) : ghostScreen(fromTab && TABOF[r] !== TABOF[lastR0] ? 300 : 260);
+  /* out of the menu: the menu fades away over the new screen, which shows as its skeleton (Analytics, Live View) or a spinner (a list) */
+  else if (moved && lastR0 === 'menu' && r !== 'menu' && r !== 'sale' && !back) ['analytics', 'live'].includes(r) ? ghostScreen(850, true) : ghostScreen(300);
   if (r === 'home') metInView(false); // the chosen number stays in view
   chipInView(false);
   const t = TABOF[r] || 'home', hideNav = ['fulfil', 'neworder', 'product', 'refund', 'menu', 'sale'].includes(r), unf = S().orders.some(o => o.fulfill === 'unfulfilled' && o.payment !== 'refunded' && !o.cancelled);

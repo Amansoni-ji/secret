@@ -824,13 +824,13 @@ html[data-theme=dark] .ghst i.gsh::after{background:linear-gradient(100deg,rgba(
 /* round 28: a clear button in every search box while it has text; each place to look in search shows how many it found */
 .srch .sx{flex:none;display:grid;place-items:center;width:32px;height:32px;margin:0 -6px 0 -4px;border:0;padding:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .srch .sx svg{width:18px;height:18px;padding:4px;box-sizing:border-box;border-radius:50%;background:#8a8a8a;color:#fff;transition:transform .12s}
-.srch .sx:active svg{transform:scale(.88)}
+.srch .sx:active{opacity:.7}.srch .sx:active svg{transform:scale(.88)}
 .srch input:placeholder-shown ~ .sx{display:none}
 .srch input::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 html[data-theme=dark] .srch .sx svg{background:#a3a3a3;color:#1a1a1a}
 .ssc .cn{margin-left:6px;font-size:12px;font-weight:600;color:var(--mute);font-variant-numeric:tabular-nums}
 .ssc .on .cn{color:inherit;opacity:.75}
-.ssc button.none:not(.on){color:var(--faint)}
+.ssc button.none:not(.on){color:var(--mute)}
 /* a product's search engine listing, drawn the way a search result looks */
 .serp{display:grid;gap:3px;padding:12px 14px;margin-bottom:14px;border:1px solid var(--line,#e3e3e3);border-radius:12px;font-size:13px;line-height:1.4;overflow-wrap:anywhere;background:var(--surf,#fff)}
 .serp small{color:#4d5156;font-size:12px}.serp b{color:#1a0dab;font-size:17px;font-weight:500}.serp span{color:#4d5156;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
@@ -851,6 +851,7 @@ html[data-theme=dark] .serp small,html[data-theme=dark] .serp span{color:#bdc1c6
 /* a breakdown line's name is underlined with dots, as in the reference app: tap it to see what it means */
 button.def{border:0;background:none;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer;text-decoration:underline dotted;text-decoration-color:var(--faint);text-underline-offset:4px;text-decoration-thickness:1.5px}
 .kv.tot button.def{font-weight:inherit}
+button.def:active{opacity:.6}
 .defp{margin:0 0 14px;font-size:15px;line-height:1.5;color:var(--ink)}
 .defn{display:grid;gap:4px;padding:12px 14px;border-radius:12px;background:var(--soft)}.defn small{color:var(--mute);font-size:12px}.defn b{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 /* empty states: the icon sits in a soft round tile, as the reference app sets its pictures, in Haat's own icons */

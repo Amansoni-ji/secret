@@ -129,12 +129,12 @@ const J = JSON.stringify;
     return { cls: document.querySelector('#scr').className, bar: tb.querySelector('.c').textContent, mt: mt && mt.textContent, mini: tb.classList.contains('mini'), op: mt && getComputedStyle(mt).opacity,
       h1: (document.querySelector('#ptl') || {}).textContent, sro: (document.querySelector('#ptl') || {}).className, heads: [...document.querySelectorAll('#pf .cdh h2')].map(h => h.textContent),
       cdn: (document.querySelector('#pf .cdh .cdn') || {}).textContent, cards: document.querySelectorAll('#pf .cbox').length, ta: document.querySelector('[data-pf=title]').tagName,
-      del: !!document.querySelector('[data-a=pdel]'), l: tb.querySelector('.l').textContent.trim() || tb.querySelector('.l [aria-label]')?.getAttribute('aria-label'), r: tb.querySelector('.r').textContent.trim() || tb.querySelector('.r [aria-label]')?.getAttribute('aria-label') }; });
+      del: !!document.querySelector('[data-a=pdel]'), l: tb.querySelector('.l').textContent.trim() || tb.querySelector('.l [aria-label]')?.getAttribute('aria-label'), r: tb.querySelector('.r').textContent.trim() || [...tb.querySelectorAll('.r [aria-label]')].map(x => x.getAttribute('aria-label')).join(' + ') }; });
   let P = await pg();
   ok(P.cls === 'wh cards' && P.cards === 6, 'the product page is cards on grey (media sits on the grey): ' + J([P.cls, P.cards]));
   ok(J(P.heads) === J(['Media', 'Pricing', 'Publishing', 'Variants']) && P.cdn === '82 available', 'card headings: ' + J([P.heads, P.cdn]));
   ok(P.h1 === 'Indigo Block-Print Tee' && P.sro === 'sro' && P.ta === 'TEXTAREA' && P.del, 'a hidden page heading, a growing name box and Delete: ' + J([P.h1, P.sro, P.ta, P.del]));
-  ok(P.mt === 'Indigo Block-Print Tee' && !P.mini && P.op === '0' && P.l === 'Back' && P.r === 'More actions', 'the top bar name waits at the top of the page: ' + J(P));
+  ok(P.mt === 'Indigo Block-Print Tee' && !P.mini && P.op === '0' && P.l === 'Back' && P.r === 'Share product + More actions', 'the top bar name waits at the top of the page: ' + J(P));
   await p.evaluate(() => { document.querySelector('#scr').scrollTop = 600; }); await W(p, 300);
   P = await pg();
   ok(P.mini && P.op === '1', 'the name shows in the top bar after scrolling past it: ' + J([P.mini, P.op]));
@@ -152,7 +152,7 @@ const J = JSON.stringify;
   ok((await p.evaluate(() => [document.activeElement.dataset.pf || '', document.querySelector('[data-pf=title]').value.includes('\n')].join())) === ',false', 'Enter finishes the name without a line break');
   await p.click('[data-a=psave]'); await W(p, 300);
   P = await pg();
-  ok((await p.evaluate(() => HAAT.prod('p2').title)) === LONG && P.l === 'Back' && P.r === 'More actions', 'Save keeps the long name: ' + J([P.l, P.r]));
+  ok((await p.evaluate(() => HAAT.prod('p2').title)) === LONG && P.l === 'Back' && P.r === 'Share product + More actions', 'Save keeps the long name: ' + J([P.l, P.r]));
   await p.click('[data-a=stp][data-id="pv0|1"]'); await W(p, 150);
   ok((await pg()).cdn === '83 available', 'the stepper changes the count in the Variants heading');
   await go('product/p6'); P = await pg();

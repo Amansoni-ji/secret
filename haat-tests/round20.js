@@ -36,7 +36,7 @@ const J = JSON.stringify;
   const used = await p.evaluate(() => HAAT.S.orders.filter(o => o.code === 'WELCOME10' && !o.cancelled).length);
   ok(L[0].tag === 'Active' && L[0].facts[0] === '10% off' && L[0].facts.includes('Used ' + used + ' times'), 'a row says what the code does and how often it was used: ' + J(L[0]));
   ok(L.find(x => x.b === 'DIWALI200').tag === 'Paused' && L.find(x => x.b === 'FREESHIP').facts.includes('Min ₹499'), 'a paused code says so; a minimum shows: ' + J(L));
-  ok(await p.$eval('#scr .chips', c => c.getAttribute('role') === 'group' && [...c.querySelectorAll('button')].map(b => b.getAttribute('aria-pressed')).join() === 'true,false,false'), 'the tabs are a group of toggle buttons');
+  ok(await p.$eval('#scr .chips', c => c.getAttribute('role') === 'group' && [...c.querySelectorAll('button')].map(b => b.getAttribute('aria-pressed')).join() === 'true,false,false,false,false'), 'the tabs are a group of toggle buttons');
 
   // tabs and search change only the rows: the header, the box and the focus stay
   await mark(p, ['#scr .hd', '#scr .tools input', '#dlist']);
@@ -67,7 +67,7 @@ const J = JSON.stringify;
   ok(p.url().endsWith('#/discount/WELCOME10') && await p.$eval('#scr', s => s.classList.contains('cards')), 'a row opens the discount as cards on the grey page');
   const pg = await p.evaluate(() => ({ h1: document.querySelector('#scr .dh h1').textContent, heads: [...document.querySelectorAll('#scr .cdh h2')].map(h => h.textContent.replace(/\s+/g, ' ').trim()), sum: [...document.querySelectorAll('#scr .dsl li')].map(l => l.textContent), copy: !!document.querySelector('#scr .dsm [data-a=copy][data-id=WELCOME10]') }));
   ok(pg.h1 === 'WELCOME10' && pg.copy && pg.sum[0] === '10% off entire order' && pg.sum[1] === 'No minimum purchase', 'the page has the code, a summary and Copy code: ' + J(pg));
-  ok(J(pg.heads) === J(['Summary', 'Value', 'Performance', `Orders with this code (${used})`]), 'cards: ' + J(pg.heads));
+  ok(J(pg.heads) === J(['Summary', 'Value', 'Dates and limits', 'Performance', `Orders with this code (${used})`]), 'cards: ' + J(pg.heads));
   // turning it off changes only what shows it; the switch keeps the focus and the page its place
   await p.evaluate(() => { document.querySelector('#scr').scrollTop = 200; }); await mark(p, ['#scr .dh h1', '#scr .dsm', '#dact']);
   await p.focus('#dact'); await p.keyboard.press('Space'); await W(p, 250);

@@ -154,7 +154,9 @@ function fill(d) { if (!d.flags || typeof d.flags !== 'object' || Array.isArray(
 /* A discount's numbers are always numbers and its type one of the three, whatever a backup or an old version stored,
    so a screen that shows them never shows anything else */
 function cleanDiscounts(d) { if (!Array.isArray(d.discounts)) d.discounts = []; d.discounts = d.discounts.filter(x => x && typeof x === 'object' && typeof x.code === 'string' && x.code);
-  d.discounts.forEach(x => { const n = v => { v = +v; return isFinite(v) && v > 0 ? v : 0; }; x.value = n(x.value); x.min = n(x.min); if (!['percent', 'fixed', 'ship'].includes(x.type)) x.type = 'percent'; x.active = x.active === undefined ? true : !!x.active; }); }
+  d.discounts.forEach(x => { const n = v => { v = +v; return isFinite(v) && v > 0 ? v : 0; }; x.value = n(x.value); x.min = n(x.min); if (!['percent', 'fixed', 'ship'].includes(x.type)) x.type = 'percent'; x.active = x.active === undefined ? true : !!x.active;
+    ['starts', 'ends'].forEach(k => { if (!(isFinite(+x[k]) && +x[k] > 0)) delete x[k]; else x[k] = +x[k]; }); if (x.starts && x.ends && x.ends <= x.starts) delete x.ends;
+    x.limit = Math.floor(n(x.limit)); if (!x.limit) delete x.limit; if (x.once) x.once = true; else delete x.once; }); }
 /* A customer joins with their first order at the latest, so 'Since' and the timeline never show a join date after an order */
 function sinceFirst(d) { const f = {}; d.orders.forEach(o => { if (o && o.cid && typeof o.date === 'number' && !(f[o.cid] <= o.date)) f[o.cid] = o.date; }); d.customers.forEach(c => { if (c && f[c.id] < c.created) c.created = f[c.id] - 6e4; }); }
 /* ---------- backup and restore: the store lives only in this browser or phone, so let people keep a copy ---------- */
@@ -223,6 +225,22 @@ function save() { save.n = (save.n || 0) + 1; freshen(); try { const t = JSON.st
 const waNum = ph => { let d = String(ph || '').replace(/\D/g, ''); if (d.length === 11 && d[0] === '0') d = d.slice(1); if (d.length === 10) d = '91' + d; return /^\d{11,15}$/.test(d) ? d : ''; };
 const waLink = (ph, text) => { const n = waNum(ph); return n ? `https://wa.me/${n}?text=${encodeURIComponent(text)}` : ''; };
 const telNum = ph => String(ph || '').replace(/[^\d+]/g, '');
+/* how a product shows in a search engine and in a shared link: its own title, description and web address if the owner set them,
+   otherwise ones made from the product. own holds only what the owner typed */
+const handleOf = t => String(t || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'product';
+function seoOf(p) { const s = p && p.seo && typeof p.seo === 'object' ? p.seo : {}, str = v => typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '';
+  const own = { title: str(s.title).slice(0, 70), desc: str(s.desc).slice(0, 160), handle: str(s.handle) ? handleOf(s.handle) : '' };
+  return { title: own.title || (p && p.title) || 'Product', desc: own.desc || str(p && p.desc).slice(0, 160), handle: own.handle || handleOf(p && p.title), own }; }
+const storeHost = () => (S.settings.domain || slug() + '.haat.store');
+const prodLink = p => 'https://' + storeHost() + '/products/' + seoOf(p).handle;
+/* a receipt to send a customer, line by line, as a text message or an email */
+function receiptText(o) {
+  const c = cust(o.cid), first = c && c.name ? String(c.name).split(' ')[0] : '';
+  const L = [`${first ? 'Hi ' + first + ', h' : 'H'}ere is your receipt from ${S.store.name}.`, '', `Order #${o.no} · ${sdate(o.date)}`, ...o.items.map(i => `${+i.qty || 0} × ${i.title}${i.variant ? ' (' + i.variant + ')' : ''} — ${money(i.price * i.qty)}`), '',
+    `Subtotal: ${money(o.sub)}`, ...(o.disc ? [`Discount${o.code ? ' (' + o.code + ')' : ''}: −${money(o.disc)}`] : []), `Shipping: ${o.shipping ? money(o.shipping) : 'Free'}`, `GST: ${money(o.tax)}`, `Total: ${money(o.total)}`,
+    o.payment === 'refunded' ? 'Refunded' : o.payment === 'pending' ? 'Payment pending' : 'Paid', ...(o.tracking ? ['', `Tracking: ${o.carrier ? o.carrier + ' ' : ''}${o.tracking}`] : []), '', 'Thank you for shopping with us!'];
+  return L.join('\n');
+}
 function orderMsg(o, c) {
   const hi = 'Hi ' + String(c.name || '').split(' ')[0] + ', ', st = S.store.name;
   if (o.cancelled) return `${hi}your order #${o.no} from ${st} has been cancelled.`;
@@ -269,10 +287,36 @@ const prod = id => byId('products', id);
 const cust = id => byId('customers', id);
 const initials = n => (n || 'S').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
 const itemsCount = o => o.items.reduce((a, i) => a + i.qty, 0);
-function totals(items, code, ship = 'standard') {
+/* A discount can have dates and limits, as in the reference app: it starts on a day, can end on a day, can be used a set number of
+   times in all and once by each customer. Its state says whether a customer can use it now; paused is the owner's own switch */
+const discUses = code => (S.orders || []).filter(o => o.code === code && !o.cancelled).length;
+const usedBy = (cid, code) => !!cid && (S.orders || []).some(o => o.cid === cid && o.code === code && !o.cancelled);
+function discState(d, now = Date.now()) {
+  if (!d.active) return 'paused';
+  if (d.starts && d.starts > now) return 'scheduled';
+  if ((d.ends && d.ends <= now) || (d.limit && discUses(d.code) >= d.limit)) return 'expired';
+  return 'active';
+}
+const DSTATE = { active: 'Active', scheduled: 'Scheduled', expired: 'Expired', paused: 'Paused' };
+/* the dates and limits in a few words: 'From 15 Dec until 31 Dec', '100 uses in all', 'One use per customer' */
+function discRules(d) { const r = [], yr = t => fmtd(t, { day: 'numeric', month: 'short', ...(new Date(t).getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) });
+  if (d.starts && d.ends) r.push(`From ${yr(d.starts)} until ${yr(d.ends - 1)}`); else if (d.starts && d.starts > Date.now()) r.push(`Starts ${yr(d.starts)}`); else if (d.ends) r.push(`Until ${yr(d.ends - 1)}`);
+  if (d.limit) r.push(`${d.limit} ${d.limit === 1 ? 'use' : 'uses'} in all`); if (d.once) r.push('One use per customer'); return r; }
+/* why a code can't be used on this cart now, in words for the person at the till or checkout; '' when it can */
+function discWhy(code, items, cid, who = 'This customer has') {
+  const d = code ? S.discounts.find(x => x.code === String(code).toUpperCase()) : null; if (!d) return 'There is no discount with that code';
+  const s = discState(d), sub = items.reduce((a, it) => a + it.price * it.qty, 0);
+  if (s === 'paused') return `${d.code} is paused`;
+  if (s === 'scheduled') return `${d.code} starts on ${fmtd(d.starts, { day: 'numeric', month: 'short' })}`;
+  if (s === 'expired') return d.ends && d.ends <= Date.now() ? `${d.code} ended on ${fmtd(d.ends - 1, { day: 'numeric', month: 'short' })}` : `${d.code} has been used as many times as it can be`;
+  if (d.once && usedBy(cid, d.code)) return `${who} already used ${d.code}`;
+  if (d.min && sub < d.min) return `Add ${money(d.min - sub)} more to use ${d.code}`;
+  return '';
+}
+function totals(items, code, ship = 'standard', cid) {
   const st = S.settings, sub = items.reduce((a, it) => a + it.price * it.qty, 0);
-  const d = code ? S.discounts.find(x => x.code === String(code).toUpperCase() && x.active) : null;
-  let disc = 0, free = false; const ok = d && sub >= (d.min || 0);
+  const d = code ? S.discounts.find(x => x.code === String(code).toUpperCase() && discState(x) === 'active') : null;
+  let disc = 0, free = false; const ok = d && sub >= (d.min || 0) && !(d.once && usedBy(cid, d.code));
   if (ok) { if (d.type === 'percent') disc = Math.round(sub * d.value / 100); else if (d.type === 'fixed') disc = Math.min(sub, d.value); else free = true; }
   let shipping = ship === 'free' ? 0 : ship === 'express' ? st.express : (sub - disc >= st.freeOver ? 0 : st.shipping);
   if (free && ship === 'standard') shipping = 0;
@@ -594,6 +638,10 @@ function vEdit(id) {
   <div class="card"><h2>Pricing</h2><div class="grid3"><div><label for="pp">Price</label><input id="pp" name="price" type="number" min="0" step="0.01" required value="${p.price}"></div><div><label for="pcmp">Compare-at price</label><input id="pcmp" name="compare" type="number" min="0" step="0.01" value="${p.compare || ''}"></div><div><label for="pcost">Cost per item</label><input id="pcost" name="cost" type="number" min="0" step="0.01" value="${p.cost}"></div></div><p class="margin" id="margin"></p></div>
   <div class="card"><h2>Inventory</h2><div class="grid2"><div><label for="psku">SKU</label><input id="psku" name="sku" value="${esc(p.sku)}" maxlength="40"></div><div><label for="pst">Quantity</label><input id="pst" name="stock" type="number" min="0" step="1" value="${p.variants.length ? stockOf(p) : p.stock}" ${p.variants.length ? 'disabled title="Set per variant below"' : ''}></div></div></div>
   <div class="card"><h2>Variants</h2><div class="grid2" style="margin-bottom:12px"><div><label for="pon">Option name</label><input id="pon" name="option" value="${esc(p.option)}" placeholder="Size"></div><div><label for="pov">Values, separated by commas</label><input id="pov" name="values" value="${esc(p.variants.map(v => v.name).join(', '))}" placeholder="S, M, L"></div></div><div id="vrows">${vrowsHTML(p.variants.map(v => v.name), p.variants)}</div></div>
+  <div class="card" style="display:grid;gap:12px"><h2 style="margin:0">Search engine listing</h2><div class="serp" id="serp" aria-hidden="true"></div>
+  <div><label for="sgt">Page title</label><input id="sgt" name="seot" maxlength="70" value="${esc(seoOf(p).own.title)}" placeholder="${esc(p.title || 'Same as the product title')}"></div>
+  <div><label for="sgd">Description</label><textarea id="sgd" name="seod" maxlength="160" rows="3" placeholder="${esc(String(p.desc || '').slice(0, 160) || 'Same as the start of the product description')}">${esc(seoOf(p).own.desc)}</textarea></div>
+  <div><label for="sgh">Web address</label><input id="sgh" name="seoh" maxlength="60" value="${esc(seoOf(p).own.handle)}" placeholder="${esc(handleOf(p.title))}" autocapitalize="off" spellcheck="false"></div></div>
   ${ex ? `<div class="row"><button type="button" class="btn red" data-act="delprod" data-id="${p.id}">Delete product</button></div>` : ''}
   </div><div>
   <div class="card"><h2>Status</h2><select name="status" aria-label="Status"><option value="active" ${p.status === 'active' ? 'selected' : ''}>Active</option><option value="draft" ${p.status === 'draft' ? 'selected' : ''}>Draft</option><option value="archived" ${p.status === 'archived' ? 'selected' : ''}>Archived</option></select><p class="sm mute" style="margin:8px 0 0">Draft products are hidden from your store.</p></div>
@@ -610,6 +658,8 @@ function pformLive() {
   $('#margin').textContent = price && cost ? `Profit ${money(price - cost)} per item · margin ${((price - cost) / price * 100).toFixed(1)}%` : 'Add price and cost to see your margin.';
   const tmp = { kind: v('kind'), color: v('color'), img: ui.pimg };
   $('#pmedia').innerHTML = art(tmp);
+  const sd = seoOf({ title: v('title'), desc: v('desc'), seo: { title: v('seot'), desc: v('seod'), handle: v('seoh') } }), sp = $('#serp');
+  if (sp) sp.innerHTML = `<small>${esc(storeHost())} › products › ${esc(sd.handle)}</small><b>${esc(sd.title)}</b><span>${esc(sd.desc || 'Add a description so people know what they will find.')}</span>`;
   $('#pprev').innerHTML = `<div class="sf" style="--p:${S.theme.primary};--b:${S.theme.bg};--i:${S.theme.ink};--f:'${S.theme.font}';--r2:${rad(S.theme.radius)};padding:12px;border-radius:12px"><div class="pcard">${art(tmp)}<b>${esc(v('title') || 'Product title')}</b><div class="pr">${money(price)}${cmp > price ? `<s>${money(cmp)}</s>` : ''}</div></div></div>`;
 }
 const rad = r => ({ sharp: '0px', soft: '10px', round: '22px' }[r] || '10px');
@@ -658,7 +708,7 @@ function vDiscounts() {
   ${ui.dform ? `<form class="card" data-form="discount" style="display:grid;gap:12px" novalidate><h2 style="margin:0">New discount code</h2><div class="grid2"><div><label for="dc">Code</label><input id="dc" name="code" required maxlength="20" placeholder="SUMMER15" style="text-transform:uppercase"></div><div><label for="dt">Type</label><select id="dt" name="type"><option value="percent">Percentage off</option><option value="fixed">Fixed amount off</option><option value="ship">Free shipping</option></select></div>
   <div><label for="dv">Value (% or ${esc(S.settings.cur)})</label><input id="dv" name="value" type="number" min="0" step="1" value="10"></div><div><label for="dm">Minimum order (${esc(S.settings.cur)})</label><input id="dm" name="min" type="number" min="0" step="1" value="0"></div></div>
   <p class="err" id="derr"></p><div class="row" style="justify-content:flex-end"><button type="button" class="btn" data-act="dform">Cancel</button><button class="btn acc">Save discount</button></div></form>` : ''}
-  <div class="card np"><div class="scroll"><table><thead><tr><th>Title</th><th>Status</th><th>Method</th><th>Type</th><th class="num">Used</th><th><span class="sro">Actions</span></th></tr></thead><tbody>${S.discounts.length ? S.discounts.map(d => `<tr><td><b>${esc(d.code)}</b><div class="sm mute">${dDesc(d)}${d.min ? ` · minimum purchase of ${money(d.min)}` : ''}</div></td><td><button class="btn sm ghost" data-act="dtoggle" data-id="${esc(d.code)}" aria-label="${d.active ? 'Active, pause' : 'Paused, activate'} ${esc(d.code)}">${d.active ? '<span class="pill ok">Active</span>' : '<span class="pill">Paused</span>'}</button></td><td>Code</td><td>${d.type === 'ship' ? 'Free shipping' : 'Amount off order'}</td><td class="num">${used(d.code)}</td><td class="num"><button class="btn sm ghost red" data-act="ddel" data-id="${esc(d.code)}">Delete</button></td></tr>`).join('') : '<tr><td colspan="6"><div class="empty">No discounts yet.</div></td></tr>'}</tbody></table></div></div>
+  <div class="card np"><div class="scroll"><table><thead><tr><th>Title</th><th>Status</th><th>Method</th><th>Type</th><th class="num">Used</th><th><span class="sro">Actions</span></th></tr></thead><tbody>${S.discounts.length ? S.discounts.map(d => `<tr><td><b>${esc(d.code)}</b><div class="sm mute">${dDesc(d)}${d.min ? ` · minimum purchase of ${money(d.min)}` : ''}${discRules(d).map(x => ' · ' + esc(x)).join('')}</div></td><td><button class="btn sm ghost" data-act="dtoggle" data-id="${esc(d.code)}" aria-label="${DSTATE[discState(d)]}, ${d.active ? 'pause' : 'activate'} ${esc(d.code)}"><span class="pill${discState(d) === 'active' ? ' ok' : ''}">${DSTATE[discState(d)]}</span></button></td><td>Code</td><td>${d.type === 'ship' ? 'Free shipping' : 'Amount off order'}</td><td class="num">${used(d.code)}</td><td class="num"><button class="btn sm ghost red" data-act="ddel" data-id="${esc(d.code)}">Delete</button></td></tr>`).join('') : '<tr><td colspan="6"><div class="empty">No discounts yet.</div></td></tr>'}</tbody></table></div></div>
   <p class="sm mute">Customers type these codes at checkout. Paused codes are refused.</p>`)];
 }
 
@@ -1021,7 +1071,8 @@ function render() {
   app.innerHTML = html; applyWTheme(); if (after) after();
   const sn = $('.setx-nav'), son = sn && $('.setx-nav a.on'); if (son && sn.scrollWidth > sn.clientWidth) sn.scrollLeft = son.offsetLeft - 12;
   if (nav) { window.scrollTo(0, 0); if (was) { const ad = ADMIN_RE.test(h), one = ad ? !/^(admin|pos$|settings-)/.test(h) : /^(item-|article-|info-|thanks-|checkout)/.test(h), m = ad ? $('main.pg') : STORE_RE.test(h) ? $('.sf main') || $('.sf > :nth-child(3)') : null;
-    wshim(m, one ? 630 : ad ? 300 : 280, one ? 'sk' : 'spin', ad && m ? m.querySelector(':scope > .ph') : null); } document.title = ADMIN_RE.test(h) ? S.store.name + ' · Haat admin' : STORE_RE.test(h) ? S.store.name : 'Haat — commerce platform'; }
+    wshim(m, one ? 630 : ad ? 300 : 280, one ? 'sk' : 'spin', ad && m ? m.querySelector(':scope > .ph') : null); } const ip = /^item-/.test(h) && prod(h.slice(5)), sd = ip && seoOf(ip); document.title = ADMIN_RE.test(h) ? S.store.name + ' · Haat admin' : sd ? sd.title + ' · ' + S.store.name : STORE_RE.test(h) ? S.store.name : 'Haat — commerce platform';
+  let md = document.querySelector('meta[name=description]'); if (sd && sd.desc) { if (!md) { md = document.createElement('meta'); md.name = 'description'; document.head.append(md); } md.content = sd.desc; } else if (md) md.remove(); }
 }
 const go = h => { if (location.hash.slice(1) === h) render(); else location.hash = h; };
 
@@ -1097,7 +1148,7 @@ const ACT = {
     if (!v) { ui.code = ''; refreshSum(); return; }
     const g = S.giftcards.find(x => x.code.replace(/-/g, '') === bare);
     if (g) { if (!g.active || g.balance <= 0) return toast('This gift card has no balance left'); ui.gift = g.code; refreshSum(); return toast('Gift card applied'); }
-    ui.code = v; refreshSum(); toast(totals(cartLines(), ui.code).code ? 'Discount applied' : 'That code is not valid for this order');
+    const why = discWhy(v, cartLines(), '', 'You have'); if (why && !/^Add /.test(why)) return toast(why === 'There is no discount with that code' ? 'That code is not valid for this order' : why); ui.code = v; refreshSum(); toast(totals(cartLines(), ui.code).code ? 'Discount applied' : why || 'That code is not valid for this order');
   }
 };
 function showSave() { $('.tb')?.classList.add('dirty'); }
@@ -1121,6 +1172,7 @@ const SUB = {
     const variants = [...new Set(names)].map((n, i) => ({ name: n, price: fd.get('vp-' + i) === '' || fd.get('vp-' + i) == null ? 0 : +fd.get('vp-' + i), stock: Math.max(0, Math.floor(+fd.get('vs-' + i) || 0)) }));
     const data = { title, desc: String(fd.get('desc')), kind: fd.get('kind'), color: fd.get('color'), price, compare: +fd.get('compare') || 0, cost: +fd.get('cost') || 0, sku: String(fd.get('sku')).trim(), status: fd.get('status'), type: String(fd.get('type')).trim(), vendor: String(fd.get('vendor')).trim(), tags: String(fd.get('tags')).split(',').map(s => s.trim()).filter(Boolean), option: variants.length ? String(fd.get('option')).trim() || 'Option' : '', variants, img: ui.pimg || '' };
     data.stock = variants.length ? variants.reduce((a, v) => a + v.stock, 0) : Math.max(0, Math.floor(+fd.get('stock') || 0));
+    const so = seoOf({ title, seo: { title: String(fd.get('seot') || ''), desc: String(fd.get('seod') || ''), handle: String(fd.get('seoh') || '') } }).own; data.seo = so.title || so.desc || so.handle ? so : undefined;
     let id = f.dataset.id;
     if (id) Object.assign(prod(id), data); else { id = 'p' + Date.now().toString(36); S.products.unshift({ id, created: Date.now(), ...data }); }
     const cols = fd.getAll('cols'); S.collections.forEach(c => { const has = c.pids.includes(id), want = cols.includes(c.id); if (want && !has) c.pids.push(id); if (!want && has) c.pids = c.pids.filter(x => x !== id); });
@@ -1187,10 +1239,11 @@ const SUB = {
     const ls = cartLines();
     for (const l of ls) { const v = l.p.variants.find(x => x.name === l.variant); const st = v ? +v.stock : +l.p.stock; if (st < l.qty) return err(`Only ${st} of ${l.title}${l.variant ? ' (' + l.variant + ')' : ''} left. Update your cart.`); }
     let c = S.customers.find(x => x.email.toLowerCase() === g('email').toLowerCase());
+    if (ui.code && c && usedBy(c.id, String(ui.code).toUpperCase()) && (S.discounts.find(x => x.code === String(ui.code).toUpperCase()) || {}).once) return err(`You have already used ${String(ui.code).toUpperCase()}. Remove the code to place your order.`);
     if (!c) { c = { id: 'c' + Date.now().toString(36), created: Date.now() }; S.customers.push(c); }
     Object.assign(c, { name: g('name'), email: g('email'), phone: g('phone'), address: g('address'), city: g('city'), pin: g('pin') });
     const items = ls.map(l => ({ pid: l.pid, title: l.title, kind: l.kind, color: l.color, img: l.img, variant: l.variant, price: l.price, qty: l.qty }));
-    const T = totals(items, ui.code, ship), no = nextNo(), now = Date.now(), gAmt = gc ? Math.min(gc.balance, T.total) : 0, due = Math.round((T.total - gAmt) * 100) / 100;
+    const T = totals(items, ui.code, ship, c.id), no = nextNo(), now = Date.now(), gAmt = gc ? Math.min(gc.balance, T.total) : 0, due = Math.round((T.total - gAmt) * 100) / 100;
     ls.forEach(l => { const v = l.p.variants.find(x => x.name === l.variant); if (v) { v.stock -= l.qty; l.p.stock = stockOf(l.p); } else l.p.stock -= l.qty; });
     if (gc) gc.balance = Math.round((gc.balance - gAmt) * 100) / 100;
     S.orders.push({ no, date: now, cid: c.id, items, ...T, ...(gc ? { gift: gc.code, giftAmt: gAmt } : {}), channel: 'Online Store', ship, payment: pay === 'cod' ? 'pending' : 'paid', fulfill: 'unfulfilled', tracking: '', note: '', events: [{ t: now, m: 'Order placed on Online Store' }, ...(gc ? [{ t: now, m: money(gAmt) + " paid with gift card " + gcMask(gc.code) }] : []), ...(pay === 'card' ? [{ t: now, m: 'Payment of ' + money(due) + ' captured (test card)' }] : pay === 'cod' ? [{ t: now, m: 'Cash on delivery: ' + money(due) + ' to collect' }] : [])] });
@@ -1227,7 +1280,7 @@ function vDraft(id) {
     if (id && (!d || d.status !== 'open')) return d ? (go('order-' + d.orderNo), ['']) : vMissing('Draft not found', 'admin-drafts');
     ui.dd = d ? { key: id, cid: d.cid, items: d.items.map(i => ({ ...i })), code: d.code, ship: d.ship, note: d.note || '', due: false } : { key: 'new', cid: '', items: [], code: '', ship: 'standard', note: '', due: false };
   }
-  const D = ui.dd, T = totals(D.items, D.code, D.ship), c = cust(D.cid), n = D.items.reduce((a, i) => a + i.qty, 0);
+  const D = ui.dd, T = totals(D.items, D.code, D.ship, D.cid), c = cust(D.cid), n = D.items.reduce((a, i) => a + i.qty, 0);
   const opts = S.products.filter(p => p.status === 'active').flatMap(p => p.variants.length ? p.variants.map(v => `<option value="${p.id}|${esc(v.name)}">${esc(p.title)} · ${esc(v.name)} · ${money(+v.price || p.price)}</option>`) : [`<option value="${p.id}|">${esc(p.title)} · ${money(p.price)}</option>`]).join('');
   return [shell('admin-drafts', `<div class="ph"><a class="bk" href="#admin-drafts" aria-label="Back to drafts">${ic('back')}</a><h1>${id ? 'Draft #' + esc(id) : 'Create order'}</h1>${id ? '<span class="pill ora">Open</span>' : ''}</div>
   <div class="two"><div>
@@ -1347,7 +1400,7 @@ Object.assign(ACT, {
   'dd-rm': k => { ui.dd.items.splice(+k, 1); render(); },
   'dd-code': () => { ui.dd.code = ($('#dd-code').value || '').trim().toUpperCase(); render(); },
   'dd-save': () => { const D = ui.dd; if (!D.items.length) return toast('Add at least one product'); let d = D.key !== 'new' && S.drafts.find(x => x.id === D.key); if (!d) { d = { id: 'D' + (Math.max(0, ...S.drafts.map(x => +x.id.slice(1) || 0)) + 1), created: Date.now(), status: 'open' }; S.drafts.push(d); } Object.assign(d, { cid: D.cid, items: D.items, code: D.code, ship: D.ship, note: D.note }); save(); toast('Draft saved'); ui.dd = null; go('draft-' + d.id); },
-  'dd-done': () => { const D = ui.dd; if (!D.items.length) return toast('Add at least one product'); if (!D.cid) return toast('Choose a customer first'); const T = totals(D.items, D.code, D.ship), no = nextNo(), now = Date.now(); takeStock(D.items); S.orders.push({ no, date: now, cid: D.cid, items: D.items, ...T, channel: 'Draft order', ship: D.ship, payment: D.due ? 'pending' : 'paid', fulfill: 'unfulfilled', tracking: '', note: D.note, events: [{ t: now, m: 'Order created by staff' }, ...(D.due ? [] : [{ t: now, m: 'Payment of ' + money(T.total) + ' marked as received' }])] }); const d = S.drafts.find(x => x.id === D.key); if (d) Object.assign(d, { status: 'completed', orderNo: no }); ui.dd = null; save(); go('order-' + no); toast('Order #' + no + ' created'); },
+  'dd-done': () => { const D = ui.dd; if (!D.items.length) return toast('Add at least one product'); if (!D.cid) return toast('Choose a customer first'); const T = totals(D.items, D.code, D.ship, D.cid), no = nextNo(), now = Date.now(); takeStock(D.items); S.orders.push({ no, date: now, cid: D.cid, items: D.items, ...T, channel: 'Draft order', ship: D.ship, payment: D.due ? 'pending' : 'paid', fulfill: 'unfulfilled', tracking: '', note: D.note, events: [{ t: now, m: 'Order created by staff' }, ...(D.due ? [] : [{ t: now, m: 'Payment of ' + money(T.total) + ' marked as received' }])] }); const d = S.drafts.find(x => x.id === D.key); if (d) Object.assign(d, { status: 'completed', orderNo: no }); ui.dd = null; save(); go('order-' + no); toast('Order #' + no + ' created'); },
   'dd-del': id => confirmBox('Delete this draft?', 'You can undo this for a few seconds.', 'Delete', () => undoable(() => { S.drafts = S.drafts.filter(x => x.id !== id); save(); go('admin-drafts'); toast('Draft deleted'); })),
   ck: id => { const c = S.checkouts.find(x => x.id === id); if (!c) return; modal(`<div class="row"><h2>Checkout #${esc(c.id)}</h2><div class="sp"></div><button class="btn sm ghost" data-act="close" aria-label="Close">${ic('x', 16)}</button></div><p class="mute" style="margin:0;overflow-wrap:anywhere">${esc(c.name || 'No name')} · ${esc(c.email)} · ${fdate(c.date)}</p>${c.items.map(i => `<div class="line">${art(i, 'th')}<div style="flex:1"><b>${esc(i.title)}</b>${i.variant ? ' · ' + esc(i.variant) : ''} × ${i.qty}</div><b>${money(i.price * i.qty)}</b></div>`).join('')}<div class="sumrow t"><span>Total</span><span class="v">${money(c.total)}</span></div><div class="row" style="justify-content:flex-end"><button class="btn acc" data-act="ckcopy" data-id="${esc(c.id)}">${ic('copy', 16)}Copy reminder message</button></div>`); },
   ckcopy: id => { const c = S.checkouts.find(x => x.id === id); copyText(`Hi ${(c.name || '').split(' ')[0] || 'there'}, you left ${c.items.map(i => i.title).join(', ')} in your cart at ${S.store.name} (total ${money(c.total)}). Reply to this message and we'll hold it for you.`, 'Reminder message'); },
@@ -1921,7 +1974,7 @@ Object.assign(ACT, {
     if (d > 0 && l.qty + 1 > st) return toast(`Only ${st} in stock`); l.qty += d; if (l.qty < 1) P.items.splice(i, 1); posPaint(); },
   posrm: i => { posO().items.splice(+i, 1); posPaint(); },
   posclear: () => { const P = posO(); P.items = []; P.code = ''; posPaint(); },
-  posdisc: () => { const P = posO(); if (P.code) { P.code = ''; return posPaint(); } const c = ($('#poscode').value || '').trim().toUpperCase(); if (!c) return; const T = totals(P.items, c, 'free'); if (!T.code) { toast('That code isn’t valid for this cart'); return; } P.code = T.code; posPaint(); toast(`${T.code} applied`); },
+  posdisc: () => { const P = posO(); if (P.code) { P.code = ''; return posPaint(); } const c = ($('#poscode').value || '').trim().toUpperCase(); if (!c) return; const T = totals(P.items, c, 'free', P.cid); if (!T.code) { const w = discWhy(c, P.items, P.cid); toast(w && w !== 'There is no discount with that code' ? w : 'That code isn’t valid for this cart'); return; } P.code = T.code; posPaint(); toast(`${T.code} applied`); },
   poscharge: () => { const P = posO(); if (!P.items.length) return; P.step = 'pay'; P.tendered = ''; posPaint(); },
   posback: () => { posO().step = 'cart'; posPaint(); },
   posmeth: k => { posO().method = k; posPaint(); },
@@ -2036,6 +2089,6 @@ window.addEventListener('hashchange', () => { if (!ov.hidden) closeOv(); render(
 
 S = load();
 /* the phone app (app.html) loads this file in data-only mode and shares the same store */
-if (window.HAAT_DATA_ONLY) window.HAAT = { get S() { return S; }, reset() { S = fill(seed()); save(); }, reload() { S = load(); }, save, totals, money, freshen, nameDialog, trapTab, focusIn, focusBack, storeUse, storeMeter, FULL_MSG, shrinkImage, slipHtml, orderText, printPage, backupText, backupName, readBackup, restoreData, lastBackup, markBackup, GUIDE, guideDone, downloadText, waLink, orderMsg, custCheck, fdate, sdate, tm, sod, DAY, stats, custStats, cust, prod, stockOf, takeStock, restock, nextNo, art, esc, ic, I, initials, itemsCount, alertsList, KEY, csv, fmtd, ghost: hGhost, ghostPlay: hGhostPlay, hold: hHold, spin: hSpin };
+if (window.HAAT_DATA_ONLY) window.HAAT = { get S() { return S; }, reset() { S = fill(seed()); save(); }, reload() { S = load(); }, save, totals, money, freshen, nameDialog, trapTab, focusIn, focusBack, storeUse, storeMeter, FULL_MSG, shrinkImage, slipHtml, orderText, printPage, backupText, backupName, readBackup, restoreData, lastBackup, markBackup, GUIDE, guideDone, downloadText, waLink, orderMsg, custCheck, fdate, sdate, tm, sod, DAY, stats, custStats, cust, prod, stockOf, takeStock, restock, nextNo, art, esc, ic, I, initials, itemsCount, alertsList, KEY, csv, fmtd, discState, discRules, discWhy, discUses, DSTATE, seoOf, handleOf, storeHost, prodLink, receiptText, parseSeg, segMatch, ghost: hGhost, ghostPlay: hGhostPlay, hold: hHold, spin: hSpin };
 else render();
 }

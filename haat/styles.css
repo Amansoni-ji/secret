@@ -873,3 +873,7 @@ html[data-theme=dark] .ghst i.gsh::after{background:linear-gradient(100deg,rgba(
 @keyframes ghspin{to{transform:rotate(360deg)}}
 html[data-theme=dark] .ghst .spin{color:#e3e3e3}
 @media (prefers-reduced-motion:reduce){.ghst{display:none}}
+/* a product's search engine listing, drawn the way a search result looks */
+.serp{display:grid;gap:3px;padding:12px 14px;border:1px solid var(--line,#e3e3e3);border-radius:10px;font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+.serp small{color:#4d5156;font-size:12px}.serp b{color:#1a0dab;font-size:17px;font-weight:500}.serp span{color:#4d5156}
+html[data-theme=dark] .serp small,html[data-theme=dark] .serp span{color:#bdc1c6}html[data-theme=dark] .serp b{color:#8ab4f8}

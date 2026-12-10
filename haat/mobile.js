@@ -12,10 +12,12 @@ const calm = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: 
    felt while using the app: select (a tab, filter or option chosen), tap (the Create button, a quantity step) and scrub (each
    point passed while dragging along a chart; these may come close together, so only the Android app plays them). */
 const COARSE = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
-function buzz(kind) { const now = Date.now(); if (now - (buzz.t || 0) < (kind === 'scrub' ? 28 : 90)) return; buzz.t = now; buzz.last = kind;
+/* the owner can turn the taps off in Settings, as the reference app's settings let you */
+const VIBK = 'haat-app-vibrate', vibOn = () => { try { return localStorage.getItem(VIBK) !== '0'; } catch (e) { return true; } };
+function buzz(kind) { if (buzz.off === undefined) buzz.off = !vibOn(); if (buzz.off) return; const now = Date.now(); if (now - (buzz.t || 0) < (kind === 'scrub' ? 28 : 90)) return; buzz.t = now; buzz.last = kind;
   try { const A = window.Android; if (A && A.haptic) { A.haptic(kind); return; }
     const ua = navigator.userActivation; if (kind !== 'scrub' && COARSE && navigator.vibrate && (!ua || ua.isActive)) navigator.vibrate({ confirm: 12, reject: [16, 60, 16], on: 10, off: 6, tick: 5, heavy: 22, select: 6, tap: 7, scrub: 3 }[kind] || 8); } catch (e) { /* this device cannot vibrate */ } }
-const MI = { chev: 'M9 6l6 6-6 6', chevd: 'M6 9l6 6 6-6', chevu: 'M6 15l6-6 6 6', dots: 'M5 12h.01M12 12h.01M19 12h.01', print: 'M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z',
+const MI = { vib: 'M8 4h8v16H8zM4 8v8M20 8v8M11 17h2', segs: 'M12 3v9h9A9 9 0 1 1 12 3zM15 3.3A9 9 0 0 1 20.7 9H15z', chev: 'M9 6l6 6-6 6', chevd: 'M6 9l6 6 6-6', chevu: 'M6 15l6-6 6 6', dots: 'M5 12h.01M12 12h.01M19 12h.01', print: 'M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z',
   mail: 'M3 5h18v14H3zM3 6l9 7 9-7', moon: 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z', sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4', share: 'M4 13v7h16v-7M12 3v12M7 8l5-5 5 5', dl: 'M12 4v11M7 10l5 5 5-5M5 20h14', ul: 'M12 16V5M7 10l5-5 5 5M5 20h14', wa: 'M4.5 20l1.3-3.9A8.5 8.5 0 1 1 8.6 19z', call: 'M5 3h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2z', clip: 'M9 4h6v3H9zM7 5H5v16h14V5h-2', plusc: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 8v8M8 12h8',
   hash: 'M5 9h14M5 15h14M10 4L8 20M16 4l-2 16', live: 'M12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM8.5 15.5a5 5 0 0 1 0-7M15.5 8.5a5 5 0 0 1 0 7M5.6 18.4a9 9 0 0 1 0-12.8M18.4 5.6a9 9 0 0 1 0 12.8',
   inv: 'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10', disc: 'M6.5 4a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM17.5 15a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM19 5L5 19', chart: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
@@ -24,7 +26,7 @@ const MI = { chev: 'M9 6l6 6-6 6', chevd: 'M6 9l6 6 6-6', chevu: 'M6 15l6-6 6 6'
 const ic = (n, s = 20, w) => MI[n] ? `<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w || (n === 'dots' ? 3.2 : 1.8)}" stroke-linecap="round" stroke-linejoin="round"><path d="${MI[n]}"/></svg>` : H.ic(n, s);
 const u = { ordTab: 'all', ordQ: '', ordSort: 'date', ordDesc: true, ordF: { pay: '', ful: '', ch: '' }, prodSort: 'created', prodDesc: true, prodF: { type: '', stock: '', vendor: '' }, custSort: 'spent', custDesc: true, prodTab: 'all', prodQ: '', custQ: '', range: 30, metric: 'sales', drop: false, pd: null, no: null, pick: null, sq: '' };
 const tm = H.tm, plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
-const sub = { orders: ['orders', 'drafts', 'checkouts'], products: ['products', 'inventory'], analytics: ['analytics', 'live'], menu: ['menu', 'customers', 'analytics', 'discounts'] };
+const sub = { orders: ['orders', 'drafts', 'checkouts'], products: ['products', 'inventory'], analytics: ['analytics', 'live'], customers: ['customers', 'segments'], menu: ['menu', 'customers', 'segments', 'analytics', 'discounts'] };
 
 /* ---------- small pieces ---------- */
 const RK = 'haat-app-alerts-read';
@@ -138,8 +140,8 @@ function tabPage(key, title, right, body, opts = {}) {
   ${u.drop && list ? `<div class="drop">${list.map(k => `<a href="#/${k}" class="${k === key ? 'on' : ''}">${ic(DROPI[k])}${DROPN[k]}</a>`).join('')}</div>` : ''}</div>
   <div class="sh ${opts.gray ? 'gray' : ''}">${body}</div>`;
 }
-const DROPN = { analytics: 'Analytics', live: 'Live View', orders: 'Orders', drafts: 'Draft orders', checkouts: 'Abandoned checkouts', products: 'Products', inventory: 'Inventory' };
-const DROPI = { analytics: 'chart', live: 'live', orders: 'inbox', drafts: 'draft', checkouts: 'cart', products: 'tag', inventory: 'inv' };
+const DROPN = { analytics: 'Analytics', live: 'Live View', orders: 'Orders', drafts: 'Draft orders', checkouts: 'Abandoned checkouts', products: 'Products', inventory: 'Inventory', customers: 'Customers', segments: 'Segments' };
+const DROPI = { analytics: 'chart', live: 'live', orders: 'inbox', drafts: 'draft', checkouts: 'cart', products: 'tag', inventory: 'inv', customers: 'user', segments: 'segs' };
 function push(title, left, right, body, sm = '') {
   return `<div class="tb"><div class="l">${left}</div><div class="c">${title}${sm ? `<small>${sm}</small>` : ''}</div><div class="r">${right}</div></div>${body}<div class="endsp"></div>`;
 }
@@ -205,7 +207,7 @@ const TIPS = [
   ['qsale', () => !S().orders.some(o => o.channel === 'Point of Sale'), 'Selling at a stall or a shop?', 'Ring it up with Quick sale. It takes cash, UPI or card, works out the change and keeps your stock right.', 'Try Quick sale', '#/sale'],
   ['wa', () => S().customers.some(c => c.phone), 'Customers reply faster on WhatsApp', 'Open an order and tap WhatsApp to send the customer a message with the order details filled in.', 'See orders', '#/orders'],
   ['scan', () => S().products.some(p => p.sku), 'Have a barcode scanner?', 'Pair it with your phone over Bluetooth, open Quick sale and scan. Haat adds the product whose SKU matches the barcode.', 'Open Quick sale', '#/sale'],
-  ['disc', () => S().discounts.filter(d => d.active).length < 3, 'Give customers a reason to come back', 'A discount code works in your online store and at the counter with Quick sale.', 'Create a code', 'newdisc'],
+  ['disc', () => S().discounts.filter(d => H.discState(d) === 'active').length < 3, 'Give customers a reason to come back', 'A discount code works in your online store and at the counter with Quick sale.', 'Create a code', 'newdisc'],
   ['dark', () => themePref() !== 'dark', 'Easier on the eyes at night', 'Haat can follow your phone’s dark mode, or stay dark all the time.', 'Change appearance', 'theme']];
 const tipState = () => { const t = lsGet(TIPK, {}) || {}; return { off: t.off || {}, sn: t.sn || {} }; };
 function tipNow() { const t = tipState(), now = Date.now(); return TIPS.find(([id, fits]) => !t.off[id] && !(t.sn[id] > now) && fits()); }
@@ -264,6 +266,9 @@ const OFILT = { pay: ['Payment status', [['paid', 'Paid'], ['pending', 'Payment 
 const fCount = F => Object.values(F).filter(Boolean).length;
 const optsOf = (defs, k) => typeof defs[k][1] === 'function' ? defs[k][1]() : defs[k][1];
 const fChips = (defs, F, act) => fCount(F) ? `<div class="fchips">${Object.entries(F).filter(([, v]) => v).map(([k, v]) => `<button data-a="${act}" data-id="${k}" aria-label="Remove filter">${esc((optsOf(defs, k).find(x => x[0] === v) || [v, v])[1])}${H.ic('x', 14)}</button>`).join('')}</div>` : '';
+/* a clear button at the end of a search box, shown while it has text (the box's placeholder hides it), as in the reference app;
+   it empties the box and keeps the keyboard up */
+const sx = k => `<button type="button" class="sx" data-a="sx" data-id="${k}" aria-label="Clear search" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
 const toolBtns = (sa, sOn, fa, F) => `<button class="cbtn" data-a="${sa}" aria-label="Sort">${ic('sort', 18)}${sOn ? '<span class="n">1</span>' : ''}</button>${fa ? `<button class="cbtn" data-a="${fa}" aria-label="Filter">${H.ic('filter', 18)}${fCount(F) ? `<span class="n">${fCount(F)}</span>` : ''}</button>` : ''}`;
 function ordRows() {
   const q = u.ordQ.trim().toLowerCase(), F = u.ordF, dir = u.ordDesc ? -1 : 1;
@@ -286,12 +291,12 @@ function ordList() {
     + (all.length > rows.length ? `<div class="more"><button class="big wh" data-a="ordmoreload">Show more orders <span style="color:var(--mute);font-weight:500">· ${all.length - rows.length} more</span></button></div>` : `<p class="hint" style="text-align:center">${plural(all.length, 'order')}</p>`);
 }
 function vOrders() {
-  return tabPage('orders', 'Orders', plusBtn('neworder', 'Create order') + moreBtn('ordmore'), `<div class="tools"><label class="srch">${ic('search', 18)}<input data-in="ordQ" value="${esc(u.ordQ)}" placeholder="Search" aria-label="Search orders"></label>${toolBtns('ordsort', u.ordSort !== 'date' || !u.ordDesc, 'ordfilt', u.ordF)}</div>
+  return tabPage('orders', 'Orders', plusBtn('neworder', 'Create order') + moreBtn('ordmore'), `<div class="tools"><label class="srch">${ic('search', 18)}<input data-in="ordQ" value="${esc(u.ordQ)}" placeholder="Search" aria-label="Search orders">${sx('ordQ')}</label>${toolBtns('ordsort', u.ordSort !== 'date' || !u.ordDesc, 'ordfilt', u.ordF)}</div>
   <div class="chips" role="group" aria-label="Show orders">${OTABS.map(([k, l]) => `<button class="${k === u.ordTab ? 'on' : ''}" data-a="tab" data-id="${k}" aria-pressed="${k === u.ordTab}">${l}</button>`).join('')}</div>${fChips(OFILT, u.ordF, 'unof')}<div id="olist">${ordList()}</div>`);
 }
 function vDrafts() {
   const ds = [...S().drafts].sort((a, b) => b.created - a.created);
-  const row = d => { const T = H.totals(d.items, d.code, d.ship), n = d.items.reduce((a, i) => a + i.qty, 0), open = d.status === 'open';
+  const row = d => { const T = H.totals(d.items, d.code, d.ship, d.cid), n = d.items.reduce((a, i) => a + i.qty, 0), open = d.status === 'open';
     return `<a class="li o" href="#/${!open && d.orderNo ? 'order/' + d.orderNo : 'draft/' + esc(d.id)}"><div class="t"><b>#${esc(d.id)}</b><span>${money(T.total)}</span></div>${facts(esc(custName(d.cid)), plural(n, 'item'), tm(d.created))}<div class="bs">${open ? '<span class="bd in">Open</span>' : `<span class="bd">Completed</span>${d.orderNo ? `<span class="bd">Order #${d.orderNo}</span>` : ''}`}</div></a>`; };
   return tabPage('drafts', 'Draft orders', plusBtn('neworder', 'Create order'), ds.length ? byDay(ds, d => d.created, row) : `<div class="empty">${ic('draft', 28)}<b>No draft orders</b>A draft is an order you start for a customer and finish when they confirm. Drafts you make in the web admin show up here.<a class="pb" href="index.html#draft-new" target="_blank" rel="noopener">Make a draft in the web admin</a></div>`);
 }
@@ -304,7 +309,7 @@ function vCheckouts() {
 function vDraft(id) {
   const d = S().drafts.find(x => x.id === id); if (!d) return push('Draft', backBtn('drafts'), '', '<div class="empty"><b>Draft not found</b></div>');
   if (d.status === 'completed' && d.orderNo) return vOrder(d.orderNo);
-  const c = H.cust(d.cid), T = H.totals(d.items, d.code, d.ship), n = d.items.reduce((a, i) => a + i.qty, 0);
+  const c = H.cust(d.cid), T = H.totals(d.items, d.code, d.ship, d.cid), n = d.items.reduce((a, i) => a + i.qty, 0);
   return push('', backBtn('drafts'), `<button class="cb" data-a="dmore" data-id="${esc(d.id)}" aria-label="More actions">${ic('dots', 20)}</button>`,
   `<div class="dh"><h1>#${esc(d.id)} <span class="bd in">Open</span></h1><p>Created ${longDate(d.created)}</p></div>
   ${cardSec(`${sIco('draft', 'in')}<span>Products</span> <span class="hm">${plural(n, 'item')}</span>`, d.items.map(itemRow).join(''))}
@@ -317,7 +322,7 @@ function vDraft(id) {
 }
 function draftToOrder(id, due) {
   const d = S().drafts.find(x => x.id === id); if (!d.cid) return toast('Add a customer on the web admin first');
-  const T = H.totals(d.items, d.code, d.ship), no = H.nextNo(), now = Date.now(); H.takeStock(d.items);
+  const T = H.totals(d.items, d.code, d.ship, d.cid), no = H.nextNo(), now = Date.now(); H.takeStock(d.items);
   S().orders.push({ no, date: now, cid: d.cid, items: d.items.map(i => ({ ...i })), ...T, channel: 'Draft order', ship: d.ship, payment: due ? 'pending' : 'paid', fulfill: 'unfulfilled', tracking: '', note: d.note || '', tags: [], events: [{ t: now, m: 'Order created from draft #' + d.id }, ...(due ? [] : [{ t: now + 1, m: 'Payment of ' + money(T.total) + ' collected in the Haat app' }])] });
   Object.assign(d, { status: 'completed', orderNo: no }); save(due ? 'Order #' + no + ' created' : 'Payment collected'); go('order/' + no, true);
 }
@@ -392,7 +397,7 @@ function rfCalc(o) {
 /* ---------- new order ---------- */
 function newOrder() { if (!u.no) u.no = { items: [], cid: '', code: '', ship: 'standard', later: false }; return u.no; }
 function vNewOrder() {
-  const D = newOrder(), T = H.totals(D.items, D.code, D.ship), c = D.cid && H.cust(D.cid), n = D.items.reduce((a, i) => a + i.qty, 0);
+  const D = newOrder(), T = H.totals(D.items, D.code, D.ship, D.cid), c = D.cid && H.cust(D.cid), n = D.items.reduce((a, i) => a + i.qty, 0);
   return push('Create order', `<button class="pb" data-a="nocancel">Cancel</button>`, '', `
   <div class="sec" style="border-top:0"><h2>Products<span class="sp"></span>${D.items.length ? `<button class="lnk" data-a="pick">Add</button>` : ''}</h2>
     ${D.items.length ? D.items.map((i, k) => `<div class="line">${thumb(i)}<div><b style="font-weight:600">${esc(i.title)}</b>${i.variant ? ` <span class="bd">${esc(i.variant)}</span>` : ''}<div class="sub"><span style="color:var(--link)">${money(i.price)}</span><span class="step"><button type="button" data-a="noq" data-id="${k}|-1" aria-label="Less">${H.ic('minus', 16)}</button><input value="${i.qty}" data-noq="${k}" inputmode="numeric" aria-label="Quantity"><button type="button" data-a="noq" data-id="${k}|1" aria-label="More">${H.ic('plus', 16)}</button></span></div></div><button class="rm" data-a="norm" data-id="${k}" aria-label="Remove">${H.ic('x', 18)}</button></div>`).join('')
@@ -410,7 +415,7 @@ const PAYM = { cash: ['Cash', 'cash'], upi: ['UPI', 'qr'], card: ['Card', 'card'
 const qsNew = () => ({ items: [], cid: '', code: '', off: 0, pct: false, note: '', method: 'cash', tendered: '', step: 'sell', q: '', lim: 60, last: 0, y: 0 });
 const qsO = () => u.qs || (u.qs = qsNew());
 /* the register's totals, plus a discount given by hand at the counter (a code and a hand discount never both apply) */
-function qsTotals() { const Q = qsO(), T = H.totals(Q.items, Q.code, 'free');
+function qsTotals() { const Q = qsO(), T = H.totals(Q.items, Q.code, 'free', Q.cid);
   if (T.code || !(Q.off > 0) || !T.sub) return { ...T, manual: 0 };
   const disc = Math.min(T.sub, Q.pct ? Math.round(T.sub * Math.min(100, Q.off) / 100) : Math.round(Q.off * 100) / 100), tax = Math.round((T.sub - disc) * S().settings.tax) / 100;
   return { ...T, disc, tax, total: Math.round((T.sub - disc + tax) * 100) / 100, manual: disc }; }
@@ -432,7 +437,7 @@ function vSale() {
   const Q = qsO(); if (Q.step === 'done') return qsDoneV(); if (Q.step === 'cart' && Q.items.length) return qsCartV(); Q.step = 'sell';
   const T = qsTotals(), n = Q.items.reduce((a, i) => a + i.qty, 0);
   return push('Quick sale', `<button class="cb" data-a="qsclose" aria-label="Close">${ic('x', 20)}</button>`, n ? '<button class="pb" data-a="qsclear">Clear</button>' : '', `
-  <div class="qtop"><label class="srch">${ic('search', 18)}<input data-in="qsQ" type="search" enterkeyhint="search" value="${esc(Q.q)}" placeholder="Search products or SKU" aria-label="Search products" autocomplete="off"></label>
+  <div class="qtop"><label class="srch">${ic('search', 18)}<input data-in="qsQ" type="search" enterkeyhint="search" value="${esc(Q.q)}" placeholder="Search products or SKU" aria-label="Search products" autocomplete="off">${sx('qsQ')}</label>
   <button class="row qcus" data-a="qscustom"><span class="qci">₹</span><span class="x">Custom amount<small>For anything that isn’t one of your products</small></span>${ic('plusc', 22)}</button></div>
   <div id="qslist">${qsList()}</div>
   ${n ? `<div class="qsbar"><button class="big" data-a="qsreview"><span>Review sale · ${plural(n, 'item')}</span><span class="sp"></span><span>${money(T.total)}</span></button></div>` : ''}`);
@@ -477,7 +482,7 @@ function pickSheet() {
     return v ? `<label class="ck sub"><input type="checkbox" data-pk="${esc(key)}" ${on ? 'checked' : ''}><span><b>${esc(v.name)}</b><small class="${st ? '' : 'warn'}">${st} available</small></span><span>${money(v.price ?? p.price)}</span></label>`
       : `<label class="ck"><input type="checkbox" data-pk="${esc(key)}" ${on ? 'checked' : ''}>${thumb(p)}<span><b>${esc(p.title)}</b><small class="${st ? '' : 'warn'}">${st} available</small></span><span>${money(p.price)}</span></label>`; };
   return `<div class="ph"><button class="pb" data-a="close">Cancel</button><span class="c">Add products</span><span class="r"></span></div>
-  <div class="pb2"><label class="srch" style="margin-bottom:8px">${ic('search', 18)}<input data-in="pq" value="${esc(u.pq || '')}" placeholder="Search products" aria-label="Search products"></label><div id="pkl">${pickList()}</div></div>
+  <div class="pb2"><label class="srch" style="margin-bottom:8px">${ic('search', 18)}<input data-in="pq" value="${esc(u.pq || '')}" placeholder="Search products" aria-label="Search products">${sx('pq')}</label><div id="pkl">${pickList()}</div></div>
   <div class="pf"><span>${plural(sel.size, 'product')} selected</span><button class="pb dk" data-a="pickdone">Add to order</button></div>`;
 }
 function pickList() {
@@ -517,15 +522,19 @@ function prodList(rows = prodRows()) {
 }
 function vProducts() {
   const rows = prodRows();
-  return tabPage('products', 'Products', plusBtn('newprod', 'Add product') + moreBtn('prodmore'), `<div class="tools"><label class="srch">${ic('search', 18)}<input data-in="prodQ" value="${esc(u.prodQ)}" placeholder="Search" aria-label="Search products"></label>${toolBtns('prodsort', u.prodSort !== 'created' || !u.prodDesc, 'prodfilt', u.prodF)}</div>
+  return tabPage('products', 'Products', plusBtn('newprod', 'Add product') + moreBtn('prodmore'), `<div class="tools"><label class="srch">${ic('search', 18)}<input data-in="prodQ" value="${esc(u.prodQ)}" placeholder="Search" aria-label="Search products">${sx('prodQ')}</label>${toolBtns('prodsort', u.prodSort !== 'created' || !u.prodDesc, 'prodfilt', u.prodF)}</div>
   <div class="chips" role="group" aria-label="Show products">${[['all', 'All'], ['active', 'Active'], ['draft', 'Draft'], ['archived', 'Archived']].map(([k, l]) => `<button class="${k === u.prodTab ? 'on' : ''}" data-a="ptab" data-id="${k}" aria-pressed="${k === u.prodTab}">${l}</button>`).join('')}</div>${fChips(PFILT, u.prodF, 'unpf')}
   <div id="plist">${prodList(rows)}</div>`);
 }
 function blankProduct() { return { id: '', title: '', kind: 'jar', color: '#c98b5a', price: 0, compare: 0, cost: 0, stock: 0, sku: '', status: 'draft', type: '', vendor: S().store.name, tags: [], desc: '', img: '', option: '', variants: [], created: Date.now() }; }
+const serpHtml = sd => `<small>${esc(H.storeHost())} › products › ${esc(sd.handle)}</small><b>${esc(sd.title)}</b><span>${esc(sd.desc || 'Add a description, so people know what they will find.')}</span>`;
+const cntTxt = (t, n) => `${t.length} of ${n} characters used`;
+function seoLive() { const g = id => ($('#' + id) || {}).value || '', sd = H.seoOf({ title: u.pd.p.title, desc: u.pd.p.desc, seo: { title: g('seot'), desc: g('seod'), handle: g('seoh') } });
+  const sp = $('#serp'); if (sp) sp.innerHTML = serpHtml(sd); const a = $('#seotn'), b = $('#seodn'), h = $('#seohv'); if (a) a.textContent = cntTxt(sd.title, 70); if (b) b.textContent = cntTxt(sd.desc, 160); if (h) h.textContent = sd.handle; }
 function vProduct(id) {
   if (!u.pd || u.pd.key !== id) { const p = id === 'new' ? blankProduct() : H.prod(id); if (!p) return push('Product', backBtn('products'), '', '<div class="empty"><b>Product not found</b></div>'); u.pd = { key: id, p: JSON.parse(JSON.stringify(p)), cols: S().collections.filter(c => c.pids.includes(p.id)).map(c => c.id) }; u.pd.orig = pSnap(); }
   const p = u.pd.p, KINDS = ['jar', 'tee', 'mug', 'bag', 'bottle', 'candle'], stock = H.stockOf(p);
-  const rows = [['tag', 'Type', p.type || 'Not set', 'ptype'], ['store', 'Vendor', p.vendor || 'Not set', 'pvendor'], ['layers', 'Collections', S().collections.filter(c => u.pd.cols.includes(c.id)).map(c => c.title).join(', ') || 'None', 'pcols'], ['hash', 'Tags', (p.tags || []).join(', ') || 'None', 'ptags']];
+  const rows = [['tag', 'Type', p.type || 'Not set', 'ptype'], ['store', 'Vendor', p.vendor || 'Not set', 'pvendor'], ['layers', 'Collections', S().collections.filter(c => u.pd.cols.includes(c.id)).map(c => c.title).join(', ') || 'None', 'pcols'], ['hash', 'Tags', (p.tags || []).join(', ') || 'None', 'ptags'], ['search', 'Search engine listing', H.seoOf(p).title, 'pseo']];
   /* white cards on the grey page, as in the reference app; an existing product's name sits in its own card and moves up into the top bar once it scrolls away */
   return push(id === 'new' ? 'Add product' : '', pTopL(), pTopR(), `${id !== 'new' ? `<h1 class="sro" id="ptl">${esc(p.title || 'Product')}</h1>` : ''}<form id="pf" data-f="psave" onsubmit="return false">
   ${cardSec('', `<button type="button" class="row" data-a="pstatus"><span class="x"><b>Product status</b></span>${prodBd(p)}${ic('chev', 18)}</button>`, 'rows pst')}
@@ -544,7 +553,7 @@ function vProduct(id) {
 const pSnap = () => JSON.stringify([u.pd.p, [...u.pd.cols].sort()]);
 const pDirty = () => !!u.pd && (u.pd.key === 'new' || pSnap() !== u.pd.orig);
 const pTopL = () => pDirty() ? '<button class="pb" data-a="pcancel">Cancel</button>' : backBtn('products');
-const pTopR = () => pDirty() ? '<button class="pb dk" data-a="psave">Save</button>' : `<button class="cb" data-a="pmore" aria-label="More actions">${ic('dots', 20)}</button>`;
+const pTopR = () => pDirty() ? '<button class="pb dk" data-a="psave">Save</button>' : `<button class="cb" data-a="pshare" aria-label="Share product">${ic('share', 20)}</button><button class="cb" data-a="pmore" aria-label="More actions">${ic('dots', 20)}</button>`;
 function pTop() { const l = $('.tb .l'), r = $('.tb .r'); if (u.pd && l && r && cur().r === 'product') { l.innerHTML = pTopL(); r.innerHTML = pTopR(); } }
 const stepper = (k, v) => `<span class="step"><button type="button" data-a="stp" data-id="${k}|-1" aria-label="Less" ${+v > 0 ? '' : 'disabled'}>${H.ic('minus', 16)}</button><input value="${+v || 0}" data-stp="${k}" inputmode="numeric" aria-label="Quantity"><button type="button" data-a="stp" data-id="${k}|1" aria-label="More">${H.ic('plus', 16)}</button></span>`;
 /* inventory: one row per product or option, its option and SKU, a word when stock is low or out, and the count to type over */
@@ -559,7 +568,7 @@ function invList() {
     + (rows.length > show.length ? moreBtn2('imoreload', rows.length - show.length, 'items') : `<p class="hint" style="text-align:center">${plural(rows.length, 'item')}</p>`);
 }
 function vInventory() {
-  return tabPage('inventory', 'Inventory', '', `<div class="tools"><label class="srch">${ic('search', 18)}<input data-in="invQ" value="${esc(u.invQ || '')}" placeholder="Search" aria-label="Search inventory"></label></div>
+  return tabPage('inventory', 'Inventory', '', `<div class="tools"><label class="srch">${ic('search', 18)}<input data-in="invQ" value="${esc(u.invQ || '')}" placeholder="Search" aria-label="Search inventory">${sx('invQ')}</label></div>
   <p class="hint lead">Type a new count over the old one. It saves when you leave the box.</p>
   <div id="ilist">${invList()}</div>`);
 }
@@ -567,12 +576,13 @@ function vInventory() {
 /* ---------- customers ---------- */
 const CSORT = { spent: ['Amount spent', (a, b) => a.spent - b.spent], n: ['Number of orders', (a, b) => a.n - b.n], name: ['Customer name', (a, b) => a.c.name.localeCompare(b.c.name)], last: ['Last order date', (a, b) => a.last - b.last], city: ['Location', (a, b) => a.c.city.localeCompare(b.c.city)] };
 function custRows() {
-  const q = u.custQ.trim().toLowerCase(), qd = q.replace(/\D/g, ''), dir = u.custDesc ? -1 : 1;
-  return S().customers.filter(c => !q || (c.name + ' ' + c.email + ' ' + c.city).toLowerCase().includes(q) || (qd.length >= 3 && String(c.phone || '').replace(/\D/g, '').includes(qd))).map(c => ({ c, ...H.custStats(c) })).sort((a, b) => dir * CSORT[u.custSort][1](a, b));
+  const q = u.custQ.trim().toLowerCase(), qd = q.replace(/\D/g, ''), dir = u.custDesc ? -1 : 1, sg = segOf(u.custSeg), r = sg && H.parseSeg(sg.q), inSeg = r && !r.err ? new Set(H.segMatch(r.conds).map(c => c.id)) : null;
+  return S().customers.filter(c => (!sg || (inSeg && inSeg.has(c.id))) && (!q || (c.name + ' ' + c.email + ' ' + c.city).toLowerCase().includes(q) || (qd.length >= 3 && String(c.phone || '').replace(/\D/g, '').includes(qd)))).map(c => ({ c, ...H.custStats(c) })).sort((a, b) => dir * CSORT[u.custSort][1](a, b));
 }
 /* a customer row, like an order row: the name, a line of facts (where they are, what they have spent, how many orders) and whether they get marketing email */
 const custRow = r => `<a class="li cu" href="#/customer/${r.c.id}"><div class="t"><b>${esc(r.c.name)}</b>${r.c.unsub ? '<span class="bd">No marketing</span>' : '<span class="bd ok">Subscribed</span>'}</div>${facts(esc(r.c.city), money(r.spent), plural(r.n, 'order'))}${r.c.note ? `<div class="m cn">${ic('doc', 14)}<span>${esc(r.c.note)}</span></div>` : ''}</a>`;
 function custEmpty() {
+  if (u.custSeg && !u.custQ.trim()) return `<div class="empty">${ic('segs', 28)}<b>Nobody in this segment yet</b>Customers join it by themselves once they match its rule.<a class="pb" href="#/customers">Show all customers</a></div>`;
   if (u.custQ.trim()) return `<div class="empty">${ic('search', 28)}<b>No customers match</b>Try another name, email, phone number or city.<button class="pb" data-a="custclear">Clear search</button></div>`;
   return `<div class="empty">${ic('user', 28)}<b>Add your first customer</b>Customers show here with what they have bought, so you can follow up and sell to them again.<button class="pb dk" data-a="newcust">Add customer</button></div>`;
 }
@@ -581,8 +591,24 @@ function custList() {
   if (!show.length) return custEmpty();
   return show.map(custRow).join('') + (rows.length > show.length ? moreBtn2('cmoreload', rows.length - show.length, 'customers') : `<p class="hint" style="text-align:center">${plural(rows.length, 'customer')}</p>`);
 }
-function vCustomers() {
-  return tabPage('customers', 'Customers', plusBtn('newcust', 'Add customer'), `<div class="tools"><label class="srch">${ic('search', 18)}<input data-in="custQ" value="${esc(u.custQ)}" placeholder="Search" aria-label="Search customers"></label>${toolBtns('custsort', u.custSort !== 'spent' || !u.custDesc)}</div>
+/* segments, as in the reference app: saved groups of customers that update themselves. Haat keeps them in the store (made in the
+   web admin); the phone lists them in plain words and opens each one as a filtered customer list */
+const segOf = id => id ? (S().segments || []).find(x => x.id === id) : null;
+const cityName = v => { const c = S().customers.find(x => String(x.city || '').toLowerCase() === v); return c ? c.city : String(v).replace(/\b\w/g, m => m.toUpperCase()); };
+function segWords(q) { const r = H.parseSeg(q); if (r.err) return 'A rule Haat can’t read. Fix it in the web admin.';
+  const cmp = (op, m) => ({ '>=': `${m} or more`, '>': `more than ${m}`, '<=': `${m} or less`, '<': `less than ${m}`, '=': `exactly ${m}`, '!=': `not ${m}` })[op];
+  const w = r.conds.map(([f, op, v]) => f === 'number_of_orders' ? `${cmp(op, v)} ${v === 1 && op !== '>=' && op !== '<' ? 'order' : 'orders'}` : f === 'amount_spent' ? `spent ${cmp(op, money(v))}` : f === 'days_since_last_order' ? `last order ${cmp(op, v)} days ago`
+    : f === 'customer_added_days_ago' ? `joined ${cmp(op, v)} days ago` : f === 'city' ? `${op === '!=' ? 'not in' : 'in'} ${cityName(v)}` : '').filter(Boolean).join(', ');
+  return w.charAt(0).toUpperCase() + w.slice(1); }
+const segCount = sg => { const r = H.parseSeg(sg.q); return r.err ? 0 : H.segMatch(r.conds).length; };
+function vSegments() { const all = S().segments || [], n = Math.max(1, S().customers.length);
+  const row = sg => { const k = segCount(sg); return `<a class="li sg" href="#/customers/${encodeURIComponent(sg.id)}"><div class="t"><b>${esc(sg.name)}</b><span class="sgn">${plural(k, 'customer')}</span></div><div class="m">${esc(segWords(sg.q))}</div>${facts(Math.round(k / n * 100) + '% of your customers')}</a>`; };
+  return tabPage('segments', 'Segments', `<a class="hic" href="index.html#segment-new" target="_blank" rel="noopener" aria-label="Make a segment in the web admin">${ic('plus', 24)}</a>`, all.length
+    ? `<p class="hint lead">Groups of customers that update by themselves as people buy. Tap one to see who is in it.</p>${all.map(row).join('')}<p class="hint" style="text-align:center">${plural(all.length, 'segment')} · <a href="index.html#admin-segments" target="_blank" rel="noopener">Make or change them in the web admin</a></p>`
+    : `<div class="empty">${ic('segs', 28)}<b>No segments yet</b>A segment groups customers by what they do, like everyone who ordered more than once. Make one in the web admin and it shows here.<a class="pb" href="index.html#segment-new" target="_blank" rel="noopener">Make a segment</a></div>`);
+}
+function vCustomers(seg) { const sg = segOf(seg ? decodeURIComponent(seg) : ''); u.custSeg = sg ? sg.id : '';
+  return tabPage('customers', 'Customers', plusBtn('newcust', 'Add customer'), `${sg ? `<div class="segbar"><a class="segchip" href="#/customers" aria-label="Show all customers, not only ${esc(sg.name)}">${ic('segs', 15)}<span>${esc(sg.name)}</span>${ic('x', 14)}</a><span class="segw">${esc(segWords(sg.q))}</span></div>` : ''}<div class="tools"><label class="srch">${ic('search', 18)}<input data-in="custQ" value="${esc(u.custQ)}" placeholder="Search" aria-label="Search customers">${sx('custQ')}</label>${toolBtns('custsort', u.custSort !== 'spent' || !u.custDesc)}</div>
   <div id="clist">${custList()}</div>`);
 }
 /* a customer's orders, newest first; the page shows the five newest and Show all adds the rest in place */
@@ -616,7 +642,7 @@ const MOPEN = 'haat-app-menu'; // the menu sections left open, kept on this phon
 const menuOpen = () => { try { const a = JSON.parse(localStorage.getItem(MOPEN)); return Array.isArray(a) ? a.filter(x => typeof x === 'string').slice(0, 8) : []; } catch (e) { return []; } };
 function vMenu() {
   const open = menuOpen(), st = S().store, unf = S().orders.filter(o => o.fulfill === 'unfulfilled' && o.payment !== 'refunded' && !o.cancelled).length;
-  const low = S().products.filter(x => x.status === 'active' && H.stockOf(x) < 10).length, disc = S().discounts.filter(d => d.active).length;
+  const low = S().products.filter(x => x.status === 'active' && H.stockOf(x) < 10).length, disc = S().discounts.filter(d => H.discState(d) === 'active').length;
   const ext = 'target="_blank" rel="noopener"', lb = H.lastBackup(), stale = !lb || Date.now() - lb > 7 * H.DAY;
   const row = (to, i, l, meta) => `<a class="mi" href="#/${to}">${ic(i, 22)}<span class="x">${l}</span>${meta ? `<small>${meta}</small>` : ''}</a>`;
   const one = (to, i, l, meta) => `<div class="ms">${row(to, i, l, meta)}<i class="mxs"></i></div>`; // lines up with the rows that open
@@ -628,7 +654,7 @@ function vMenu() {
   <h1 class="sro">Menu</h1><nav class="ml" aria-label="Store">${one('home', 'home', 'Home')}
   ${sec('orders', 'orders', 'inbox', 'Orders', unf ? unf + ' to fulfil' : '', kid('drafts', 'Draft orders') + kid('checkouts', 'Abandoned checkouts'))}
   ${sec('products', 'products', 'tag', 'Products', low ? low + ' low on stock' : '', kid('inventory', 'Inventory'))}
-  ${one('customers', 'user', 'Customers', S().customers.length)}
+  ${sec('customers', 'customers', 'user', 'Customers', S().customers.length, kid('segments', 'Segments'))}
   ${sec('analytics', 'analytics', 'chart', 'Analytics', '', kid('live', 'Live View'))}
   ${one('discounts', 'disc', 'Discounts', disc ? disc + ' active' : '')}
   <i class="mdiv"></i>${grp('channels', 'store', 'Sales channels', kid('index.html#shop', 'Online Store', 1) + kid('index.html#pos', 'Point of Sale register', 1))}
@@ -672,10 +698,20 @@ function vAnalytics() {
   const barRows = (a, mx, cls = '') => a.map(([k, v]) => `<div><span class="bt"><span>${esc(k)}</span><span>${money(Math.round(v))}</span></span><i class="${cls}" style="width:${v / mx * 100}%"></i></div>`).join('') || '<p class="none">No sales in this period</p>';
   return tabPage('analytics', 'Analytics', `<button class="pill dkp" data-a="range">${u.range === 1 ? 'Today' : u.range + ' days'}${ic('chevd', 16)}</button>`, `<div class="atiles">${AKEYS.map(tile).join('')}</div>
   <div id="achart">${aChart(s, p)}</div>
-  ${cardSec('Total sales breakdown', [['Gross sales', s.gross], ['Discounts', -s.disc], ['Returns', -s.ret], ['Net sales', s.net], ['Shipping charges', s.ship], ['Taxes', s.tax]].map(([l, v]) => `<div class="kv"><span>${l}</span><span>${v < 0 ? '−' + money(-v) : money(v)}</span></div>`).join('') + `<div class="kv tot"><span>Total sales</span><span>${money(s.total)}</span></div>`, 'brk')}
+  ${cardSec('Total sales breakdown', [['gross', s.gross], ['disc', -s.disc], ['ret', -s.ret], ['net', s.net], ['ship', s.ship], ['tax', s.tax]].map(([k, v]) => `<div class="kv"><span>${defBtn(k)}</span><span>${v < 0 ? '−' + money(-v) : money(v)}</span></div>`).join('') + `<div class="kv tot"><span>${defBtn('total')}</span><span>${money(s.total)}</span></div>`, 'brk')}
   ${cardSec('Total sales by sales channel', `<div class="bars">${barRows(chs, cmx)}</div>`)}
   ${cardSec('Total sales by product', `<div class="bars">${barRows(prs, pmx, 'pu')}</div>`)}`, { gray: true });
 }
+/* what each line of the breakdown means, as the reference app's underlined names: a tap opens a short sheet that says what is in it and
+   how this period's number is made from the others */
+const ADEF = { gross: ['Gross sales', 'What your products sold for, before discounts and returns. Shipping and taxes are not part of it.', s => `${money(s.gross)} from ${plural(s.os.length, 'order')}`],
+  disc: ['Discounts', 'What discount codes took off orders in this period.', s => `−${money(s.disc)} on ${plural(s.os.filter(o => o.disc > 0).length, 'order')}`],
+  ret: ['Returns', 'Money given back to customers for products, in refunds.', s => `−${money(s.ret)} on ${plural(s.os.filter(o => o.payment === 'refunded').length, 'order')}`],
+  net: ['Net sales', 'Gross sales less discounts and returns: what your products really brought in.', s => `${money(s.gross)} − ${money(s.disc)} − ${money(s.ret)} = ${money(s.net)}`],
+  ship: ['Shipping charges', 'What customers paid for delivery. Orders that were refunded are left out.', s => money(s.ship)],
+  tax: ['Taxes', 'GST collected on orders. It goes to the government, so it is not your income.', s => money(s.tax)],
+  total: ['Total sales', 'Net sales plus shipping and taxes: everything customers paid you in this period.', s => `${money(s.net)} + ${money(s.ship)} + ${money(s.tax)} = ${money(s.total)}`] };
+const defBtn = k => `<button class="def" data-a="adef" data-id="${k}">${ADEF[k][0]}</button>`;
 function aMetric(k) { if (!AKEYS.includes(k)) return; u.amet = k; const c = $('#achart', scr); if (cur().r !== 'analytics' || !c) return draw();
   scr.querySelectorAll('[data-a=amet]').forEach(b => { const on = b.dataset.id === k; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
   c.innerHTML = aChart(); }
@@ -684,34 +720,45 @@ const discTxt = d => (d.type === 'percent' ? d.value + '% off entire order' : d.
 const discShort = d => d.type === 'percent' ? d.value + '% off' : d.type === 'fixed' ? money(d.value) + ' off' : 'Free shipping';
 const discOrders = code => S().orders.filter(o => o.code === code && !o.cancelled).sort((a, b) => b.date - a.date);
 const discOf = id => { let c = id || ''; try { c = decodeURIComponent(c); } catch (e) {} return S().discounts.find(d => d.code === c); };
-const discBd = d => d.active ? '<span class="bd ok">Active</span>' : '<span class="bd">Paused</span>';
-const DTABS = [['all', 'All'], ['on', 'Active'], ['off', 'Paused']];
-function discRows() { const q = (u.discQ || '').trim().toLowerCase(), t = u.dTab || 'all';
-  return S().discounts.filter(d => (t === 'all' || (t === 'on') === !!d.active) && (!q || d.code.toLowerCase().includes(q) || discTxt(d).toLowerCase().includes(q))); }
-const discRow = d => `<a class="li dc" href="#/discount/${encodeURIComponent(d.code)}"><div class="t"><b>${esc(d.code)}</b>${discBd(d)}</div>${facts(discShort(d), d.min ? ['Min ' + money(d.min), 'dv'] : '', 'Used ' + plural(discOrders(d.code).length, 'time'))}</a>`;
+/* a code's state comes from its switch, its dates and its limit: Active, Scheduled (starts later), Expired (ended or used up) or Paused */
+const discBd = d => { const st = H.discState(d); return `<span class="bd${st === 'active' ? ' ok' : st === 'scheduled' ? ' in' : ''}">${H.DSTATE[st]}</span>`; };
+const DTABS = [['all', 'All'], ['on', 'Active'], ['sched', 'Scheduled'], ['exp', 'Expired'], ['off', 'Paused']], DTAB_ST = { on: 'active', sched: 'scheduled', exp: 'expired', off: 'paused' };
+function discRows() { const q = (u.discQ || '').trim().toLowerCase(), t = DTABS.some(([k]) => k === u.dTab) ? u.dTab : 'all';
+  return S().discounts.filter(d => (t === 'all' || H.discState(d) === DTAB_ST[t]) && (!q || d.code.toLowerCase().includes(q) || discTxt(d).toLowerCase().includes(q))); }
+const dDay = t => H.fmtd(t, { day: 'numeric', month: 'short' });
+/* the date fact on a row: when it starts, until when it runs, or when it ended */
+const dWhen = d => { const st = H.discState(d), now = Date.now(); return st === 'scheduled' ? 'Starts ' + dDay(d.starts) : d.ends ? (d.ends <= now ? 'Ended ' : 'Until ') + dDay(d.ends - 1) : ''; };
+const dUsed = d => { const n = discOrders(d.code).length; return d.limit ? `Used ${n} of ${d.limit}` : 'Used ' + plural(n, 'time'); };
+/* a row: the code and its state, one line of what it gives, and its dates and limits on a line of their own, as the reference app wraps them */
+const discRow = d => { const r = [dWhen(d), d.once ? 'One per customer' : ''].filter(Boolean); return `<a class="li dc" href="#/discount/${encodeURIComponent(d.code)}"><div class="t"><b>${esc(d.code)}</b>${discBd(d)}</div>${facts(discShort(d), d.min ? ['Min ' + money(d.min), 'dv'] : '', dUsed(d))}${r.length ? facts(...r) : ''}</a>`; };
 function discEmpty() {
   if ((u.discQ || '').trim()) return `<div class="empty">${ic('search', 28)}<b>No discounts match</b>Try another code, or a word like “shipping”.<button class="pb" data-a="discclear">Clear search</button></div>`;
   if (!S().discounts.length) return `<div class="empty">${ic('disc', 28)}<b>Create your first discount</b>A discount code gives customers a reason to buy. It works in your online store and at the counter with Quick sale.<button class="pb dk" data-a="newdisc">Create discount</button></div>`;
-  const on = u.dTab === 'on'; return `<div class="empty">${ic('disc', 28)}<b>No ${on ? 'active' : 'paused'} discounts</b>${on ? 'Codes customers can use right now show here.' : 'Codes you pause show here, ready to turn back on.'}<button class="pb" data-a="dtab" data-id="all">Show all discounts</button></div>`;
+  const E = { on: ['active', 'Codes customers can use right now show here.'], sched: ['scheduled', 'Codes with a start date still to come show here.'], exp: ['expired', 'Codes whose end date has passed, or that were used as many times as they can be, show here.'], off: ['paused', 'Codes you pause show here, ready to turn back on.'] }[u.dTab] || ['matching', ''];
+  return `<div class="empty">${ic('disc', 28)}<b>No ${E[0]} discounts</b>${E[1]}<button class="pb" data-a="dtab" data-id="all">Show all discounts</button></div>`;
 }
 function discList() { const rows = discRows(); return rows.length ? rows.map(discRow).join('') + `<p class="hint" style="text-align:center">${plural(rows.length, 'discount')}</p>` : discEmpty(); }
 function vDiscounts() { const t = u.dTab || 'all';
-  return tabPage('discounts', 'Discounts', plusBtn('newdisc', 'Create discount'), `<div class="tools"><label class="srch">${ic('search', 18)}<input data-in="discQ" value="${esc(u.discQ || '')}" placeholder="Search" aria-label="Search discounts" autocomplete="off"></label></div>
+  return tabPage('discounts', 'Discounts', plusBtn('newdisc', 'Create discount'), `<div class="tools"><label class="srch">${ic('search', 18)}<input data-in="discQ" value="${esc(u.discQ || '')}" placeholder="Search" aria-label="Search discounts" autocomplete="off">${sx('discQ')}</label></div>
   <div class="chips" role="group" aria-label="Show discounts">${DTABS.map(([k, l]) => `<button class="${k === t ? 'on' : ''}" data-a="dtab" data-id="${k}" aria-pressed="${k === t}">${l}</button>`).join('')}</div>
   <div id="dlist">${discList()}</div>`);
 }
 /* a discount's own page: white cards on the grey page, as for an order or a customer. What a change touches is marked data-k,
    so turning it on or off, or editing its value, swaps only those parts: focus, scroll and the rest stay put */
 const kvRow = (l, v) => `<div class="kv"><span>${l}</span><span>${v}</span></div>`;
-const discLines = d => [d.type === 'percent' ? d.value + '% off entire order' : d.type === 'fixed' ? money(d.value) + ' off entire order' : 'Free standard shipping', d.min ? 'Minimum purchase of ' + money(d.min) : 'No minimum purchase', 'For all customers, in your online store and with Quick sale', d.active ? 'Active: customers can use it now' : 'Paused: customers can’t use it until you turn it back on'];
+const dStLine = d => { const st = H.discState(d); return st === 'active' ? 'Active: customers can use it now' : st === 'scheduled' ? `Scheduled: customers can use it from ${dDay(d.starts)}` : st === 'expired' ? (d.ends && d.ends <= Date.now() ? `Expired: it ended on ${dDay(d.ends - 1)}` : 'Expired: it has been used as many times as it can be') : 'Paused: customers can’t use it until you turn it back on'; };
+const discLines = d => [d.type === 'percent' ? d.value + '% off entire order' : d.type === 'fixed' ? money(d.value) + ' off entire order' : 'Free standard shipping', d.min ? 'Minimum purchase of ' + money(d.min) : 'No minimum purchase', 'For all customers, in your online store and with Quick sale', ...H.discRules(d), dStLine(d)];
+const dSub = d => { const st = H.discState(d); return !d.active ? 'Paused: nobody can use it' : st === 'scheduled' ? 'On, and it starts on ' + dDay(d.starts) : st === 'expired' ? 'On, but it can’t be used any more' : 'Customers can use this code'; };
+const dLimits = d => `<div data-k="dlim">${kvRow('Start date', d.starts ? H.fmtd(d.starts, { day: 'numeric', month: 'short', year: 'numeric' }) : 'When it was made')}${kvRow('End date', d.ends ? H.fmtd(d.ends - 1, { day: 'numeric', month: 'short', year: 'numeric' }) : 'None')}${kvRow('Uses in all', d.limit ? `${discOrders(d.code).length} of ${d.limit}` : 'No limit')}${kvRow('Per customer', d.once ? 'One use' : 'No limit')}</div>`;
 const dOrds = (d, os) => { const show = u.dOrdAll === d.code ? os : os.slice(0, 5); return show.map(o => ordRow(o, dayLabel(o.date))).join('') + (show.length < os.length ? `<button class="big wh" data-a="dordsall" data-id="${esc(d.code)}">Show all ${plural(os.length, 'order')}</button>` : ''); };
 function vDiscount(id) {
   const d = discOf(id); if (!d) return push('Discount', backBtn('discounts'), '', `<div class="empty">${ic('disc', 28)}<b>Discount not found</b>It may have been deleted.<a class="pb" href="#/discounts">Back to discounts</a></div>`);
   const os = discOrders(d.code), paid = os.filter(o => o.payment !== 'refunded'), c = esc(d.code);
   return push('', backBtn('discounts'), `<button class="cb" data-a="dsmore" data-id="${c}" aria-label="More">${ic('dots', 20)}</button>`, `<div class="dh"><h1>${c}</h1><p data-k="dhp">Discount code • ${discShort(d)}</p><div class="bs" data-k="dbd">${discBd(d)}</div></div>
   ${cardSec('Summary', `<ul class="dsl" data-k="dsum">${discLines(d).map(x => `<li>${x}</li>`).join('')}</ul><button class="ob" data-a="copy" data-id="${c}">${ic('copy', 18)}Copy code</button>`, 'dsm')}
-  ${cardSec('', `<div class="row tg">${ic('disc', 20)}<label class="x" for="dact">Active<small data-k="dsub">${d.active ? 'Customers can use this code' : 'Paused: nobody can use it'}</small></label><label class="tog"><input type="checkbox" id="dact" data-dact="${c}" ${d.active ? 'checked' : ''} aria-label="Active"><i></i></label></div>`, 'rows')}
+  ${cardSec('', `<div class="row tg">${ic('disc', 20)}<label class="x" for="dact">Active<small data-k="dsub">${dSub(d)}</small></label><label class="tog"><input type="checkbox" id="dact" data-dact="${c}" ${d.active ? 'checked' : ''} aria-label="Active"><i></i></label></div>`, 'rows')}
   ${cardSec('Value', `<div data-k="dval">${kvRow('Type', ({ percent: 'Percentage', fixed: 'Fixed amount', ship: 'Free shipping' })[d.type] || 'Percentage')}${d.type !== 'ship' ? kvRow('Value', d.type === 'percent' ? d.value + '%' : money(d.value)) : ''}${kvRow('Minimum purchase', d.min ? money(d.min) : 'None')}</div>`, '', `<button class="lnk" data-a="dedit" data-id="${c}" aria-label="Edit value">Edit</button>`)}
+  ${cardSec('Dates and limits', dLimits(d), '', `<button class="lnk" data-a="dedit" data-id="${c}" aria-label="Edit dates and limits">Edit</button>`)}
   ${cardSec('Performance', kvRow('Times used', os.length) + kvRow('Sales with this code', money(paid.reduce((a, o) => a + o.total, 0))) + (d.type !== 'ship' ? kvRow('Discount given', money(paid.reduce((a, o) => a + (o.disc || 0), 0))) : ''))}
   ${cardSec(`<span>Orders with this code</span> <span class="hm">(${os.length})</span>`, os.length ? `<div id="dords">${dOrds(d, os)}</div>` : '<span style="color:var(--mute)">No orders yet. Orders that use this code show here.</span>', 'co')}`);
 }
@@ -727,17 +774,40 @@ function discFields(d) { const t = d.type || 'percent', isNew = !d.code;
   <input type="hidden" name="type" value="${t}"><div class="seg dseg" role="radiogroup" aria-label="Discount type">${DTYPES.map(([k, l]) => `<button type="button" role="radio" aria-checked="${k === t}" data-a="dtype" data-id="${k}">${l}</button>`).join('')}</div>
   <div id="dvalw" ${t === 'ship' ? 'hidden' : ''}>${fld('value', dValLbl(t), d.value || '', 'inputmode="decimal" autocomplete="off" data-in="dform" id="dval"')}</div>
   ${fld('min', 'Minimum purchase (₹)', d.min || '', 'inputmode="decimal" autocomplete="off" placeholder="No minimum" data-in="dform"')}
-  <p class="dlive" id="dlive" aria-live="polite">${esc(dLiveTxt(d.code || '', t, d.value, d.min))}</p>`;
+  <h3 class="fh">Active dates</h3><div class="two"><label class="fld"><span>Start date</span><input type="date" name="starts" value="${ymd(d.starts || Date.now())}" data-in="dform"></label>
+  <label class="fld" id="dendw" ${d.ends ? '' : 'hidden'}><span>End date</span><input type="date" name="ends" value="${d.ends ? ymd(d.ends - 1) : ''}" data-in="dform"></label></div>
+  ${tgRow('hasEnd', 'Set an end date', '', !!d.ends, 'dend')}
+  <h3 class="fh">Limits</h3>${tgRow('hasLimit', 'Limit how many times it can be used in all', '', !!d.limit, 'dlim')}<div id="dlimw" ${d.limit ? '' : 'hidden'}>${fld('limit', 'Number of uses', d.limit || '', 'inputmode="numeric" autocomplete="off" data-in="dform"')}</div>
+  ${tgRow('once', 'One use per customer', 'Checked against the customer’s email at checkout', !!d.once, 'dform')}
+  <p class="dlive" id="dlive" aria-live="polite">${esc(dLiveTxt(d.code || '', t, d.value, d.min, H.discRules(d)))}</p>`;
 }
-function dLiveTxt(code, t, v, m) { v = num0(v); m = num0(m);
-  return (code || 'Your code') + ' · ' + (t === 'ship' ? 'Free standard shipping' : t === 'percent' ? (v > 0 ? v + '% off entire order' : 'Percentage off entire order') : (v > 0 ? money(v) + ' off entire order' : 'Amount off entire order')) + ' · ' + (m > 0 ? 'Minimum purchase of ' + money(m) : 'No minimum purchase'); }
-function dLive() { const f = $('#sf'), l = $('#dlive'); if (!f || !l) return; const code = f.code ? f.code.value.trim().toUpperCase().replace(/\s+/g, '') : (u.dEdit || ''); l.textContent = dLiveTxt(code, f.type.value, f.value.value, f.min.value); }
+function dLiveTxt(code, t, v, m, rules = []) { v = num0(v); m = num0(m);
+  return [(code || 'Your code'), (t === 'ship' ? 'Free standard shipping' : t === 'percent' ? (v > 0 ? v + '% off entire order' : 'Percentage off entire order') : (v > 0 ? money(v) + ' off entire order' : 'Amount off entire order')), (m > 0 ? 'Minimum purchase of ' + money(m) : 'No minimum purchase'), ...rules].join(' · '); }
+function dLive() { const f = $('#sf'), l = $('#dlive'); if (!f || !l) return; const code = f.code ? f.code.value.trim().toUpperCase().replace(/\s+/g, '') : (u.dEdit || '');
+  const sd = fromYmd(f.starts.value), ed = f.hasEnd.checked ? fromYmd(f.ends.value) : NaN, lim = f.hasLimit.checked ? Math.floor(num0(f.limit.value)) : 0;
+  l.textContent = dLiveTxt(code, f.type.value, f.value.value, f.min.value, H.discRules({ starts: sd > H.sod(Date.now()) ? sd : 0, ends: isNaN(ed) ? 0 : ed + H.DAY, limit: lim > 0 ? lim : 0, once: f.once.checked })); }
+/* dates in the form are the phone's own day, written YYYY-MM-DD */
+const ymd = t => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const fromYmd = v => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v || '')); return m ? new Date(+m[1], +m[2] - 1, +m[3]).getTime() : NaN; };
+const tgRow = (name, label, sub, on, chg) => `<div class="tgrow"><span>${label}${sub ? `<small style="display:block;color:var(--mute);font-size:12px">${sub}</small>` : ''}</span><label class="tog"><input type="checkbox" name="${name}" ${chg === 'dform' ? 'data-in="dform"' : `data-chg="${chg}"`} ${on ? 'checked' : ''} aria-label="${esc(label)}"><i></i></label></div>`;
 /* what was typed, checked: a string is the reason it can't be saved */
-function discVals(fd) { const type = DTYPES.some(([k]) => k === fd.type) ? fd.type : 'percent', value = type === 'ship' ? 0 : num0(fd.value), min = num0(fd.min);
+function discVals(fd, prev) { const type = DTYPES.some(([k]) => k === fd.type) ? fd.type : 'percent', value = type === 'ship' ? 0 : num0(fd.value), min = num0(fd.min);
   if (type !== 'ship' && !(value > 0)) return 'Enter a value above zero'; if (type === 'percent' && value > 100) return 'A percentage can be at most 100';
   if (isNaN(min)) return 'Enter the minimum purchase as a number, or leave it empty'; if (min < 0) return 'Minimum purchase can’t be below zero';
-  return { type, value: Math.round(value * 100) / 100, min: Math.round(min * 100) / 100 }; }
+  /* a start date today or earlier means it works now; an end date means it works until the end of that day */
+  const today = H.sod(Date.now()), sd = fromYmd(fd.starts), ed = fd.hasEnd ? fromYmd(fd.ends) : NaN;
+  if (fd.starts && isNaN(sd)) return 'Choose a start date'; if (fd.hasEnd && isNaN(ed)) return 'Choose an end date, or turn off Set an end date';
+  const starts = !isNaN(sd) && (sd > today || (prev && prev.starts)) ? sd : undefined, ends = fd.hasEnd ? ed + H.DAY : undefined;
+  if (ends && ends <= (starts || today)) return 'The end date must be on or after the start date';
+  if (ends && ends <= Date.now()) return 'The end date has passed. Choose today or a later day';
+  const limit = fd.hasLimit ? num0(fd.limit) : 0; if (fd.hasLimit && !(limit >= 1 && limit === Math.floor(limit))) return 'Enter how many times it can be used: a whole number, 1 or more';
+  const used = prev ? discOrders(prev.code).length : 0; if (fd.hasLimit && prev && limit <= used && !(prev.limit && limit === prev.limit)) return `It has been used ${plural(used, 'time')} already. Set a limit above ${used}`;
+  return { type, value: Math.round(value * 100) / 100, min: Math.round(min * 100) / 100, starts, ends, limit: fd.hasLimit ? limit : undefined, once: fd.once ? true : undefined }; }
 
+/* send the customer their receipt, as the reference app's Text and Email order receipt: on WhatsApp to their number, or by email,
+   with every line, the total and whether it is paid */
+function rcptLinks(o) { const c = H.cust(o.cid), t = H.receiptText(o), wa = c && H.waLink(c.phone, t);
+  if (!c) return ''; return `<h3>Receipt</h3>${wa ? `<a href="${esc(wa)}" target="_blank" rel="noopener" data-a="close">${ic('wa', 20)}Send receipt on WhatsApp</a>` : ''}${c.email ? `<a href="mailto:${esc(c.email)}?subject=${encodeURIComponent('Your receipt for order #' + o.no + ' from ' + S().store.name)}&body=${encodeURIComponent(t)}" data-a="close">${ic('mail', 20)}Email receipt</a>` : ''}`; }
 /* ---------- search ---------- */
 function contactBtns(c, msg, style = '') {
   const wa = H.waLink(c.phone, msg), ph = String(c.phone || '').replace(/[^\d+]/g, '');
@@ -750,7 +820,7 @@ const recent = () => { try { const r = JSON.parse(localStorage.getItem(RECENT));
 function remember(q) { q = String(q || '').trim().slice(0, 60); if (q.length < 2) return; try { localStorage.setItem(RECENT, JSON.stringify([q, ...recent().filter(x => x.toLowerCase() !== q.toLowerCase())].slice(0, 5))); } catch (e) {} }
 /* highlight the first match; everything stays escaped */
 const hl = (s, q) => { s = String(s ?? ''); const i = q ? s.toLowerCase().indexOf(q) : -1; return i < 0 || s.toLowerCase().length !== s.length ? esc(s) : esc(s.slice(0, i)) + '<mark>' + esc(s.slice(i, i + q.length)) + '</mark>' + esc(s.slice(i + q.length)); };
-const PAGES = [['Orders', 'orders', 'inbox'], ['Draft orders', 'drafts', 'draft'], ['Abandoned checkouts', 'checkouts', 'cart'], ['Products', 'products', 'tag'], ['Inventory', 'inventory', 'inv'], ['Customers', 'customers', 'user'], ['Analytics', 'analytics', 'chart'], ['Live View', 'live', 'chart'], ['Discounts', 'discounts', 'disc'], ['Menu', 'menu', 'menu']];
+const PAGES = [['Orders', 'orders', 'inbox'], ['Draft orders', 'drafts', 'draft'], ['Abandoned checkouts', 'checkouts', 'cart'], ['Products', 'products', 'tag'], ['Inventory', 'inventory', 'inv'], ['Customers', 'customers', 'user'], ['Segments', 'segments', 'segs'], ['Analytics', 'analytics', 'chart'], ['Live View', 'live', 'chart'], ['Discounts', 'discounts', 'disc'], ['Menu', 'menu', 'menu']];
 /* search, after the reference app: chips under the box choose where to look (they switch in place), each group shows its first few
    matches with Show all, and a screen reader hears how many results there are once typing pauses */
 const SSCOPE = [['all', 'All'], ['orders', 'Orders'], ['products', 'Products'], ['customers', 'Customers'], ['discounts', 'Discounts']];
@@ -768,12 +838,13 @@ function sCount() { const q = u.sq.trim().toLowerCase(); if (!q) return 0; const
 function searchSheet() {
   const raw = u.sq.trim(), q = raw.toLowerCase(), k = sScope();
   const hd = (t, key, n, shown) => `<div class="sgr"><h3 class="sgh">${t}</h3>${k === 'all' && n > shown ? `<button class="lnkb" data-a="sscope" data-id="${key}">Show all ${n}</button>` : ''}</div>`;
-  if (!q) {
+  if (!q) { u.sN = null;
     const r = recent(), os = [...S().orders].sort((a, b) => b.date - a.date).slice(0, 3);
     return (r.length ? `<div class="sgr"><h3 class="sgh">Recent searches</h3><button class="clr" data-a="sclear">Clear</button></div><div class="rchips">${r.map((x, i) => `<button data-a="srecent" data-id="${i}">${ic('search', 14)}${esc(x)}</button>`).join('')}</div>` : '')
       + `<h3 class="sgh">Recent orders</h3>` + os.map(o => `<a class="row" href="#/order/${o.no}" data-a="close">${ic('inbox', 20)}<span class="x">#${o.no} · ${esc(custName(o.cid))}<small>${money(o.total)} • ${dayLabel(o.date)}</small></span></a>`).join('');
   }
-  const f = sFind(q), phoneHit = f.phoneHit, lim = k === 'all' ? { pages: 3, orders: 5, products: 5, customers: 5, discounts: 3 } : { [k]: 50 };
+  const f = sFind(q), phoneHit = f.phoneHit; u.sN = { orders: f.orders.length, products: f.products.length, customers: f.customers.length, discounts: f.discounts.length }; u.sN.all = f.pages.length + u.sN.orders + u.sN.products + u.sN.customers + u.sN.discounts;
+  const lim = k === 'all' ? { pages: 3, orders: 5, products: 5, customers: 5, discounts: 3 } : { [k]: 50 };
   const sub = (p, ...v) => { const m = v.find(x => String(x ?? '').toLowerCase().includes(q)); return m ? hl(m, q) : p; };
   const grp = (key, t, row) => { const all = f[key], n = lim[key] ? all.length : 0; return n ? hd(t, key, n, lim[key]) + all.slice(0, lim[key]).map(row).join('') : ''; };
   const out = grp('pages', 'Pages', ([l, h, i]) => `<a class="row" href="#/${h}" data-a="close">${ic(i, 20)}<span class="x"><span>${hl(l, q)}</span></span>${ic('chev', 16)}</a>`)
@@ -789,7 +860,10 @@ function searchSheet() {
 /* the results follow every key, drawn with the next frame: letters typed within one frame share a redraw, and the new rows are laid out once with the frame
    instead of inside the key press; the count for a screen reader waits for a pause, so it is not read out letter by letter */
 function sSoon() { if (!sSoon.f) sSoon.f = requestAnimationFrame(() => { sSoon.f = 0; sPaint(); }); }
-function sPaint() { if (sSoon.f) { cancelAnimationFrame(sSoon.f); sSoon.f = 0; } const r = $('#sres'), h = r && searchSheet(), ch = !!r && h !== r.__h; if (ch) { r.innerHTML = h; r.__h = h; } clearTimeout(sPaint.t); sPaint.t = setTimeout(() => { const c = $('#scount'); if (!c) return; const q = u.sq.trim(), n = q ? sCount() : 0; c.textContent = q ? (n ? plural(n, 'result') : 'No results') : ''; }, 600); return ch; }
+/* once something is typed, each place to look shows how many it found, as in the reference app */
+function sChipN() { document.querySelectorAll('.ssc [data-a=sscope]').forEach(b => { const n = u.sN ? u.sN[b.dataset.id] : null; let c = b.querySelector('.cn');
+  if (n == null) { if (c) c.remove(); b.classList.remove('none'); return; } if (!c) { c = document.createElement('span'); c.className = 'cn'; b.append(c); } if (c.textContent !== String(n)) c.textContent = n; b.classList.toggle('none', !n); }); }
+function sPaint() { if (sSoon.f) { cancelAnimationFrame(sSoon.f); sSoon.f = 0; } const r = $('#sres'), h = r && searchSheet(), ch = !!r && h !== r.__h; if (ch) { r.innerHTML = h; r.__h = h; } sChipN(); clearTimeout(sPaint.t); sPaint.t = setTimeout(() => { const c = $('#scount'); if (!c) return; const q = u.sq.trim(), n = q ? sCount() : 0; c.textContent = q ? (n ? plural(n, 'result') : 'No results') : ''; }, 600); return ch; }
 
 /* ---------- sheets ---------- */
 function nameSheet(el) { if (!el) return; if (el.querySelector('[data-in=sq]')) { el.removeAttribute('aria-labelledby'); el.setAttribute('aria-label', 'Search'); } else H.nameDialog(el, 'Options'); }
@@ -885,6 +959,9 @@ const A = {
   aread: i => { const a = H.alertsList()[+i]; if (!a) return; markRead([a[1]]); closeSheet(); const h = a[2]; go(h.startsWith('edit-') ? 'product/' + h.slice(5) : h === 'admin-checkouts' ? 'checkouts' : (u.ordTab = 'unpaid', 'orders')); draw(); },
   acct: () => openSheet(`<div class="pb2"><div class="row" style="cursor:default"><span class="av">${esc(H.initials(S().store.name))}</span><span class="x"><b>${esc(S().store.name)}</b><small>${esc((S().store.name || 'store').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''))}.haat.store</small></span>${ic('check', 18)}</div><div class="acts"><a href="index.html#admin" target="_blank" rel="noopener">${ic('desk', 20)}Open web admin</a><a href="index.html#settings-general" target="_blank" rel="noopener">${ic('gear', 20)}Store settings</a><a href="index.html#shop" target="_blank" rel="noopener">${ic('store', 20)}View your store</a></div></div>`),
   srecent: i => { const q = recent()[+i]; if (q == null) return; u.sq = q; const n = $('[data-in="sq"]'); if (n) { n.value = q; n.focus(); } sPaint(); },
+  adef: k => { const d = ADEF[k]; if (!d) return; const s = H.stats(u.range); buzz('tap');
+    openSheet(sheetHead(d[0]) + `<div class="pb2"><p class="defp">${d[1]}</p><div class="defn"><small>${u.range === 1 ? 'Today' : 'Last ' + u.range + ' days'}</small><b>${d[2](s)}</b></div></div>`); },
+  sx: k => { const i = document.querySelector(`[data-in="${k}"]`); if (!i) return; i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); i.focus(); buzz('tick'); },
   sclear: () => { try { localStorage.removeItem(RECENT); } catch (e) {} sPaint(); const n = $('[data-in="sq"]'); if (n) n.focus(); },
   sscope: k => { if (!SSCOPE.some(([x]) => x === k)) return; const from = document.activeElement, inRes = from && from.closest && from.closest('#sres'); u.sScope = k;
     sheet.querySelectorAll('[data-a=sscope]').forEach(b => { if (!b.closest('.ssc')) return; const on = b.dataset.id === k; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
@@ -894,7 +971,7 @@ const A = {
     if (k === 'orders') { u.ordTab = 'all'; u.ordF = { pay: '', ful: '', ch: '' }; u.ordQ = q; u.ordLim = 50; } else if (k === 'products') { u.prodTab = 'all'; u.prodF = { type: '', stock: '', vendor: '' }; u.prodQ = q; u.prodLim = 50; }
     else if (k === 'customers') { u.custQ = q; u.custLim = 50; } else if (k === 'discounts') { u.dTab = 'all'; u.discQ = q; } else return; go(k); },
   sdisc: code => { remember(u.sq); closeSheet(); go('discount/' + encodeURIComponent(code)); },
-  search: () => { u.sq = ''; const k = sScope(); openSheet(`<div class="ph" style="grid-template-columns:minmax(0,1fr) auto;gap:8px"><label class="srch">${ic('search', 18)}<input data-in="sq" type="search" enterkeyhint="search" placeholder="${sPh(k)}" aria-label="Search everything" autocomplete="off" autofocus></label><button class="pb" data-a="close">Cancel</button></div>
+  search: () => { u.sq = ''; const k = sScope(); openSheet(`<div class="ph" style="grid-template-columns:minmax(0,1fr) auto;gap:8px"><label class="srch">${ic('search', 18)}<input data-in="sq" type="search" enterkeyhint="search" placeholder="${sPh(k)}" aria-label="Search everything" autocomplete="off" autofocus>${sx('sq')}</label><button class="pb" data-a="close">Cancel</button></div>
     <div class="chips ssc" role="group" aria-label="Search in">${SSCOPE.map(([x, l]) => `<button class="${x === k ? 'on' : ''}" data-a="sscope" data-id="${x}" aria-pressed="${x === k}">${l}</button>`).join('')}</div><p class="sro" id="scount" aria-live="polite"></p><div class="pb2" id="sres">${searchSheet()}</div>`, true); },
   create: () => buzz('tap') || openSheet(`<div class="pb2"><div class="acts"><h3>Create</h3><button data-a="neworder">${ic('inbox', 20)}Order</button><button data-a="newprod">${ic('tag', 20)}Product</button><button data-a="newcust">${ic('user', 20)}Customer</button><button data-a="newdisc">${ic('disc', 20)}Discount code</button><button data-a="qsale">${ic('regi', 20)}Quick sale</button></div></div>`),
   qsale: () => { closeSheet(); go('sale'); },
@@ -913,12 +990,12 @@ const A = {
     if (d > 0) { const p = l.pid && H.prod(l.pid), v = p && l.variant ? p.variants.find(x => x.name === l.variant) : null, st = p ? qsLeft(p, v) : Infinity; if (l.qty + 1 > st) return toast(`Only ${st} in stock`, true); }
     l.qty += d; if (l.qty < 1) Q.items.splice(i, 1); if (!Q.items.length) Q.step = 'sell'; draw(); },
   qsrm: k => { const Q = qsO(); Q.items.splice(+k, 1); if (!Q.items.length) Q.step = 'sell'; draw(); },
-  qspickc: () => { u.cq = ''; u.cpAct = 'qssetc'; openSheet(sheetHead('Customer') + `<div class="pb2"><label class="srch" style="margin-bottom:6px">${ic('search', 18)}<input data-in="cq" placeholder="Search customers" aria-label="Search customers" autocomplete="off" autofocus></label><div id="cpl">${custPick()}</div></div>`, true); },
+  qspickc: () => { u.cq = ''; u.cpAct = 'qssetc'; openSheet(sheetHead('Customer') + `<div class="pb2"><label class="srch" style="margin-bottom:6px">${ic('search', 18)}<input data-in="cq" placeholder="Search customers" aria-label="Search customers" autocomplete="off" autofocus>${sx('cq')}</label><div id="cpl">${custPick()}</div></div>`, true); },
   qssetc: id => { qsO().cid = id === '-' ? '' : id; closeSheet(); draw(); },
-  qsdisc: () => { const Q = qsO(), T = qsTotals(), codes = S().discounts.filter(d => d.active && d.type !== 'ship');
+  qsdisc: () => { const Q = qsO(), T = qsTotals(), codes = S().discounts.filter(d => H.discState(d) === 'active' && d.type !== 'ship');
     formSheet('Discount', `<div class="seg" role="radiogroup" aria-label="Kind of discount" style="margin:0 0 10px">${[[false, '₹ Amount'], [true, '% Percent']].map(([k, l]) => `<button type="button" role="radio" aria-checked="${Q.pct === k}" data-a="qspct" data-id="${k ? 1 : 0}">${l}</button>`).join('')}</div>
       ${fld('off', Q.pct ? 'Percent off' : 'Amount off (₹)', Q.off && !Q.code ? Q.off : '', 'type="number" inputmode="decimal" min="0" step="any" autocomplete="off" id="qsoff"')}
-      ${codes.length ? `<h3 class="sgh">Or use a discount code</h3>${codes.map(d => { const ok = T.sub >= (d.min || 0); return `<button type="button" class="row" data-a="qscode" data-id="${esc(d.code)}" ${ok ? '' : 'disabled'}>${ic('disc', 20)}<span class="x">${esc(d.code)}<small>${ok ? discTxt(d) : 'Needs a sale of ' + money(d.min) + ' or more'}</small></span>${Q.code === d.code ? ic('check', 18) : ''}</button>`; }).join('')}` : ''}
+      ${codes.length ? `<h3 class="sgh">Or use a discount code</h3>${codes.map(d => { const ok = T.sub >= (d.min || 0), why = ok ? H.discWhy(d.code, Q.items, Q.cid) : ''; return `<button type="button" class="row" data-a="qscode" data-id="${esc(d.code)}" ${ok && !why ? '' : 'disabled'}>${ic('disc', 20)}<span class="x">${esc(d.code)}<small>${!ok ? 'Needs a sale of ' + money(d.min) + ' or more' : why ? esc(why) : discTxt(d)}</small></span>${Q.code === d.code ? ic('check', 18) : ''}</button>`; }).join('')}` : ''}
       ${T.disc || Q.code ? '<button type="button" class="big wh" data-a="qsnodisc" style="margin-top:14px">Remove discount</button>' : ''}`, fd => {
       const v = Math.round((+fd.off || 0) * 100) / 100, Q2 = qsO(), sub = qsTotals().sub; if (v < 0) return 'Enter a discount of zero or more';
       if (Q2.pct && v > 100) return 'A discount can’t be more than 100%'; if (!Q2.pct && v > sub) return 'The discount can’t be more than the subtotal, ' + money(sub);
@@ -948,6 +1025,7 @@ const A = {
   msettings: () => openSheet(sheetHead('Settings') + `<div class="pb2"><div class="mg" style="border:0;padding-top:0">
     <a class="row" href="index.html#settings-general" target="_blank" rel="noopener">${ic('gear', 20)}<span class="x">Store settings<small>Payments, shipping, taxes and staff, in the web admin</small></span>${ic('ext', 16)}</a>
     <button class="row" data-a="theme">${ic('eye', 20)}<span class="x">Appearance<small>${THEMES.find(x => x[0] === themePref())[1]}</small></span>${ic('chev', 16)}</button>
+    <div class="row tg" style="cursor:default">${ic('vib', 20)}<label class="x" for="vibt">Vibration<small>Light taps when you press buttons and finish tasks</small></label><label class="tog"><input type="checkbox" id="vibt" data-chg="vib" ${vibOn() ? 'checked' : ''} aria-label="Vibration"><i></i></label></div>
     ${S().flags && S().flags.guideHidden ? `<button class="row" data-a="gshow">${ic('check', 20)}<span class="x">Show the setup guide<small>Put it back on Home</small></span></button>` : ''}
     <button class="row" data-a="reset" style="border-bottom:0">${ic('reset', 20)}<span class="x">Reset demo data<small>Put back the sample store and orders</small></span></button></div></div>`),
   neworder: () => { closeSheet(); u.no = null; go('neworder'); },
@@ -959,11 +1037,11 @@ const A = {
     S().customers.push(c); save('Customer added'); go('customer/' + id); }, 'Add'),
   newdisc: () => { u.dEdit = ''; formSheet('Create discount', discFields({}), fd => {
     const code = String(fd.code || '').trim().toUpperCase().replace(/\s+/g, ''); if (!/^[A-Z0-9_-]{3,20}$/.test(code)) return 'Use 3 to 20 letters or numbers'; if (S().discounts.some(d => d.code === code)) return 'That code already exists';
-    const v = discVals(fd); if (typeof v === 'string') return v;
+    const v = discVals(fd, null); if (typeof v === 'string') return v;
     S().discounts.unshift({ code, ...v, active: true }); if (!save('Discount created')) return; closeSheet(); go('discount/' + encodeURIComponent(code)); }, 'Create'); },
   disc: code => { closeSheet(); go('discount/' + encodeURIComponent(code)); },
   dedit: code => { const d = S().discounts.find(x => x.code === code); if (!d) return; u.dEdit = d.code; formSheet('Edit ' + esc(d.code), discFields(d), fd => {
-    const v = discVals(fd); if (typeof v === 'string') return v; Object.assign(d, v); if (!save('Discount saved')) return; if (cur().r === 'discount') patchK(vDiscount(cur().id)); else draw(); }); },
+    const v = discVals(fd, d); if (typeof v === 'string') return v; Object.assign(d, v); if (!save('Discount saved')) return; if (cur().r === 'discount') patchK(vDiscount(cur().id)); else draw(); }); },
   dtype: k => { const f = $('#sf'); if (!f || !f.type || !DTYPES.some(([x]) => x === k)) return; f.type.value = k; buzz('tick');
     sheet.querySelectorAll('[data-a=dtype]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.id === k)));
     const w = $('#dvalw'), l = w && w.querySelector('.fld span'); if (w) w.hidden = k === 'ship'; if (l) l.textContent = dValLbl(k); dLive(); },
@@ -1039,7 +1117,7 @@ const A = {
     <a href="index.html#order-${o.no}" target="_blank" rel="noopener">${ic('eye', 20)}View on web admin</a>
     <button data-a="copy" data-id="#${o.no}">${ic('clip', 20)}Copy order number</button>
     ${o.fulfill === 'unfulfilled' && !o.cancelled && o.payment !== 'refunded' ? `<button class="red" data-a="ocancel" data-id="${o.no}">${H.ic('x', 20)}Cancel order</button>` : ''}
-    <h3>Receipt</h3><a href="mailto:${esc(H.cust(o.cid)?.email || '')}?subject=${encodeURIComponent('Your order #' + o.no)}&body=${encodeURIComponent('Thanks for your order #' + o.no + ' of ' + money(o.total) + '.')}">${ic('mail', 20)}Email order receipt</a></div></div>`); },
+    ${rcptLinks(o)}</div></div>`); },
   markpaid: no => { closeSheet(); const o = S().orders.find(x => x.no === +no); undoable(() => { o.payment = 'paid'; o.events.push({ t: Date.now(), m: 'Payment of ' + money(o.total) + ' marked as received' }); save('Order marked as paid'); draw(); }); },
   refund: no => confirmSheet(`Refund order #${no}?`, 'The full amount is marked as refunded and the order drops out of sales totals.', 'Refund ' + money(S().orders.find(x => x.no === +no).total), () => { const o = S().orders.find(x => x.no === +no); o.payment = 'refunded'; o.events.push({ t: Date.now(), m: 'Refunded ' + money(o.total) }); save('Order refunded'); draw(); }, 1),
   ocancel: no => confirmSheet(`Cancel order #${no}?`, 'Items go back into stock. A paid order is refunded in full. You can undo this for a few seconds.', 'Cancel order', () => undoable(() => { const o = S().orders.find(x => x.no === +no); o.cancelled = true; if (o.payment === 'pending') o.voided = true; o.payment = 'refunded'; H.restock(o.items); o.events.push({ t: Date.now(), m: 'Order cancelled and items restocked' }); save('Order cancelled'); draw(); }), 1),
@@ -1074,13 +1152,13 @@ const A = {
     if (ex) ex.qty++; else D.items.push({ pid, title: p.title, kind: p.kind, color: p.color, img: p.img || '', variant: vn || '', price: v ? (v.price ?? p.price) : p.price, qty: 1 }); }); closeSheet(); draw(); },
   noq: id => { const [k, d] = id.split('|'), it = newOrder().items[+k]; it.qty = Math.max(1, it.qty + +d); draw(); },
   norm: k => { newOrder().items.splice(+k, 1); draw(); },
-  pickc: () => { u.cq = ''; u.cpAct = 'setc'; openSheet(sheetHead('Customer') + `<div class="pb2"><label class="srch" style="margin-bottom:6px">${ic('search', 18)}<input data-in="cq" placeholder="Search customers" aria-label="Search customers" autofocus></label><div id="cpl">${custPick()}</div></div>`, true); },
+  pickc: () => { u.cq = ''; u.cpAct = 'setc'; openSheet(sheetHead('Customer') + `<div class="pb2"><label class="srch" style="margin-bottom:6px">${ic('search', 18)}<input data-in="cq" placeholder="Search customers" aria-label="Search customers" autofocus>${sx('cq')}</label><div id="cpl">${custPick()}</div></div>`, true); },
   setc: id => { newOrder().cid = id; closeSheet(); draw(); },
-  nodisc: () => { const D = newOrder(); formSheet('Discount', fld('code', 'Discount code', D.code, 'autofocus autocapitalize="characters" autocomplete="off"') + `<p style="font-size:13px;color:var(--mute);margin:0">Active codes: ${S().discounts.filter(d => d.active).map(d => esc(d.code)).join(', ') || 'none'}</p>`, fd => { D.code = fd.code.trim().toUpperCase(); draw(); }, 'Apply'); },
+  nodisc: () => { const D = newOrder(); formSheet('Discount', fld('code', 'Discount code', D.code, 'autofocus autocapitalize="characters" autocomplete="off"') + `<p style="font-size:13px;color:var(--mute);margin:0">Active codes: ${S().discounts.filter(d => H.discState(d) === 'active').map(d => esc(d.code)).join(', ') || 'none'}</p>`, fd => { const c = fd.code.trim().toUpperCase(), why = c ? H.discWhy(c, D.items, D.cid) : ''; if (why && !/^Add /.test(why)) return why; D.code = c; draw(); }, 'Apply'); },
   noship: () => openSheet(sheetHead('Shipping') + `<div class="pb2"><div class="acts">${[['standard', 'Standard', '4–6 days'], ['express', 'Express', '1–2 days'], ['free', 'Free shipping', ''], ['pickup', 'Pickup in store', 'Pune studio']].map(([k, l, s]) => `<button data-a="setship" data-id="${k}"><span style="flex:1">${l}${s ? `<small style="display:block;color:var(--mute);font-size:12px">${s}</small>` : ''}</span>${newOrder().ship === k ? ic('check', 18) : ''}</button>`).join('')}</div></div>`),
   setship: k => { newOrder().ship = k; closeSheet(); draw(); },
   nocreate: () => { const D = newOrder(); if (!D.items.length) return toast('Add at least one product'); if (!D.cid) { toast('Choose a customer first'); return A.pickc(); }
-    const T = H.totals(D.items, D.code, D.ship), no = H.nextNo(), now = Date.now();
+    const T = H.totals(D.items, D.code, D.ship, D.cid), no = H.nextNo(), now = Date.now();
     const ev = [{ t: now, m: 'Order created in the Haat app' }]; if (!D.later) ev.push({ t: now + 1000, m: `Payment of ${money(T.total)} collected in person` });
     S().orders.push({ no, date: now, cid: D.cid, items: D.items.map(i => ({ ...i })), ...T, channel: 'Haat app', ship: D.ship, payment: D.later ? 'pending' : 'paid', fulfill: D.ship === 'pickup' && !D.later ? 'fulfilled' : 'unfulfilled', tracking: '', note: '', tags: [], events: ev });
     H.takeStock(D.items); u.no = null; save(D.later ? 'Order created' : 'Payment collected'); go('order/' + no, true); },
@@ -1096,6 +1174,22 @@ const A = {
   pdesc: () => { readForm(); openSheet(sheetHead('Description', '<button class="pb dk" data-a="pdescok">Done</button>') + `<div class="pb2"><textarea id="descEd" class="desced" placeholder="Describe the product: what it is made of, sizes, how to care for it" aria-label="Description" autofocus>${esc(u.pd.p.desc || '')}</textarea><p class="hint" style="padding:6px 0 0"><span id="descN">${(u.pd.p.desc || '').length}</span> characters</p></div>`, true); },
   pdescok: () => { const t = $('#descEd'); if (t) u.pd.p.desc = t.value.trim(); closeSheet(); draw(); },
   pcols: () => openSheet(sheetHead('Collections', '<button class="pb dk" data-a="close">Done</button>') + `<div class="pb2">${S().collections.map(c => `<label class="ck" style="grid-template-columns:auto minmax(0,1fr)"><input type="checkbox" data-col="${c.id}" ${u.pd.cols.includes(c.id) ? 'checked' : ''}><span><b>${esc(c.title)}</b><small>${plural(c.pids.length, 'product')}</small></span></label>`).join('')}</div>`),
+  /* share a product the way the reference app does: its name, price and web address, through the phone's own share sheet */
+  pshare: () => { const p = u.pd && H.prod(u.pd.key); if (!p) return;
+    const go2 = () => { const q = H.prod(p.id), link = H.prodLink(q), t = `${q.title} — ${money(q.price)}`; buzz('tap');
+      if (window.Android && window.Android.share) return window.Android.share(t + '\n' + link);
+      if (navigator.share) return navigator.share({ title: q.title, text: t, url: link }).catch(() => {});
+      copy(link, 'Link copied'); };
+    if (p.status === 'active') return go2();
+    confirmSheet(`${p.title} is ${p.status === 'archived' ? 'archived' : 'a draft'}`, 'Customers can’t open its page until it’s active. Make it active now and share it?', 'Make active and share', () => { p.status = 'active'; if (u.pd && u.pd.p.id === p.id) { u.pd.p.status = 'active'; u.pd.orig = pSnap(); } save('Product is active'); draw(); go2(); }); },
+  /* how the product shows in a search engine: a preview that follows the typing, and what each part is for */
+  pseo: () => { readForm(); const p = u.pd.p, sd = H.seoOf(p);
+    openSheet(sheetHead('Search engine listing', '<button class="pb dk" data-a="pseook">Done</button>') + `<div class="pb2"><p class="hint" style="padding:0 0 10px">How ${esc(p.title || 'this product')} can look in search results and when someone shares its link.</p><div class="serp" id="serp" aria-hidden="true">${serpHtml(sd)}</div>
+      <label class="fld"><span>Page title</span><input id="seot" data-in="seo" maxlength="70" value="${esc(sd.own.title)}" placeholder="${esc(p.title || 'Product title')}" enterkeyhint="next"></label><p class="cnt" id="seotn" aria-live="polite">${cntTxt(sd.title, 70)}</p>
+      <label class="fld"><span>Description</span><textarea id="seod" data-in="seo" maxlength="160" rows="3" placeholder="${esc(String(p.desc || '').slice(0, 160) || 'A line or two about the product')}">${esc(sd.own.desc)}</textarea></label><p class="cnt" id="seodn" aria-live="polite">${cntTxt(sd.desc, 160)}</p>
+      <label class="fld"><span>Web address</span><input id="seoh" data-in="seo" maxlength="60" value="${esc(sd.own.handle)}" placeholder="${esc(H.handleOf(p.title))}" autocapitalize="off" autocomplete="off" spellcheck="false" enterkeyhint="done"></label><p class="cnt">${esc(H.storeHost())}/products/<b id="seohv">${esc(sd.handle)}</b></p></div>`, true); },
+  pseook: () => { const g = id => ($('#' + id) || {}).value || '', own = H.seoOf({ title: u.pd.p.title, seo: { title: g('seot'), desc: g('seod'), handle: g('seoh') } }).own;
+    u.pd.p.seo = own.title || own.desc || own.handle ? own : undefined; closeSheet(); draw(); },
   psave: () => { const d = u.pd, p = d.p; readForm(); if (!p.title.trim()) return toast('Give the product a title', true);
     if (!(p.price > 0)) return toast('Enter a price above zero', true);
     if (p.compare > 0 && p.compare <= p.price) return toast('Compare-at price should be higher than the price, or left empty', true);
@@ -1122,8 +1216,8 @@ function go(h, replace) { const url = '#/' + h;
   if (replace) { history.replaceState(null, '', url); go.rep = true; draw(); } else location.hash = url; }
 /* Cancel or Close: back to wherever this screen was opened from, or to h when it was the first screen */
 function leave(h) { if (trail.length > 1) history.back(); else go(h, true); }
-const TABOF = { discount: 'menu', home: 'home', orders: 'orders', order: 'orders', fulfil: 'orders', neworder: 'orders', draft: 'orders', refund: 'orders', live: 'menu', sale: 'menu', drafts: 'orders', checkouts: 'orders', products: 'products', product: 'products', inventory: 'products', menu: 'menu', customers: 'menu', customer: 'menu', analytics: 'menu', discounts: 'menu' };
-const VIEWS = { discount: vDiscount, sale: vSale, draft: vDraft, refund: vRefund, live: vLive, home: vHome, orders: vOrders, drafts: vDrafts, checkouts: vCheckouts, order: vOrder, fulfil: vFulfil, neworder: vNewOrder, products: vProducts, product: vProduct, inventory: vInventory, customers: vCustomers, customer: vCustomer, menu: vMenu, analytics: vAnalytics, discounts: vDiscounts };
+const TABOF = { discount: 'menu', home: 'home', orders: 'orders', order: 'orders', fulfil: 'orders', neworder: 'orders', draft: 'orders', refund: 'orders', live: 'menu', sale: 'menu', segments: 'menu', drafts: 'orders', checkouts: 'orders', products: 'products', product: 'products', inventory: 'products', menu: 'menu', customers: 'menu', customer: 'menu', analytics: 'menu', discounts: 'menu' };
+const VIEWS = { discount: vDiscount, sale: vSale, draft: vDraft, refund: vRefund, live: vLive, home: vHome, orders: vOrders, drafts: vDrafts, checkouts: vCheckouts, order: vOrder, fulfil: vFulfil, neworder: vNewOrder, products: vProducts, product: vProduct, inventory: vInventory, customers: vCustomers, segments: vSegments, customer: vCustomer, menu: vMenu, analytics: vAnalytics, discounts: vDiscounts };
 /* Moving between screens: a plain cover in the old screen's colours fades away over the new one, about 120 ms between tabs
    (the header stays put) and 150 ms into or out of a detail screen. It is only colour: nothing in it can be tapped, read or found. */
 function coverOld(full) { try {
@@ -1215,6 +1309,8 @@ function ghostScreen(ms, detail) { const pr = phone.getBoundingClientRect(), sh 
   else { const t = tb ? tb.getBoundingClientRect().bottom - pr.top : 0; if (detail) ghostAt(scr, t, skelBg(scr), ms, false, { sk: true, keep: SKEEP }); else spinAt(t, skelBg(scr), ms); } }
 function skelBg(el) { for (let e = el; e && e !== document.documentElement; e = e.parentElement) { const b = getComputedStyle(e).backgroundColor; if (!/^(transparent|rgba\(0, 0, 0, 0\))$/.test(b)) return b; } return getComputedStyle(phone).backgroundColor; }
 /* a touch while a screen is still coming in hurries it along */
+/* tapping a search box's clear button keeps the box focused, so the keyboard stays up */
+phone.addEventListener('mousedown', e => { if (e.target.closest && e.target.closest('.sx')) e.preventDefault(); });
 phone.addEventListener('pointerdown', () => phone.querySelectorAll('.ghst.p').forEach(x => x._go ? x._go() : x.getAnimations().forEach(a => { if (a.playbackRate < 4) a.updatePlaybackRate(4); })), true);
 /* a list's tab changed: from the top of the list (or the bottom of the tabs, once scrolled) down, the new rows show as their ghost.
    Where it goes is measured before the list changes. */
@@ -1292,6 +1388,7 @@ phone.addEventListener('input', e => {
   else if (k === 'custQ') { u.custQ = t.value; u.custLim = 50; $('#clist').innerHTML = custList(); }
   else if (k === 'discQ') { u.discQ = t.value; $('#dlist').innerHTML = discList(); }
   else if (k === 'dform') dLive();
+  else if (k === 'seo') seoLive();
   else if (k === 'invQ') { u.invQ = t.value; u.invLim = 50; $('#ilist').innerHTML = invList(); }
   else if (k === 'sq') { u.sq = t.value; sSoon(); }
   else if (k === 'pq') { u.pq = t.value; $('#pkl').innerHTML = pickList(); }
@@ -1321,6 +1418,10 @@ phone.addEventListener('change', e => {
   if (t.dataset.noq) { const it = newOrder().items[+t.dataset.noq]; it.qty = Math.max(1, Math.round(+t.value || 1)); draw(); }
   if (t.dataset.chg === 'later') { newOrder().later = t.checked; draw(); }
   if (t.dataset.chg === 'rfrestock') u.rf.restock = t.checked;
+  if (t.dataset.chg === 'vib') { try { localStorage.setItem(VIBK, t.checked ? '1' : '0'); } catch (e) {} buzz.off = !t.checked; if (t.checked) { buzz.t = 0; buzz('on'); } toast(t.checked ? 'Vibration is on' : 'Vibration is off'); }
+  /* the discount form: turning on an end date or a limit shows its field; an end date starts a week after the start */
+  if (t.dataset.chg === 'dend') { const w = $('#dendw'), e = $('#sf [name=ends]'); if (w) w.hidden = !t.checked; if (t.checked && e && !e.value) { const sv = fromYmd(($('#sf [name=starts]') || {}).value); e.value = ymd(Math.max(isNaN(sv) ? 0 : sv, H.sod(Date.now())) + 7 * H.DAY); } dLive(); }
+  if (t.dataset.chg === 'dlim') { const w = $('#dlimw'), i = $('#sf [name=limit]'); if (w) w.hidden = !t.checked; if (t.checked && i) { if (!i.value) i.value = 100; i.focus(); i.select(); } dLive(); }
   if (t.dataset.chg === 'rfship') { u.rf.ship = t.checked; draw(); }
   if (t.dataset.pk) { t.checked ? u.pick.add(t.dataset.pk) : u.pick.delete(t.dataset.pk); const s = sheet.querySelector('.pf span'); if (s) s.textContent = plural(u.pick.size, 'product') + ' selected'; }
   if (t.dataset.col) { const c = u.pd.cols; t.checked ? c.push(t.dataset.col) : c.splice(c.indexOf(t.dataset.col), 1); readForm(); draw(); }
